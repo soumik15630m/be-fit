@@ -1,0 +1,59 @@
+package com.repform.app
+
+import com.google.gson.JsonParser
+import java.time.LocalDate
+
+// Validate the reference's v1 wire format before replacing any local state.
+fun backup(text:String):Store{
+    val obj=JsonParser.parseString(text).asJsonObject
+    require(obj["version"].asInt==1)
+    for(k in listOf("sessions","plan","pics","recipes"))require(obj[k].isJsonArray)
+    for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
+    val s=gson.fromJson(obj,Store::class.java)
+    require(s.version==1)
+    require(obj["prefs"].asJsonObject.keySet().containsAll(listOf("name","height","accent","plates","tempo","rest","limit","rod")))
+    val p=s.prefs
+    require(p.name.length<=100 && Regex("#[0-9a-fA-F]{6}").matches(p.accent))
+    require(p.tempo.size==3 && p.tempo.indices.all { p.tempo[it] in (if(it==1)0 else 1)..10 })
+    require(p.plates.size<=10 && p.plates.all { it.size==2 && it[0] in .1..50.0 && it[1] in 0.0..80.0 && it[1]%1==0.0 })
+    require(p.limit in .25..100.0 && p.rod in 0.0..minOf(p.limit,25.0) && p.height in 100..250 && p.rest in 0..900)
+    require(p.sex in listOf("","Male","Female") && (p.alarm.isBlank() || java.time.LocalTime.parse(p.alarm).toString()==p.alarm))
+    require(s.plan.size in 30..30000 && s.plan.size%30==0)
+    fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
+    s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
+    val seen=hashSetOf<Int>()
+    for(a in s.sessions+listOfNotNull(s.active)){
+        require(a.i in s.plan.indices && seen.add(a.i) && a.items.size in 1..12 && a.rir in 0..4)
+        require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
+        require(a.items.distinctBy {it.slot}.size==a.items.size)
+        for(x in a.items+a.log){
+            require(x.id in exercises && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0..11)
+            require(x.lo in 1..3600&&x.hi in x.lo..3600 && x.why.length<=600)
+        }
+        require(a.log.all {l->l.rir in 0..4&&l.at>0&&a.items.any { it.id==l.id&&it.slot==l.slot }})
+        require(a.items.all {a.sets(it).size<=it.sets})
+        if(a===s.active){
+            require(a.pos in a.items.indices)
+            if(a.next()>=0 && a.sets(a.item).size==a.item.sets)a.pos=a.next()
+        }else{checkDate(a.date);require(a.duration>=0)}
+    }
+    fun food(f:Food){require(f.size==5&&f.title.length<=100&&(1..4).all {f.n(it) in 0.0..1e9})}
+    s.recipes.forEach(::food)
+    s.days.forEach { (date,d)->
+        checkDate(date)
+        require(d.values().filterNotNull().all { it in 0.0..700.0 }&&d.water>=0&&(d.sleep?:0.0) in 0.0..24.0)
+        require(d.quality in listOf("Good","Fair","Poor")&&d.energy in listOf(null,"Normal","Low","High")&&d.sore in listOf("None","Mild","Moderate","High"))
+        d.meals.forEach { food(it.food);require(it.g in 1.0..10000.0 && it.meal.length<=80) }
+        d.cardio.forEach { require(it.min>0&&it.steps>=0&&it.kind.length<=80) }
+    }
+    s.pics.forEach { checkDate(it.date);require(it.data.startsWith("data:image/jpeg;base64,/9j/")) }
+    s.custom.forEach { (id,kg)->require(id in exercises&&kg in .1..100.0) }
+    s.timer?.let { require(it.kind in listOf("Hold","Rest","Countdown","Stopwatch") && it.side in 0..2 && it.start>0 && it.left>=0 && (it.kind!="Hold"||s.active!=null)) }
+    return s
+}
+
+fun csvRow(vararg values:Any?)=values.joinToString(","){ v->
+    var value=when(v){null->"";is Double->v.fmt();else->v.toString()}
+    if(v is String && value.trimStart().firstOrNull() in listOf('=','+','-','@'))value="'$value"
+    "\""+value.replace("\"","\"\"")+"\""
+}+"\r\n"

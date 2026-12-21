@@ -1,0 +1,247 @@
+package com.repform.app
+
+import com.google.gson.Gson
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.*
+
+val gson = Gson()
+val types = listOf("Push","Pull","Legs","Light")
+val focuses = listOf("Chest, shoulders & triceps","Back, biceps & forearms","Legs, glutes & core","Walking, mobility & core")
+val walks = listOf(30,30,25,40)
+val templates = listOf("push floor press lateral triceps plank", "row single fly curl hammer carry incline side",
+    "squat rdl lunge bridge calf crunch incline plank","wall plank bird cat hip stretch").map { it.split(' ') }
+val swaps = "floor incline,press wall,lateral bird,triceps wall,row super,single bird,fly super,curl bird,hammer side,carry plank,squat air,rdl hinge,lunge split,bridge bwbridge,calf bwc"
+    .split(',').associate { it.substringBefore(' ') to it.substringAfter(' ') }
+val measures = linkedMapOf("weight" to "Weight","waist" to "Waist","chest" to "Chest","arms" to "Arm","thighs" to "Thigh","hips" to "Hips")
+fun unit(k:String) = if(k=="weight") "kg" else "cm"
+fun now() = System.currentTimeMillis()
+fun today() = LocalDate.now().toString()
+fun String.add(n:Int) = LocalDate.parse(this).plusDays(n.toLong()).toString()
+fun String.date(pattern:String="d MMM") = LocalDate.parse(this).format(DateTimeFormatter.ofPattern(pattern,Locale.UK))
+fun Int.pad() = toString().padStart(2,'0')
+fun Number.fmt():String = (round(toDouble()*100)/100).toString().removeSuffix(".0")
+fun clock(sec:Int) = (if(sec>=3600) "${sec/3600}:" else "")+(sec/60%60).pad()+":"+(sec%60).pad()
+fun days(n:Int, offset:Int=0) = (1-n..0).map { today().add(it-offset) }
+fun List<Double>.mean(suffix:String) = if(isEmpty()) "—" else average().fmt()+" "+suffix
+
+typealias Food = List<Any>
+fun Food.n(i:Int) = (this[i] as Number).toDouble()
+val Food.title get()=first() as String
+data class Meal(val food:Food,val g:Double,val meal:String)
+data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0)
+data class Pic(val date:String,val data:String)
+data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=null,var arms:Double?=null,
+    var thighs:Double?=null,var hips:Double?=null,var water:Int=0,var sleep:Double?=null,
+    var quality:String="Fair",var energy:String?=null,var sore:String="None",
+    var h0:Boolean=false,var h1:Boolean=false,var h2:Boolean=false,var h3:Boolean=false,
+    val meals:MutableList<Meal> = mutableListOf(),val cardio:MutableList<Cardio> = mutableListOf()) {
+    fun values() = listOf(weight,waist,chest,arms,thighs,hips)
+    fun metric(k:String) = if(k=="sleep") sleep else values()[measures.keys.indexOf(k)]
+    fun habits()= listOf(h0,h1,h2,h3)
+    fun toggle(i:Int){ when(i){0->h0=!h0;1->h1=!h1;2->h2=!h2;3->h3=!h3} }
+    fun total(i:Int) = meals.sumOf { it.food.n(i)*it.g/100 }
+    fun minutes(walkOnly:Boolean=false) = cardio.filter { !walkOnly||it.kind=="Walk" }.sumOf { it.min }
+    fun steps()=cardio.sumOf { it.steps }
+    fun level() = when {
+        (sleep?:24.0) in 0.01..<6.0 || quality=="Poor" || sore=="High" || energy=="Low" -> 2
+        sore=="Moderate" || (sleep?:24.0) in 0.01..<7.0 -> 1
+        else -> 0
+    }
+}
+data class Prefs(var name:String="",var height:Int=180,var sex:String="",var rest:Int=90,var accent:String="#c0fa55",
+    var tempo:List<Int> = listOf(2,1,2),var motion:Boolean=false,var alarm:String="",var sound:Boolean=true,var voice:Boolean=false,
+    var vibrate:Boolean=true,var wake:Boolean=true,var black:Boolean=false,var body:Boolean=false,var order:Boolean=false,
+    var rod:Double=0.0,var plates:List<List<Double>> = listOf(listOf(2.0,4.0),listOf(3.0,4.0)),var limit:Double=10.0,var configured:Boolean=false) {
+    // Counts are per end of each handle. Keep the fewest plates for each reachable weight.
+    fun loads(handles:Int):Map<Double,List<Int>> {
+        var options=mapOf(rod to emptyList<Int>())
+        plates.forEach { (kg,count) ->
+            val next=sortedMapOf<Double,List<Int>>()
+            for((load,used) in options) for(n in 0..count.toInt()/(2*handles)){
+                val weight=round((load+2*kg*n)*100)/100
+                if(weight>limit) break
+                if((next[weight]?.sum()?:Int.MAX_VALUE)>used.sum()+n) next[weight]=used+n
+            }
+            options=next
+        }
+        return options.filterKeys { it>0 }
+    }
+}
+data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int)
+fun cycle(start:String,c:Int=0)=MutableList(30){ Plan(listOf(0,1,2,0,1,2,3)[(it+c%3*2)%7],start.add(it),it+1,c) }
+data class Exercise(val id:String,val name:String,val muscles:List<String>,val sets:Int,val lo:Int,val hi:Int,
+    val kg:Double,val gear:Int,val extra:String,val steps:List<String>,val mistake:String,val breath:String) {
+    val sec get()='s' in extra
+    val side get()='u' in extra
+    val hold get()='h' in extra
+}
+lateinit var exercises:Map<String,Exercise>
+lateinit var foods:List<Food>
+fun catalog(text:String):List<Food> = gson.fromJson(text,Array<Array<Any>>::class.java).map { it.toList() }
+fun readExercises(text:String)=catalog(text).map { r->
+    Exercise(r.title,r[1].toString(),r[2].toString().split('/'),r.n(3).toInt(),r.n(4).toInt(),r.n(5).toInt(),
+        r.n(6),r.n(7).toInt(),r[8].toString(),r[9].toString().split('|'),r[10].toString(),r[11].toString())
+}.associateBy { it.id }
+
+data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
+    var skip:Boolean=false,var rir:Int=2,var at:Long=0) {
+    val e get()=exercises.getValue(id)
+    fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
+    fun weight()=when { e.gear==0->"Bodyweight"; kg==0.0->"Unloaded"; else->kg.fmt()+" kg "+if(e.gear==2)"each" else "total" }
+    fun result()=if(skip)"Skip" else value.toString()+(if(e.sec)"s" else "")+(if(kg>0)" × ${kg.fmt()} kg" else "")
+    fun score()=value*(if(e.gear>0)kg else 1.0)
+}
+data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
+    var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=2,
+    var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0) {
+    val item get()=items[pos]
+    fun elapsed()=((paused.takeIf { it>0 }?:now())-start-breaks).coerceAtLeast(0).div(1000).toInt()
+    fun total()=items.sumOf { it.sets }
+    fun logged()=log.filterNot { it.skip }
+    fun sets(x:Item)=log.filter { it.slot==x.slot }
+    fun next()=items.indexOfFirst { sets(it).size<it.sets }
+    fun volume()=logged().filterNot { it.e.sec }.sumOf { it.kg*it.value*it.e.gear*(if(it.e.side)2 else 1) }
+    fun record(skip:Boolean) {
+        if(next()<0 || sets(item).size>=item.sets)return
+        log+=item.copy(skip=skip,rir=rir,at=now())
+        second=false
+        rir=2
+        if(sets(item).size==item.sets && next()>=0) pos=next()
+    }
+    fun undo(){
+        val last=log.removeLastOrNull()?:return
+        pos=items.indexOfFirst { it.slot==last.slot }
+        second=false
+        rir=last.rir
+    }
+}
+data class Timer(val kind:String,var left:Double,val side:Int=0,var start:Long=now(),var initial:Double=left,var paused:Boolean=false) {
+    fun seconds(time:Long=now()):Double {
+        val dt=if(paused)0.0 else (time-start).coerceAtLeast(0)/1000.0
+        return if(kind=="Stopwatch")left+dt else max(0.0,left-dt)
+    }
+    fun display()=clock(if(kind=="Stopwatch")seconds().toInt() else ceil(seconds()).toInt())
+    fun toggle(){left=seconds();start=now();paused=!paused}
+}
+class Store {
+    var version=1
+    var startConfirmed=false
+    var plan=cycle(today())
+    val sessions= mutableListOf<Session>()
+    val days= mutableMapOf<String,Day>()
+    val recipes=mutableListOf<Food>()
+    val pics=mutableListOf<Pic>()
+    val custom=mutableMapOf<String,Double>()
+    var active:Session?=null
+    var timer:Timer?=null
+    var prefs=Prefs()
+    var alerted=""
+    fun day(date:String=today())=days.getOrPut(date){ Day() }
+    fun done(i:Int)=sessions.find { it.i==i }
+    fun current():Int {
+        active?.let { return it.i }
+        val finished=sessions.mapTo(hashSetOf()){ it.i }
+        return plan.indices.firstOrNull { it !in finished }?:plan.lastIndex
+    }
+    fun streak():Int {
+        val dates=sessions.map { it.date }.toSet()
+        var d=today()
+        if(d !in dates)d=d.add(-1)
+        var count=0
+        while(d in dates){ d=d.add(-1);count++ }
+        return count
+    }
+    fun shift(i:Int,date:String):Boolean {
+        val fixed=(sessions+listOfNotNull(active)).map { it.i }.toSet()
+        val blocked=fixed.map { plan[it].date }.toSet()
+        val prev=(i-1 downTo 0).firstOrNull { it !in fixed }
+        if(i in fixed||date in blocked||prev!=null && date<=plan[prev].date)return false
+        val offset=(LocalDate.parse(date).toEpochDay()-LocalDate.parse(plan[i].date).toEpochDay()).toInt()
+        var last=""
+        for(j in i..plan.lastIndex) if(j !in fixed) {
+            var d=plan[j].date.add(offset)
+            if(d<=last)d=last.add(1)
+            while(d in blocked)d=d.add(1)
+            plan[j].date=d
+            last=d
+        }
+        return true
+    }
+    fun history(id:String)=sessions.mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
+    fun bests(a:Session)=a.logged().groupBy { it.id }.count { (id,sets)->
+        sets.maxOf { it.score() } > (sessions.takeWhile { it!==a }.flatMap { it.logged() }.filter { it.id==id }.maxOfOrNull { it.score() }?:0.0)
+    }
+    fun guide(id:String,slot:Int=0):Item {
+        val e=exercises.getValue(id)
+        val history=history(id)
+        val last=history.lastOrNull()?.second.orEmpty()
+        val prev=last.lastOrNull()
+        val low=day().level()>0
+        val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=e.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
+        val goal=custom[id]?:prev?.kg?:e.kg
+        var kg=goal.coerceAtMost(prefs.limit)
+        var value=prev?.let { (it.value+if(!low&&it.rir>=2){ if(e.sec)5 else 1 }else 0).coerceIn(e.lo,e.hi) }?:e.lo
+        var why=if(prev==null)"Start with a comfortable load. Leave 2–3 reps in reserve." else "Based on your last session. Repeat with steady form."
+        if(prev?.rir==0 && !e.sec){ value=max(1,prev.value-1);why="You had no reps left. Try fewer reps or a lighter weight." }
+        if(id in custom)why="Using your calibrated weight."
+        if(e.gear>0 && prefs.configured){
+            val options=prefs.loads(e.gear).keys
+            kg=options.lastOrNull { it<=goal }?:0.0
+            if(up){
+                val next=options.firstOrNull { it>goal && it<=goal*1.15 }
+                if(next!=null){kg=next;value=e.lo;why="Try the next small increase if comfortable."}
+                else why="No small increase available. Keep this load and slow the lowering phase."
+            }
+            if(kg==0.0)why="No balanced load at this weight. Rehearse unloaded or choose a replacement."
+        } else if(up) {
+            kg=min(prefs.limit,round(goal*105)/100);value=e.lo
+            why=if(kg>goal)"Optional 5% increase. Check your available plates before lifting." else "At your configured limit. Maintain control and repeat the load."
+        }
+        val scores=history.map { it.second.maxOf(Item::score) }
+        if(!up && scores.size>=4 && scores.takeLast(3).max()<=scores.dropLast(3).max())why="Three sessions without a new best. Check technique, sleep and effort before adding load."
+        if(low){value=e.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
+        return Item(id,slot,e.sets,e.lo,e.hi,kg,value,why)
+    }
+    fun lineup(i:Int):MutableList<Item> {
+        (active?.takeIf { it.i==i }?:done(i))?.let { return it.items }
+        val p=plan[i]
+        val ids=templates[p.type]
+        val list=ids.mapIndexedNotNull { slot,id->
+            val sub=if(prefs.body)swaps[id] else null
+            if(sub in ids)return@mapIndexedNotNull null
+            guide(sub?:id,slot).apply {
+                if(id=="plank" && p.type>=2){sets=2;hi=45;if(p.type==3){lo=20;hi=20};value=min(value,hi)}
+                if(p.num<=7 && e.gear>0)sets=min(2,sets)
+                if(day().level()==2)sets=1
+            }
+        }.distinctBy { it.id }
+        return (if(prefs.order)order(list) else list).toMutableList()
+    }
+    private fun order(list:List<Item>):List<Item>{
+        val weighted=list.filter { it.kg>0 }
+        if(!prefs.configured || weighted.size<2)return list.sortedByDescending { it.kg }
+        val blank=prefs.plates.map { 0 }
+        val loads=weighted.associateWith { prefs.loads(it.e.gear)[it.kg]?:blank }
+        var best=Int.MAX_VALUE
+        var result=weighted
+        fun search(left:List<Item>,used:List<Item>,a:List<Int>,b:List<Int>,cost:Int){
+            if(cost>=best)return
+            if(left.isEmpty()){best=cost;result=used;return}
+            for(x in left){
+                val plates=loads.getValue(x)
+                val other=if(x.e.gear==2)plates else b
+                search(left-x,used+x,plates,other,cost+a.indices.sumOf { abs(a[it]-plates[it])+abs(b[it]-other[it]) })
+            }
+        }
+        search(weighted,emptyList(),blank,blank,0)
+        val it=result.iterator()
+        return list.map { x->if(x.kg>0)it.next() else x }
+    }
+}
+
+data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=today()){
+    // Android reports a device-wide total since boot. The first sample sets zero.
+    fun count(raw:Int)=copy(steps=steps+if(baseline<0)0 else (raw-baseline).coerceAtLeast(0),baseline=raw)
+}
