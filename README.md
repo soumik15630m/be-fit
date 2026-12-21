@@ -12,6 +12,21 @@ Open the project in Android Studio with SDK 35 and JDK 17 or 21. The wrapper use
 
 The installable development APK is in `app/build/outputs/apk/debug/app-debug.apk`. On macOS or Linux use `./gradlew`.
 
+## Signed R8 build
+
+Release builds run R8 optimization, obfuscation, code shrinking and resource shrinking. The rules in `app/proguard-rules.pro` preserve the Gson data format for backups, saved sessions and walk tracking.
+
+On the signing PC, set `JAVA_HOME` and `ANDROID_HOME` for the JDK and Android SDK. From PowerShell 7 under the Windows account that created the key, run the following commands.
+
+```powershell
+.\gradlew.bat testReleaseUnitTest lintRelease
+.\scripts\build-release.ps1 -BuildNumber 1 -ReleaseName 1.0.0
+```
+
+The signed APK is `app/build/distributions/1/Repform-1.apk`. Save the matching `mapping.txt` privately for retracing crash reports before cleaning the build directory or reusing the build number. Only the APK belongs in a release.
+
+The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.dpapi` files. The password file is protected by Windows DPAPI for the current user. Keep a separate secure backup of the keystore and its password before moving computers or resetting Windows. Copying the encrypted password file alone does not provide portable recovery.
+
 ## Using Repform
 
 - Choose a start date or restore a Repform v1 JSON backup. Use **Train** to reschedule a day, browse exercises or review sessions.

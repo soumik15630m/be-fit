@@ -20,6 +20,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    buildTypes.getByName("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+    }
     if (System.getenv("REPFORM_STORE") != null) {
         val releaseKey = signingConfigs.create("repform") {
             storeFile = file(System.getenv("REPFORM_STORE"))
