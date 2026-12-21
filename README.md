@@ -1,0 +1,46 @@
+# Repform for Android
+
+Repform runs on Android 9 or newer. Kotlin and Jetpack Compose render the phone interface. Workouts, the movement viewer, daily tracking and nutrition work offline.
+
+## Build and check
+
+Open the project in Android Studio with SDK 35 and JDK 17 or 21. The wrapper uses the versions recorded in AGENTS.md.
+
+```powershell
+.\gradlew.bat assembleDebug testDebugUnitTest lintDebug
+```
+
+The installable development APK is in `app/build/outputs/apk/debug/app-debug.apk`. On macOS or Linux use `./gradlew`.
+
+## Using Repform
+
+- Choose a start date or restore a Repform v1 JSON backup. Use **Train** to reschedule a day, browse exercises or review sessions.
+- Tap an exercise for the movement viewer. Drag to rotate, scrub to inspect a frame, or tap **Form check** to see the example mistake. The models are illustrative.
+- **Today → Daily check-in → Start walk** starts a sensor session. Allow physical activity access and enable notifications to see the ongoing walk. Stop and save in the app or notification. A walk is assigned to its start date and saved to the nearest minute with a one-minute minimum.
+- On devices with a step counter, the first hardware reading establishes the baseline. The step detector is the fallback. Sensor updates can arrive in batches. Phones with neither sensor support manual minutes. Force-stopping the app interrupts tracking.
+- **Body** has measurements, charts, photos and reports. **Nutrition** has servings, recipes and water. **Profile** has equipment, appearance, local data exports and update settings.
+- Workout timers are based on timestamps. Feedback and daily reminders run while the app is open. The foreground walking service runs separately.
+
+## Local data
+
+App-private storage holds training and body logs, settings, resumable sessions and optional photos. Full backups contain unencrypted personal data including photos. Keep exports private. Restore validates a backup and asks before replacing the current records. Back up before uninstalling or moving to a different signing key.
+
+## GitHub APK updates
+
+Open **Profile → Offline & updates**. Checks are manual unless enabled for app launch. The optional check runs at most once per day after successful contact. It reads the latest public stable release from [be-fit](https://github.com/soumik15630m/be-fit/releases). No token is embedded.
+
+The release contract uses a tag like `v1.0.1` and a single APK named `Repform-2.apk`. The number in the filename must equal the APK version code and exceed the installed version code. The tag without the leading v must match the APK version name.
+
+For a future authorized release, supply `REPFORM_STORE` as an absolute keystore path and set `REPFORM_PASSWORD`, `REPFORM_ALIAS` and `REPFORM_KEY_PASSWORD` in the build environment. Keep all signing material outside Git. An example local build follows.
+
+```powershell
+.\gradlew.bat assembleRelease -PbuildNumber=2 -PreleaseName=1.0.1
+```
+
+Without signing variables the release build is unsigned. Use a stable private release key from the first production installation onward. Development builds use the local Android debug key and cannot be updated in place by a differently signed production build. Building does not publish anything.
+
+The updater checks the GitHub asset SHA-256 digest, package ID, version code, version name and signing certificates before opening the Android installer. Android controls install permission and final confirmation.
+
+## Reference assets
+
+The supplied Repform design provided the four WebP photos, fonts, Lucide paths, exercise instructions and food catalog. Embedded font and icon licenses are in `app/src/main/assets/licenses.txt`. The 31 pose files are app assets sampled from the supplied movement geometry. Each contains 101 positions per direction and form variant. The Kotlin renderer in `Figure.kt` projects and shades the 3D ellipsoids for the chosen camera angle. Runtime requires no browser, script engine or external model download.

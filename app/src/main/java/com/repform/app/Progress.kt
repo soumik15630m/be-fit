@@ -1,0 +1,216 @@
+package com.repform.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import kotlin.math.*
+
+import androidx.compose.ui.graphics.drawscope.clipRect
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.util.Base64
+import android.net.Uri
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.ContentScale
+import java.io.ByteArrayOutputStream
+
+@Composable fun Chart(series:List<Pair<String,Double>>,unit:String){
+    if(series.isEmpty()){Empty("No entries yet");return}
+    var index by remember(series){ mutableIntStateOf(series.lastIndex) }
+    val accent=theme.accent
+    val line=theme.line
+    val low=series.minOf { it.second }
+    val high=series.maxOf { it.second }
+    Canvas(Modifier.fillMaxWidth().height(164.dp).padding(12.dp,20.dp).pointerInput(series){
+        detectTapGestures { index=(it.x/size.width*series.lastIndex).roundToInt().coerceIn(series.indices) }
+    }){
+        for(i in 0..4)drawLine(line,Offset(0f,size.height*i/4),Offset(size.width,size.height*i/4),1.dp.toPx())
+        var prev:Offset?=null
+        series.forEachIndexed { i,(_,value)->
+            val pt=Offset(if(series.size==1)center.x else size.width*i/series.lastIndex,
+                if(high==low)center.y else (size.height*(high-value)/(high-low)).toFloat())
+            prev?.let { drawLine(accent,it,pt,2.dp.toPx()) }
+            drawCircle(accent,if(index==i)6.dp.toPx() else 3.dp.toPx(),pt);prev=pt
+        }
+    }
+    val v=series[index]
+    Txt(v.first.date()+" · "+v.second.fmt()+" "+unit,14,color=accent,modifier=Modifier.fillMaxWidth(),align=TextAlign.Center)
+}
+@Composable fun Body(){
+    val c=app
+    val s=c.s
+    Heading("Body & strength","Your progress"){Round("Plus"){c.log("weight")}}
+    Tabs(listOf("Body","Strength","Photos","Report"),c.tab){c.tab=it}
+    when(c.tab){
+        0->{
+            var metric by remember { mutableStateOf("weight") }
+            Panel("Measurements"){
+                Choice("Metric",measures.getValue(metric),measures.values.toList()){value->metric=measures.entries.first {it.value==value}.key}
+                Chart(s.measurements(metric),unit(metric))
+                Wide("Log measurements","Plus"){c.log("weight")}
+            }
+            Gap(15)
+            Panel("Trends"){
+                val waist=s.measurements("waist").lastOrNull()?.second
+                val rfm=if(waist!=null&&s.prefs.sex.isNotEmpty())64-20*s.prefs.height/waist+(if(s.prefs.sex=="Female")12 else 0) else 0.0
+                Detail("Last weight",s.measurements("weight").lastOrNull()?.let{it.second.fmt()+" kg"}?:"—")
+                Detail("7-day average",s.week("weight").mean("kg"));Detail("Prior 7 days",s.week("weight",7).mean("kg"))
+                Detail("Latest waist",waist?.let {it.fmt()+" cm"}?:"—")
+                Detail("Estimated body fat",if(rfm>0&&rfm<75)"≈ ${rfm.fmt()}%" else "—")
+                Note("Adult relative fat mass estimate from height, waist and sex. Individual error can be several percentage points or more. This is not a clinical measurement.")
+                Link("Height & optional sex setting"){c.settings()}
+            }
+            Gap(15)
+            Panel("Sleep & readiness"){
+                Chart(s.measurements("sleep").takeLast(30),"h")
+                Detail("7-day average",s.week("sleep").mean("h"))
+                s.days.filterValues {it.energy!=null||it.sleep!=null}.toSortedMap().entries.reversed().take(7).forEachIndexed { i,(date,d)->
+                    Entry("Moon",date.date(),listOfNotNull(d.sleep?.let { it.fmt()+" h" },d.energy?.plus(" energy"),d.sore+" soreness").joinToString(" · "),"Pencil",i==0){c.log("sleep",date)}
+                }
+                Wide("Log sleep","Moon",false){c.log("sleep")}
+            }
+            Gap(18);Panel("Measurement log"){
+                val records=s.days.filterValues {it.values().any { v->v!=null }}.toSortedMap().entries.reversed()
+                if(records.isEmpty())Empty("No measurements recorded")
+                records.forEachIndexed { i,(date,d)->
+                    Entry("Ruler",date.date(),measures.keys.mapNotNull {k->d.metric(k)?.let { "${measures[k]} ${it.fmt()} ${unit(k)}" }}.joinToString(" · "),"Pencil",i==0){c.log("weight",date)}
+                }
+            }
+        }
+        1->{
+            var exercise by remember { mutableStateOf(exercises.getValue("push")) }
+            Panel("Performance"){
+                Choice("Exercise",exercise.name,exercises.values.map {it.name}){name->exercise=exercises.values.first {it.name==name}}
+                Strength(exercise)
+            }
+            Gap(15);Panel("Weekly lifting volume"){
+                Chart((5 downTo 0).map { n->val dates=days(7,n*7);dates.last() to s.sessions.filter {it.date in dates}.sumOf {it.volume()} },"kg")
+                Note("External load × total reps, counting both hands and sides as appropriate. Excludes holds, skipped sets and unweighted movements.")
+                Entry("Activity","Muscle workload",first=true){c.recovery()}
+                Entry("History","All sessions"){c.go(1,2)}
+            }
+        }
+        2->Photos()
+        else->{
+            val report=s.report()
+            Panel("Last 30 days"){
+                report.forEach { (k,v)->Detail(k,v) }
+                Wide("Save report","Download",false){c.export("report.txt","Last 30 days\n"+report.entries.joinToString("\n"){it.key+"  "+it.value}+"\n"+s.insights())}
+            }
+            Gap(15);Panel("Consistency"){Heatmap();Insights();Wide("Plan another month","CalendarRange",false){c.generate()}}
+        }
+    }
+}
+@Composable fun Strength(e:Exercise){
+    val s=app.s
+    val history=s.history(e.id)
+    Chart(history.map { (a,sets)->a.date to sets.maxOf { if(e.gear>0)it.kg else it.value.toDouble() } },if(e.gear>0)"kg" else if(e.sec)"sec" else "reps")
+    Note(s.guide(e.id).why)
+    history.takeLast(6).reversed().forEach { (a,sets)->Detail(a.date.date(),sets.joinToString(" · "){it.result()}) }
+}
+fun Store.report():Map<String,Any>{
+    val dates=days(30)
+    val logs=dates.mapNotNull { days[it] }
+    val work=sessions.filter {it.date in dates}
+    val waist=logs.mapNotNull {it.waist}
+    return linkedMapOf("Sessions" to work.size,"Logged sets" to work.sumOf {it.logged().size},"Training time" to "${(work.sumOf {it.duration}/60.0).roundToInt()} min",
+        "Lifting volume" to work.sumOf {it.volume()}.fmt()+" kg","Bests incl. first efforts" to work.sumOf { bests(it) },
+        "Waist change" to if(waist.size>1)(waist.last()-waist.first()).fmt()+" cm" else "—",
+        "Cardio" to "${logs.sumOf {it.minutes()}} min","Steps" to logs.sumOf {it.steps()},"Food logged" to "${logs.count {it.meals.isNotEmpty()}} days",
+        "Sleep average" to logs.mapNotNull {it.sleep}.mean("h"))
+}
+fun Store.insights():String{
+    val dates=days(7)
+    val recent=dates.mapNotNull {days[it]}
+    val diet=recent.filter {it.meals.isNotEmpty()}
+    return "Last 7 days · ${sessions.count {it.date in dates}} workouts, ${diet.size} food log days and ${recent.sumOf {it.minutes()}} minutes of cardio."+
+        if(diet.isEmpty())"" else "\nRecorded protein averaged ${diet.map {it.total(2)}.mean("g")} on logged days. Partial food logs can understate intake."
+}
+@Composable fun Insights()=Note(app.s.insights())
+@Composable fun Heatmap(){
+    val c=app
+    val s=c.s
+    days(35).chunked(7).forEach { week->
+        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
+            week.forEach { date->
+                val sessions=s.sessions.filter {it.date==date}
+                val count=sessions.sumOf {it.logged().size}
+                val bg=when {count>10->theme.accent;count>0->theme.accent.copy(.22f);else->theme.chip}
+                Box(Modifier.weight(1f).height(37.dp).clip(RoundedCornerShape(6.dp)).background(bg).clickable {
+                    c.open(date.date("EEEE, d MMMM")){
+                        val day=app.s.day(date)
+                        Detail("Logged sets",count);Detail("Cardio","${day.minutes()} min");Detail("Steps",day.steps())
+                        Detail("Water","${day.water} ml");Detail("Food","${day.total(1).roundToInt()} kcal")
+                        sessions.forEach {a->Entry("Dumbbell",types[s.plan[a.i].type]){c.review(a)}}
+                        Entry("Scale","Measurements"){c.log("weight",date)}
+                        Entry("Moon","Sleep"){c.log("sleep",date)}
+                        Entry("Footprints","Walking & cardio"){c.log("cardio",date)}
+                        Entry("Apple","Food log"){c.go(3);c.foodDate=date}
+                    }
+                },contentAlignment=Alignment.Center){Txt(date.date("d"),13,color=if(count>10)Dark else Ink)}
+            }
+        };Gap(5)
+    }
+    Txt("Last 35 days · Brighter squares mean more sets.",14,color=Sub)
+}
+fun MainActivity.readPhoto(uri:Uri):Pic{
+    val image=ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver,uri)){decoder,info,_->
+        val ratio=min(1f,1200f/max(info.size.width,info.size.height))
+        decoder.setTargetSize((info.size.width*ratio).roundToInt(),(info.size.height*ratio).roundToInt())
+        decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
+    }
+    val bytes=ByteArrayOutputStream()
+    image.compress(android.graphics.Bitmap.CompressFormat.JPEG,82,bytes)
+    return Pic(today(),"data:image/jpeg;base64,"+Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP))
+}
+@Composable fun Picture(pic:Pic,modifier:Modifier){
+    val img=remember(pic){
+        val bytes=Base64.decode(pic.data.substringAfter(','),Base64.DEFAULT)
+        BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap()
+    }
+    img?.let { Image(it,pic.date,modifier.background(Color(0xff0d0e0f)),contentScale=ContentScale.Fit) }
+}
+@Composable fun Photos(){
+    val c=app
+    val pics=c.s.pics
+    Panel("Progress photos"){
+        Note("Stored on this device. Anyone with access to your full backup can see these photos.")
+        Wide("Add a photo","ImagePlus",false){c.addPhoto()}
+        if(pics.size>=2)key(pics.size){
+            var before by remember {mutableIntStateOf(0)}
+            var after by remember {mutableIntStateOf(pics.lastIndex)}
+            var fraction by remember {mutableFloatStateOf(.5f)}
+            val names=pics.mapIndexed { i,p->p.date.date()+" · "+(i+1) }
+            PairRow {
+                Column(Modifier.weight(1f)){Choice("Before",names[before],names){before=names.indexOf(it)}}
+                Column(Modifier.weight(1f)){Choice("After",names[after],names){after=names.indexOf(it)}}
+            }
+            Gap(14)
+            Box(Modifier.fillMaxWidth().aspectRatio(1.3f).clip(soft)){
+                Picture(pics[before],Modifier.fillMaxSize())
+                Picture(pics[after],Modifier.fillMaxSize().drawWithContent {
+                    clipRect(left=size.width*fraction){ this@drawWithContent.drawContent() }
+                })
+            }
+            Scrubber(fraction,Modifier.fillMaxWidth()){fraction=it}
+        }
+        pics.chunked(2).forEach { row->PairRow {row.forEach { pic->
+            Column(Modifier.weight(1f)){
+                Picture(pic,Modifier.fillMaxWidth().height(180.dp).clip(soft))
+                Flex {Txt(pic.date.date(),13,color=Sub);Round("Trash2",32){c.open("Delete photo?"){Wide("Delete photo",primary=false){pics.remove(pic);c.save();c.back()}}}}
+            }
+        }} }
+    }
+}

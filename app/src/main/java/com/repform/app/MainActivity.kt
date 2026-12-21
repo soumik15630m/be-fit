@@ -1,0 +1,251 @@
+package com.repform.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import kotlin.math.*
+
+import android.Manifest
+import android.content.Intent
+import android.os.*
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.speech.tts.TextToSpeech
+import android.util.AtomicFile
+import android.widget.Toast
+import androidx.activity.*
+import androidx.activity.compose.*
+import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.ui.window.*
+import kotlinx.coroutines.*
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.Executors
+
+data class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit)
+private val writer=Executors.newSingleThreadExecutor()
+class MainActivity:ComponentActivity() {
+    lateinit var s:Store
+    var revision by mutableIntStateOf(0)
+    var page by mutableIntStateOf(0)
+    var tab by mutableIntStateOf(0)
+    var idx by mutableIntStateOf(0)
+    var foodDate by mutableStateOf(today())
+    var tick by mutableLongStateOf(now())
+    var fullscreen by mutableStateOf(false)
+    val modals=mutableStateListOf<Modal>()
+    val updates=Updater(this)
+    private val data by lazy { AtomicFile(File(filesDir,"repform.json")) }
+    private val tone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
+    var voice:TextToSpeech?=null
+    private var output:String?=null
+    private val exportFile=registerForActivityResult(CreateDocument("*/*")){ uri->
+        val text=output
+        if(uri!=null && text!=null)lifecycleScope.launch {
+            val ok=withContext(Dispatchers.IO){runCatching { requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use { it.write(text) } }.isSuccess}
+            msg(if(ok)"Saved" else "Could not write file")
+        }
+        output=null
+    }
+    private val importFile=registerForActivityResult(OpenDocument()){ uri-> if(uri!=null)lifecycleScope.launch {
+        val candidate=withContext(Dispatchers.IO){runCatching {
+            val text=requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
+            backup(text)
+        }.getOrNull()}
+        if(candidate==null)msg("Invalid Repform backup. Your current data was kept.")
+        else open("Restore backup"){
+            Note("Replace local data with ${candidate.sessions.size} workouts, ${candidate.days.size} daily records and ${candidate.pics.size} photos?")
+            Wide("Restore backup","Upload"){s=candidate;s.startConfirmed=true;save();go(0)}
+            Wide("Cancel",primary=false){back()}
+        }
+    }}
+    private val photo=registerForActivityResult(GetContent()){ uri->if(uri!=null)lifecycleScope.launch {
+        val pic=withContext(Dispatchers.IO){ runCatching { readPhoto(uri) }.getOrNull() }
+        if(pic!=null){s.pics+=pic;save()}else msg("Choose a JPG, PNG or WebP image.")
+    }}
+    private val permissions=registerForActivityResult(RequestMultiplePermissions()){
+        if(canTrack())startWalk() else msg("Allow physical activity to count steps. You can also log minutes manually.")
+    }
+    fun track(){
+        if(stepSensor()==null){msg("No step sensor detected. Log minutes manually.");return}
+        val needed=buildList {
+            if(Build.VERSION.SDK_INT>=29 && !canTrack())add(Manifest.permission.ACTIVITY_RECOGNITION)
+            if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if(needed.isEmpty())startWalk() else permissions.launch(needed.toTypedArray())
+    }
+    private fun startWalk(){
+        runCatching { startForegroundService(Intent(this,WalkService::class.java)) }.onFailure {msg("Unable to start walk tracking")}
+    }
+    fun stopWalk(){startService(Intent(this,WalkService::class.java).setAction(WalkService.STOP))}
+    fun importWalks(){
+        val storage=getSharedPreferences("walk",MODE_PRIVATE)
+        for((key,json) in storage.all.filterKeys { it.startsWith("done.") }){
+            val w=gson.fromJson(json as String,Walk::class.java)
+            val mins=max(1,((storage.getLong("end.${w.id}",now())-w.id)/60000.0).roundToInt())
+            val log=s.day(w.date).cardio
+            if(log.none { it.walkId==w.id })log+=Cardio("Walk",mins,w.steps,w.id)
+            save {storage.edit().remove(key).remove("end.${w.id}").apply()}
+            msg("Walk saved · ${w.steps} steps · $mins min")
+        }
+    }
+    fun export(name:String,text:String){output=text;exportFile.launch("Repform-$name")}
+    fun restore()=importFile.launch(arrayOf("*/*"))
+    fun addPhoto()=photo.launch("image/*")
+    fun msg(text:String)=Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
+    fun save(complete:()->Unit={}){
+        revision++
+        val json=gson.toJson(s)
+        writer.execute {
+            runCatching {
+                val stream=data.startWrite()
+                try {stream.write(json.toByteArray());data.finishWrite(stream)}
+                catch(t:Throwable){data.failWrite(stream);throw t}
+            }.onSuccess { complete() }.onFailure { runOnUiThread { msg("Storage failed. Please export a backup.") } }
+        }
+    }
+    fun open(title:String,stage:Boolean=false,content:@Composable ()->Unit){modals+=Modal(title,stage,content)}
+    fun back(){if(modals.isNotEmpty())modals.removeAt(modals.lastIndex)}
+    fun close(){modals.clear()}
+    fun go(p:Int,t:Int=0,i:Int=s.current()){
+        close();page=p;tab=t;idx=i;foodDate=today();if(p!=5)fullscreen=false
+    }
+    @Suppress("DEPRECATION")
+    fun vibrate(){ getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(55,VibrationEffect.DEFAULT_AMPLITUDE)) }
+    fun feedback(text:String,beat:Boolean=false,test:Boolean=false){
+        val p=s.prefs
+        if(test||p.sound)tone?.startTone(if(beat)ToneGenerator.TONE_PROP_BEEP else ToneGenerator.TONE_PROP_ACK,180)
+        if(test||p.vibrate&&!beat)vibrate()
+        if(test||p.voice)voice?.takeIf { it.voice?.isNetworkConnectionRequired==false && it.voice?.locale?.language=="en" }
+            ?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"cue")
+        if(!beat)msg(text)
+    }
+    fun updateClock(){
+        val t=s.timer
+        if(t!=null&&!t.paused&&t.kind!="Stopwatch"&&t.seconds()<=0){
+            s.timer=null
+            if(t.side!=0)s.active?.second=t.side==1
+            feedback(when { t.side==1->"Switch sides when ready";t.side==2->"Both sides timed. Log the set.";t.kind=="Rest"->"Rest complete";else->"Time is up" })
+            save()
+        }
+        if(s.prefs.alarm.isNotEmpty() && java.time.LocalTime.now().toString().take(5)==s.prefs.alarm && s.alerted!=today()){
+            s.alerted=today();save();feedback("Time for your Repform check-in")
+        }
+    }
+    override fun onCreate(state:Bundle?){
+        super.onCreate(state)
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        fun asset(name:String)=assets.open("$name.json").bufferedReader().use { it.readText() }
+        exercises=readExercises(asset("exercises"))
+        foods=catalog(asset("foods"))
+        @Suppress("UNCHECKED_CAST")
+        icons=gson.fromJson(asset("icons"),Map::class.java) as Map<String,String>
+        voice=TextToSpeech(this){ status->if(status==TextToSpeech.SUCCESS){
+            voice?.voices?.firstOrNull { !it.isNetworkConnectionRequired&&it.locale.language==Locale.ENGLISH.language }?.let {voice?.voice=it}
+        }}
+        lifecycleScope.launch {
+            s=withContext(Dispatchers.IO){
+                writer.submit<Store>{ if(data.baseFile.exists())gson.fromJson(String(data.readFully()),Store::class.java) else Store() }.get()
+            }
+            idx=s.current()
+            page=if(s.active?.paused==0L)5 else 0
+            setContent {
+                revision
+                CompositionLocalProvider(LocalApp provides this@MainActivity,LocalPalette provides remember(revision){Palette(s.prefs)}){
+                    Repform()
+                }
+            }
+            if(s.startConfirmed)updates.automatic()
+        }
+    }
+    override fun onDestroy(){voice?.shutdown();tone?.release();super.onDestroy()}
+}
+
+@Composable fun Repform(){
+    val c=app
+    val s=c.s
+    val walk=WalkService.current
+    LaunchedEffect(WalkService.finished){c.importWalks()}
+    LaunchedEffect(Unit){
+        var date=today()
+        while(isActive){
+            if(safeToTick(c))c.tick=now()
+            c.updateClock()
+            if(date!=today()&&c.modals.isEmpty()&&c.page!=5){date=today();c.go(c.page,c.tab)}
+            delay(350)
+        }
+    }
+    val view=LocalView.current
+    SideEffect {
+        view.keepScreenOn=c.page==5 && s.prefs.wake
+        val insets=WindowInsetsControllerCompat(c.window,view)
+        if(c.fullscreen)insets.hide(WindowInsetsCompat.Type.systemBars()) else insets.show(WindowInsetsCompat.Type.systemBars())
+    }
+    BackHandler(c.page!=0||c.modals.isNotEmpty()||c.idx!=s.current()){
+        when { c.modals.isNotEmpty()->c.back();c.page==5->c.pause();else->c.go(0) }
+    }
+    Box(Modifier.fillMaxSize().background(theme.bg).systemBarsPadding().imePadding(),contentAlignment=Alignment.BottomCenter){
+        if(!s.startConfirmed){
+            Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xff212a1e),Color(0xff101315)))).padding(28.dp).blur(3.dp)){Logo(23)}
+        }else {
+            Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
+                key(c.page,c.tab){
+                    Column(Modifier.widthIn(max=652.dp).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())){
+                        if(c.page!=5)Header()
+                        Column(Modifier.fillMaxWidth().padding(horizontal=if(c.page==5)12.dp else 16.dp)){
+                            when(c.page){0->Home();1->Training();2->Body();3->Nutrition();4->Profile();5->Player()}
+                            Gap(if(c.page!=5&&(s.active!=null||s.timer!=null||walk!=null))100 else 48)
+                        }
+                    }
+                }
+                if(c.page!=5)Navigation()
+            }
+            if(c.page!=5){
+                Column(Modifier.padding(bottom=76.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    if(walk!=null)Floating("Footprints","Walking · ${walk.steps} steps"){c.log("cardio")}
+                    if(s.active!=null||s.timer!=null)MiniPlayer()
+                }
+            }
+        }
+        val modal=c.modals.lastOrNull()
+        if(modal!=null || !s.startConfirmed)key(modal){Sheet(modal)}
+    }
+}
+fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.current!=null
+
+@Composable fun Sheet(modal:Modal?){
+    val c=app
+    val stage=modal?.stage==true
+    val initial=modal==null
+    val radius=if(stage)RoundedCornerShape(0.dp) else RoundedCornerShape(topStart=22.dp,topEnd=22.dp)
+    Box(Modifier.fillMaxSize().background(if(initial)Color(0x9c07090b) else Color(0xbb000000)).clickable(interactionSource=null,indication=null){ c.back() },contentAlignment=Alignment.BottomCenter){
+        Column(Modifier.widthIn(max=if(stage)1200.dp else 560.dp).fillMaxWidth()
+            .then(if(stage)Modifier.fillMaxHeight() else Modifier.heightIn(max=(LocalConfiguration.current.screenHeightDp*(if(initial).96f else .91f)).dp))
+            .clip(radius).background(theme.panel).border(1.dp,theme.line,radius)
+            .clickable(interactionSource=null,indication=null){}.padding(horizontal=19.dp)){
+            Row(Modifier.fillMaxWidth().padding(vertical=14.dp),verticalAlignment=Alignment.CenterVertically){
+                if(c.modals.size>1){Round("ChevronLeft"){c.back()};Space(12)}
+                H(modal?.title?:"Choose your start date",Modifier.weight(1f),21)
+                if(!initial)Round("X"){c.close()}
+            }
+            Column(Modifier.fillMaxWidth().weight(1f,fill=false).verticalScroll(rememberScrollState()).padding(bottom=24.dp)){
+                if(modal==null)Setup() else modal.body()
+            }
+        }
+    }
+}

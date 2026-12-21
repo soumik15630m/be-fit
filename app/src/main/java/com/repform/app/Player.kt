@@ -1,0 +1,160 @@
+package com.repform.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import kotlin.math.*
+
+@Composable fun Floating(icon:String,text:String,onClick:()->Unit){
+    Row(Modifier.padding(top=5.dp).clip(CircleShape).background(theme.accent).clickable(onClick=onClick).padding(20.dp,12.dp),verticalAlignment=Alignment.CenterVertically){
+        Icon(icon,19,Dark);Space(8);Txt(text,14,true,Dark)
+    }
+}
+@Composable fun MiniPlayer(){
+    val c=app
+    c.tick
+    val s=c.s
+    val a=s.active
+    val time=s.timer?.let{"${it.kind} ${it.display()}"}.orEmpty()
+    if(a!=null)Floating("Play","Resume ${types[s.plan[a.i].type]} · ${a.log.size}/${a.total()} sets $time"){c.resumeWorkout()}
+    else Floating("Timer",time){c.tools()}
+}
+@Composable fun TimerView(t:Timer){
+    val c=app
+    c.tick
+    val rest=t.kind=="Rest"
+    Column(Modifier.fillMaxWidth().background(theme.accent.copy(.09f),shape).padding(7.dp)){
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
+            Ring((if(t.kind=="Stopwatch")t.seconds()%60/60 else t.seconds()/max(1.0,t.initial)).toFloat(),23)
+            Txt(t.kind+if(t.side==0)"" else " · Side ${t.side}",13,modifier=Modifier.widthIn(max=67.dp))
+            Txt(t.display(),17,true,theme.accent,Modifier.weight(1f))
+            Round(if(t.paused)"Play" else "Pause",32){t.toggle();c.save()}
+            if(rest)Chip("+15s",small=true){ t.left+=15;t.initial+=15;c.save() }
+            Chip(if(rest)"Skip" else "Stop",small=true){ c.s.timer=null;c.s.active?.second=false;c.save() }
+        }
+        if(t.kind=="Hold")Txt("Log the actual time when you finish.",14,color=Sub)
+    };Gap(10)
+}
+fun MainActivity.tools()=open("Timers"){
+    val t=app.s.timer
+    if(t==null){
+        PairRow {
+            Btn("Stopwatch",Modifier.weight(1f),"Timer",false){s.timer=Timer("Stopwatch",0.0);save()}
+            Btn("Rest timer",Modifier.weight(1f),"TimerReset",false){s.timer=Timer("Rest",s.prefs.rest.takeIf{it>0}?.toDouble()?:60.0);save()}
+        }
+        Gap(10)
+        var sec by remember { mutableStateOf("60") }
+        Input("Countdown in seconds",sec,true){sec=it}
+        Wide("Start countdown",enabled=sec.toIntOrNull() in 1..7200){ s.timer=Timer("Countdown",sec.toDouble());save() }
+    }else TimerView(t)
+    Entry("Settings","Rest, tempo & cues",first=true){settings()}
+}
+@Composable fun Stepper(label:String,value:String,modifier:Modifier,onStep:(Int)->Unit){
+    Column(modifier.background(theme.chip,shape).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+        Txt(label,14,color=Sub);Gap(6)
+        Flex {Round("Minus",36,background=theme.panel){onStep(-1)};Txt(value,16,true);Round("Plus",36,background=theme.panel){onStep(1)}}
+    }
+}
+@Composable fun Player(){
+    val c=app
+    val s=c.s
+    val a=s.active?:return
+    val p=s.plan[a.i]
+    val x=a.item
+    val e=x.e
+    Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically){
+        Round("Pause",32){c.pause()}
+        Column(Modifier.weight(1f)){Txt("${types[p.type]} · Day ${p.num}",15,true);Txt("${a.log.size} / ${a.total()} sets",13,color=Sub)}
+        Elapsed(a)
+        if(LocalConfiguration.current.screenWidthDp>355)Round(if(c.fullscreen)"Minimize" else "Maximize",32){c.fullscreen=!c.fullscreen}
+        Round("Timer",32){c.tools()};Round("ListChecks",32){c.queue(a)}
+    }
+    Bar(a.log.size,a.total());Gap(14)
+    if(a.next()<0){
+        Panel("Lineup complete"){
+            Note("Review your sets and log your walk separately. Skipped sets are excluded from your totals.")
+            Summary(a);Wide("Finish workout","Check"){c.finishWorkout()}
+            PairRow {Btn("Undo last set",primary=false,modifier=Modifier.weight(1f)){c.undo()};Btn("Notes",primary=false,modifier=Modifier.weight(1f)){c.notes(a)}}
+        }
+        return
+    }
+    Flex(Modifier.daySwipe { dir->
+        if(s.timer==null){
+            var i=a.pos+dir
+            while(i in a.items.indices && a.sets(a.items[i]).size>=a.items[i].sets)i+=dir
+            if(i in a.items.indices)c.jump(a,i)
+        }
+    }){
+        Column(Modifier.weight(1f)){Txt("Exercise ${a.pos+1} of ${a.items.size}",14,color=Sub);Gap(4);H(e.name)}
+        Round("Repeat2"){
+            if(a.sets(x).isNotEmpty())c.msg("Undo sets for this move before substituting.")
+            else c.open("Substitute exercise"){Note("Choose a comfortable exercise training similar muscles. This changes the current session only.");Library(true)}
+        }
+    }
+    Gap(8);Scene(e,compact=true)
+    var show by remember(e.id){mutableStateOf(false)}
+    Txt((if(show)"▾ " else "▸ ")+"Form & breathing",14,modifier=Modifier.fillMaxWidth().clickable {show=!show})
+    if(show)Cues(e)
+    Gap(10)
+    Panel(pad=14){
+        s.timer?.let { TimerView(it) }
+        Flex {H("Set ${a.sets(x).size+1} of ${x.sets}");Round("NotebookPen"){c.notes(a)}}
+        Txt("${x.sets} × ${x.range()} · ${x.weight()}",14,color=Sub)
+        s.history(x.id).lastOrNull()?.second?.lastOrNull()?.let {Txt("Last time · ${it.result()} · ${it.rir} left",13,color=Sub)}
+        Gap(8)
+        PairRow {
+            Stepper((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",x.value.toString(),Modifier.weight(1f)){
+                x.value=(x.value+it*if(e.sec)5 else 1).coerceIn(1,if(e.sec)3600 else 300);c.save()
+            }
+            if(e.gear>0)Stepper(if(e.gear==2)"Per hand" else "One dumbbell",x.kg.fmt()+" kg",Modifier.weight(1f)){ dir->
+                if(s.prefs.configured){
+                    val loads=listOf(0.0)+s.prefs.loads(e.gear).keys
+                    val next=if(dir>0)loads.firstOrNull {it>x.kg} else loads.lastOrNull {it<x.kg}
+                    if(next==null)c.msg("No other balanced load available") else x.kg=next
+                }else x.kg=(x.kg+dir*.5).coerceIn(0.0,s.prefs.limit)
+                c.save()
+            }
+        }
+        Gap(8)
+        if(e.gear>0)Link("Plate setup","Dumbbell"){c.plates(e.gear,x.kg)}
+        if(e.sec&&s.timer==null)Btn(if(a.second)"Time second side" else if(e.side)"Start first side" else "Start timer",icon="Timer",primary=false){
+            s.timer=Timer("Hold",x.value.toDouble(),if(!e.side)0 else if(a.second)2 else 1);c.save()
+        }
+        if(e.side)Note("Complete both sides before logging one set.")
+        if(!e.sec){
+            Txt("Reps left in reserve",14,color=Sub);Gap(7)
+            Tabs(listOf("0","1","2","3","4+"),a.rir,true){a.rir=it;c.save()}
+        }
+        Gap(7)
+        val rest=s.timer?.kind=="Rest"
+        Btn(if(rest)"Log next set early" else "Log set",icon="Check"){
+            if(rest||s.timer?.kind=="Hold"||a.second)c.open(if(rest)"Already finished the next set?" else "Log this set?"){
+                Note(if(rest)"Your rest clock is still running. Only log a set you have completed." else "Confirm you have finished the hold on all required sides. Stop the timer to edit the actual duration first.")
+                Wide("Log completed set","Check"){c.record()};Wide(if(rest)"Keep resting" else "Cancel",primary=false){c.back()}
+            }else c.record()
+        }
+        Flex {
+            Link("Undo","Undo2",Sub){c.undo()}
+            Link("Skip set",color=Sub){c.record(true)}
+            Link("Finish",color=Sub){c.open("Finish early?"){Note("Keep logged sets and leave the rest unfinished. The day will count as a completed session.");Wide("Save & finish"){c.finishWorkout()}}}
+        }
+        Txt(x.why,14,color=Sub)
+        Link(if(a.tempo)"Tempo cues on" else "Tempo cues off",if(a.tempo)"Volume2" else "VolumeX"){a.tempo=!a.tempo;c.save()}
+    }
+}
+@Composable fun Elapsed(a:Session){
+    app.tick
+    Txt(clock(a.elapsed()),15,true)
+}

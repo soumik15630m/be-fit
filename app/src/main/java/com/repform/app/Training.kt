@@ -1,0 +1,191 @@
+package com.repform.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import kotlin.math.*
+
+@Composable fun Training(){
+    val c=app
+    val s=c.s
+    Heading("Training","30-day program"){Round("SlidersHorizontal"){c.equipment()}}
+    Tabs(listOf("Plan","Exercises","History"),c.tab){ c.tab=it }
+    when(c.tab){
+        0->{
+            val base=c.idx/30*30
+            Flex(Modifier.padding(top=12.dp,bottom=24.dp)){
+                Round("ChevronLeft"){if(base==0)c.msg("This is your first cycle") else c.idx=base-30}
+                Txt("Cycle ${base/30+1} · ${s.plan[base].date.date()} – ${s.plan[base+29].date.date()}",14,true)
+                Round("ChevronRight"){if(base+30>=s.plan.size)c.generate() else c.idx=base+30}
+            }
+            val small=LocalConfiguration.current.screenWidthDp<=365
+            for(r in 0..9){
+                Row(horizontalArrangement=Arrangement.spacedBy(7.dp)){
+                    for(j in 0..2){
+                        val i=base+r*3+j
+                        val p=s.plan[i]
+                        Box(Modifier.weight(1f).clip(shape).background(theme.panel).border(1.dp,if(s.current()==i)theme.accent else theme.line,shape).clickable { c.go(0,i=i) }){
+                            Column(Modifier.fillMaxWidth().padding(if(small)9.dp else 13.dp)){
+                                Flex {Txt("Day "+p.num.pad(),12,color=Sub);Icon(if(s.done(i)!=null)"CircleCheck" else if(p.type==3)"Wind" else "Dumbbell",16,Ink)}
+                                Gap(20);Txt(types[p.type],if(small)13 else 15,true);Gap(7);Txt(p.date.date("EEE d MMM"),12,color=Sub)
+                            }
+                            Box(Modifier.align(Alignment.TopEnd).offset(y=if(small)30.dp else 36.dp).size(34.dp).clickable { c.schedule(i) },contentAlignment=Alignment.Center){Icon("CalendarDays",15)}
+                        }
+                    }
+                };Gap(7)
+            }
+            Wide("Plan next 30 days","CalendarRange",false){c.generate()}
+        }
+        1->Library()
+        else->Panel("Workout history",right={Round("Download"){c.trainingCSV()}}){
+            if(s.sessions.isEmpty())Empty("No sessions logged yet\nYour finished workouts will appear here.")
+            s.sessions.reversed().forEachIndexed { i,a->Entry("CircleCheck",types[s.plan[a.i].type]+" · "+a.date.date(),"${a.logged().size} sets · ${a.volume().fmt()} kg · ${(a.duration/60.0).roundToInt()} min",first=i==0){c.review(a)} }
+        }
+    }
+}
+@Composable fun Library(swap:Boolean=false){
+    val c=app
+    var q by remember { mutableStateOf("") }
+    var f by remember { mutableIntStateOf(0) }
+    Input("",q,hint="Find an exercise or muscle"){q=it}
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=14.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+        (listOf("All")+types+"Bodyweight").forEachIndexed { i,label-> Chip(label,f==i){f=i} }
+    }
+    val items=exercises.values.filter { e->
+        (f==0 || f==5&&e.gear==0 || f in 1..4 && e.id in templates[f-1]) && (!swap||!c.s.prefs.body||e.gear==0) &&
+            (e.name+" "+e.muscles.joinToString()).contains(q,true)
+    }
+    if(items.isEmpty())Empty("No exercises match")
+    for(e in items)key(e.id){
+        Row(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).clickable {
+            if(!swap)c.info(e) else c.s.active?.let { a->
+                a.items[a.pos]=c.s.guide(e.id,a.item.slot).apply {sets=min(a.item.sets,e.sets)}
+                c.s.timer=null;a.second=false;c.save();c.close()
+            }
+        }.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
+            Thumb(e.id);Space(10)
+            Column(Modifier.weight(1f)){Txt(e.name,15,true);Gap(3);Txt(e.muscles[0]+" · "+if(e.gear>0)"Dumbbell" else "Bodyweight",14,color=Sub)}
+            Space(10);Icon(if(swap)"Repeat2" else "CirclePlay")
+        };Gap(10)
+    }
+}
+fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
+    val c=app
+    val x=entry?:c.s.guide(e.id)
+    Scene(e);Cues(e)
+    Detail(if(entry==null)"Suggested" else "Day "+s.plan[idx].num,"${x.sets} × ${x.range()} · ${x.weight()}")
+    if(e.gear>0)Entry("SlidersHorizontal","Calibrate weight",x.why,first=true){calibrate(e)}
+    Entry("ChartColumn","Performance history","${s.history(e.id).size} sessions"){open(e.name){Strength(e)}}
+}
+fun MainActivity.generate(){
+    val next=s.plan.last().date.add(1)
+    open("Next 30 days"){
+        var date by remember { mutableStateOf(next) }
+        Note("${s.sessions.count { it.i>=s.plan.size-30 }} workouts in this cycle. The next plan rotates your starting muscle group and reuses your latest logged loads. Earlier unfinished days remain available.")
+        DateBox(date,"Start date",min=next){date=it}
+        Wide("Add next cycle"){val base=s.plan.size;s.plan.addAll(cycle(date,base/30));save();go(1,i=base)}
+    }
+}
+fun MainActivity.schedule(i:Int){
+    if(i<0)return generate()
+    if(i==0&&s.active==null&&s.sessions.isEmpty()&&s.plan.size==30)return open("Change your start date"){Setup(true)}
+    s.done(i)?.let { return review(it) }
+    if(s.active?.i==i)return msg("This session has already started")
+    open("Reschedule day "+s.plan[i].num){
+        var date by remember {mutableStateOf(maxOf(today(),s.plan[i].date))}
+        DateBox(date,"New training date"){date=it}
+        Note("Shifts this workout and later uncompleted days by the same number of days. Completed sessions stay in history.")
+        Wide("Update schedule"){if(s.shift(i,date)){save();close()}else msg("Pick a free date after the previous unfinished workout.")}
+    }
+}
+fun MainActivity.start(i:Int){
+    s.done(i)?.let {return review(it)}
+    s.active?.let {
+        if(it.i==i)return resumeWorkout()
+        return open("Session in progress"){Note("Finish or discard the current session before starting another day.");Wide("Resume current workout","Play"){resumeWorkout()}}
+    }
+    val p=s.plan[i]
+    open("${types[p.type]} · Day ${p.num}"){
+        val state=app.s
+        Txt("Before lifting",16,true);Txt("Warm up for 5–10 minutes, check collars and clear your space.",14,color=Sub)
+        Note(if(state.day().level()==2)"Your check-in suggests one easy set per exercise or resting today. Skip any painful movement."
+            else "Use a load you can control with 2–3 good reps left. Rest longer if needed. Daily push-ups and planks are optional easy practice outside hard sessions.")
+        if(p.date!=today())Note("You are starting a day scheduled for ${p.date.date()}. This session will be logged today.")
+        Entry("HeartPulse","Readiness",state.day().energy?.plus(" energy")?:"Optional check-in",first=true){log("sleep")}
+        if(!state.prefs.body)Entry("Dumbbell",if(state.prefs.configured)"Plate setup" else "Set up your dumbbells",if(state.prefs.configured)"Using available balanced weights" else "Weights are estimates until you enter your plates."){equipment()}
+        fun begin(){s.active=Session(i,s.lineup(i));s.timer=null;resumeWorkout()}
+        Wide("Begin ${state.lineup(i).size} exercises","Play"){
+            if(s.timer!=null)open("Timer running"){Note("Starting this session will stop the current timer.");Wide("Stop timer and begin"){begin()}}
+            else begin()
+        }
+    }
+}
+fun MainActivity.resumeWorkout(){
+    val a=s.active?:return
+    if(a.paused>0){a.breaks+=now()-a.paused;a.paused=0;if(a.resumeClock&&s.timer?.paused==true)s.timer?.toggle();a.resumeClock=false}
+    save();go(5)
+}
+fun MainActivity.pause(){
+    val a=s.active?:return
+    a.paused=now();a.resumeClock=s.timer?.paused==false
+    if(a.resumeClock)s.timer?.toggle()
+    save();go(0)
+}
+fun MainActivity.finishWorkout(){
+    val a=s.active?:return
+    if(a.logged().isEmpty()){close();msg("Log a set or discard from the lineup menu");return}
+    a.date=today();a.duration=a.elapsed();s.sessions+=a;s.active=null;s.timer=null;save();go(0);review(a)
+}
+fun MainActivity.review(a:Session){
+    val p=s.plan[a.i]
+    open("Day ${p.num} · ${types[p.type]}"){
+        val bests=s.bests(a)
+        Detail(a.date.date(),"$bests "+if(bests==1)"best" else "bests");Detail("Active time",clock(a.duration))
+        Summary(a);Wide("Log a walk","Footprints",false){log("cardio")};Wide("Back to today","House"){go(0)}
+    }
+}
+@Composable fun Summary(a:Session){
+    Detail("Logged sets","${a.logged().size} / ${a.total()}");Detail("Lifting volume",a.volume().fmt()+" kg")
+    a.items.forEach { x->Detail(x.e.name,a.sets(x).joinToString(" · "){it.result()}.ifEmpty { "—" }) }
+    if(a.notes.isNotBlank())Note(a.notes)
+}
+fun MainActivity.record(skip:Boolean=false){
+    val a=s.active?:return
+    a.record(skip);s.timer=null
+    if(!skip && a.next()>=0 && s.prefs.rest>0)s.timer=Timer("Rest",s.prefs.rest.toDouble())
+    if(!skip&&s.prefs.vibrate)vibrate()
+    save();close()
+}
+fun MainActivity.undo(){
+    val a=s.active?:return
+    if(a.log.isEmpty())return msg("No sets to undo")
+    a.undo();s.timer=null;save()
+}
+fun MainActivity.notes(a:Session)=open("Session notes"){
+    var text by remember { mutableStateOf(a.notes) }
+    Input("How did it feel?",text,multi=true){text=it};Wide("Save changes"){a.notes=text;save();back()}
+}
+fun MainActivity.jump(a:Session,i:Int){
+    val x=a.items[i]
+    if(a.sets(x).size>=x.sets)return msg("This exercise is complete")
+    a.pos=i;a.second=false;s.timer=null;close();save()
+}
+fun MainActivity.queue(a:Session)=open("Workout lineup"){
+    a.items.forEachIndexed { i,x->Entry("Dumbbell",x.e.name,"${a.sets(x).size}/${x.sets} sets",first=i==0){jump(a,i)} }
+    Link("Discard this session",color=Red){open("Discard session?"){
+        Note("This removes this unfinished session and all its sets.")
+        Wide("Discard session",primary=false){s.active=null;s.timer=null;save();go(0)}
+    }}
+}

@@ -1,0 +1,13 @@
+package com.repform.app
+
+fun MainActivity.trainingCSV()=export("training.csv",buildString {
+    append("date,cycle,day,workout,exercise,slot,kg,reps_or_seconds,unit,rir,skipped,time_ms,notes\r\n")
+    for(a in s.sessions){
+        val p=s.plan[a.i]
+        for(x in a.log)append(csvRow(a.date,a.i/30+1,p.num,types[p.type],x.e.name,x.slot,x.kg,x.value,if(x.e.sec)"seconds" else "reps",x.rir,x.skip,x.at,a.notes))
+    }
+})
+fun MainActivity.dailyCSV()=export("daily.csv",buildString {
+    append("date,weight_kg,waist_cm,chest_cm,arms_cm,thighs_cm,hips_cm,sleep_h,quality,energy,soreness,water_ml,walk_min,steps,cardio_min,kcal,protein_g,carbs_g,fat_g,habits\r\n")
+    for((date,d) in s.days.toSortedMap())append(csvRow(date,*d.values().toTypedArray(),d.sleep,d.quality,d.energy,d.sore,d.water,d.minutes(true),d.steps(),d.minutes(),d.total(1),d.total(2),d.total(3),d.total(4),d.habits().count {it}))
+})
