@@ -29,6 +29,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Add **Repform** from your launcher's Widgets menu for the next workout, today's Repform steps and water. Tap each field for the workout, walking controls or water log. It refreshes after saves, at walk completion and on the launcher's periodic refresh.
+
 - **Train → Plan → Weekly split** assigns Push, Pull, Legs, Light or Rest to each weekday. Each cycle still contains 30 workouts. The split starts on or after the next upcoming unstarted workout. Past dates, ongoing sessions and completed workouts stay in place. Manual rescheduling overrides the weekly pattern until reapplied.
 - **Calendar** shows the month, logged days including quick logs and missed workouts. Tap a date for details, to revisit a missed workout or to review a session. With a weekly split, Today prioritizes upcoming workouts over missed dates.
 

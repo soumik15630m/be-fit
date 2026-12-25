@@ -6,6 +6,17 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun widgetCountsEachWalkOnceAndOnlyOnItsDay(){
+        val s=Store()
+        s.startConfirmed=true
+        s.day().water=250
+        s.day().cardio+=Cardio("Walk",5,350,12)
+        val walks=listOf(Walk(12,350),Walk(13,46),Walk(14,50,date=today().add(-1)))
+        assertEquals(Snapshot("Push · Today",396,250),s.snapshot(walks))
+        s.active=Session(0,s.lineup(0))
+        assertEquals("Resume Push",s.snapshot(walks).workout)
+        assertEquals(0,s.snapshot(walks,today().add(1)).steps)
+    }
     @Test fun alarmsUseLocalWeekdaysAndSurviveDaylightSaving(){
         val friday=java.time.ZonedDateTime.parse("2026-03-06T07:00:00-05:00[America/New_York]")
         assertEquals(friday.plusDays(3).toInstant().toEpochMilli(),nextAlarm("07:00","15",friday))

@@ -44,6 +44,7 @@ class WalkService:Service(),SensorEventListener {
             }
             current=null
             finished++
+            writer.execute { applicationContext.refreshWidget() }
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY

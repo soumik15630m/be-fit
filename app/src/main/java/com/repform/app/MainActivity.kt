@@ -38,7 +38,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 data class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit)
-private val writer=Executors.newSingleThreadExecutor()
+internal val writer=Executors.newSingleThreadExecutor()
 class MainActivity:ComponentActivity() {
     lateinit var s:Store
     var revision by mutableIntStateOf(0)
@@ -55,6 +55,7 @@ class MainActivity:ComponentActivity() {
         revision++
     }
     private val data by lazy { AtomicFile(File(filesDir,"repform.json")) }
+    private var widget:Snapshot?=null
     private val tone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
     var voice:TextToSpeech?=null
     private var output:String?=null
@@ -116,12 +117,19 @@ class MainActivity:ComponentActivity() {
         revision++
         syncAlarm()
         val json=gson.toJson(s)
+        val snapshot=s.snapshot(widgetWalks())
         writer.execute {
             runCatching {
                 val stream=data.startWrite()
                 try {stream.write(json.toByteArray());data.finishWrite(stream)}
                 catch(t:Throwable){data.failWrite(stream);throw t}
-            }.onSuccess { complete() }.onFailure { runOnUiThread { msg("Storage failed. Please export a backup.") } }
+            }.onSuccess {
+                complete()
+                if(widget!=snapshot){
+                    widget=snapshot
+                    applicationContext.refreshWidget(snapshot)
+                }
+            }.onFailure { runOnUiThread { msg("Storage failed. Please export a backup.") } }
         }
     }
     fun open(title:String,stage:Boolean=false,content:@Composable ()->Unit){modals+=Modal(title,stage,content)}
@@ -170,6 +178,7 @@ class MainActivity:ComponentActivity() {
             idx=s.current()
             syncAlarm(restart=true)
             page=if(s.active?.paused==0L)5 else 0
+            widgetAction(intent)
             setContent {
                 revision
                 CompositionLocalProvider(LocalApp provides this@MainActivity,LocalPalette provides remember(revision){Palette(s.prefs)}){
@@ -178,6 +187,11 @@ class MainActivity:ComponentActivity() {
             }
             if(s.startConfirmed)updates.automatic()
         }
+    }
+    override fun onNewIntent(intent:Intent){
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(::s.isInitialized)widgetAction(intent)
     }
     override fun onDestroy(){voice?.shutdown();tone?.release();super.onDestroy()}
 }

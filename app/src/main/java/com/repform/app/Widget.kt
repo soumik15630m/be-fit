@@ -1,0 +1,75 @@
+package com.repform.app
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.util.AtomicFile
+import android.widget.RemoteViews
+import java.io.File
+
+data class Snapshot(val workout:String,val steps:Int,val water:Int)
+fun Store.snapshot(walks:List<Walk>,date:String=today()):Snapshot {
+    val day=days[date]?:Day()
+    val recorded=day.cardio.map {it.walkId}.toSet()
+    val extra=walks.distinctBy {it.id}.filter {it.date==date && it.id !in recorded}.sumOf {it.steps}
+    val i=current()
+    val p=plan[i]
+    val workout=when {
+        !startConfirmed->"Set up Repform"
+        active!=null->"Resume "+types[p.type]
+        done(i)!=null->"Cycle complete"
+        else->types[p.type]+" · "+if(p.date==date)"Today" else p.date.date("EEE d MMM")
+    }
+    return Snapshot(workout,day.steps()+extra,day.water)
+}
+
+private const val PREFIX="com.repform.app.widget."
+fun MainActivity.widgetAction(intent:Intent){
+    val target=intent.action?.takeIf {it.startsWith(PREFIX)}?.removePrefix(PREFIX)?:return
+    intent.action=null
+    if(!s.startConfirmed)return
+    if(page!=5)go(0)
+    when(target){
+        "water","cardio"->log(target)
+        "workout"->if(s.active!=null)resumeWorkout() else go(0)
+    }
+}
+
+class WorkoutWidget:AppWidgetProvider(){
+    override fun onUpdate(context:Context,manager:AppWidgetManager,ids:IntArray){
+        val pending=goAsync()
+        writer.execute {
+            try { context.refreshWidget() } finally { pending.finish() }
+        }
+    }
+}
+
+// Run on the same serial executor as AtomicFile writes. No second health
+// database is needed and a newly placed widget works without an open activity.
+fun Context.refreshWidget(saved:Snapshot?=null){
+    val manager=AppWidgetManager.getInstance(this)?:return
+    val ids=manager.getAppWidgetIds(ComponentName(this,WorkoutWidget::class.java))
+    if(ids.isEmpty())return
+    val state=saved?:runCatching {
+        val data=AtomicFile(File(filesDir,"repform.json"))
+        val store=if(data.baseFile.exists())gson.fromJson(String(data.readFully()),Store::class.java) else Store()
+        store.snapshot(widgetWalks())
+    }.getOrNull()?:return
+    val views=RemoteViews(packageName,R.layout.workout_widget)
+    fun row(id:Int,label:String,target:String){
+        views.setTextViewText(id,label)
+        val intent=Intent(this,MainActivity::class.java).setAction(PREFIX+target)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        views.setOnClickPendingIntent(id,PendingIntent.getActivity(this,id,intent,PendingIntent.FLAG_IMMUTABLE))
+    }
+    row(R.id.workout,state.workout,"workout")
+    row(R.id.step_count,"${state.steps} steps","cardio")
+    row(R.id.water,"${state.water} ml  +","water")
+    manager.updateAppWidget(ids,views)
+}
+
+fun Context.widgetWalks()=getSharedPreferences("walk",Context.MODE_PRIVATE).all
+    .filterKeys {it=="active" || it.startsWith("done.")}.values.map {gson.fromJson(it as String,Walk::class.java)}
