@@ -29,6 +29,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Profile → Health Connect** uses the Android 14+ system service. Grant each permission separately and tap Read or Sync. Today's aggregate step total is displayed separately and kept out of local records. Sync shares the last 30 days of finished, timed workouts or sensor-counted walks using stable IDs. Workout timing uses active duration from the start time. Walk durations use logged minutes. Quick logs, notes, individual sets, photos and measurements stay private. Remove shared records or revoke access in Health Connect.
+
 - Add **Repform** from your launcher's Widgets menu for the next workout, today's Repform steps and water. Tap each field for the workout, walking controls or water log. It refreshes after saves, at walk completion and on the launcher's periodic refresh.
 
 - **Train → Plan → Weekly split** assigns Push, Pull, Legs, Light or Rest to each weekday. Each cycle still contains 30 workouts. The split starts on or after the next upcoming unstarted workout. Past dates, ongoing sessions and completed workouts stay in place. Manual rescheduling overrides the weekly pattern until reapplied.

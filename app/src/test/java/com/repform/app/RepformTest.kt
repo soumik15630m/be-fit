@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun healthSamplesHaveStableIdsAndExcludeManualAndOldData(){
+        val s=Store()
+        val time=now()
+        val start=time-60000
+        s.day().cardio.addAll(listOf(Cardio("Walk",5,100),Cardio("Walk",1,50,start),
+            Cardio("Walk",1,50,start),Cardio("Walk",4,80,time-31*86400000L)))
+        assertEquals(listOf(ActivitySample("walk-$start",start,time,steps=50)),s.samples(true,time))
+        val a=Session(0,s.lineup(0),start=start,duration=45,date=today())
+        a.record(false);s.sessions+=a
+        s.logLift(exercises.getValue("floor"),today(),5.0,8,1,2)
+        assertEquals(listOf(ActivitySample("session-$start",start,start+45000,0)),s.samples(false,time))
+        assertEquals(s.samples(false,time),backup(gson.toJson(s)).samples(false,time))
+    }
     @Test fun widgetCountsEachWalkOnceAndOnlyOnItsDay(){
         val s=Store()
         s.startConfirmed=true

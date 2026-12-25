@@ -50,6 +50,10 @@ class MainActivity:ComponentActivity() {
     var fullscreen by mutableStateOf(false)
     val modals=mutableStateListOf<Modal>()
     val updates=Updater(this)
+    val healthPermission=registerForActivityResult(RequestPermission()){allowed->
+        msg(if(allowed)"Access granted. Tap Read or Sync to continue." else "Health Connect access was not granted.")
+        revision++
+    }
     val alarmPermission=registerForActivityResult(RequestPermission()){allowed->
         if(!allowed)msg("Allow notifications in Android settings to hear your alarm")
         revision++
@@ -192,6 +196,10 @@ class MainActivity:ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if(::s.isInitialized)widgetAction(intent)
+    }
+    override fun onResume(){
+        super.onResume()
+        if(::s.isInitialized)revision++
     }
     override fun onDestroy(){voice?.shutdown();tone?.release();super.onDestroy()}
 }

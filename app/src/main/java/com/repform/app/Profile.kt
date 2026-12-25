@@ -34,6 +34,7 @@ import android.os.Vibrator
         }){c.alarmEditor()}
         Entry("Dumbbell","Dumbbells & plates",(if(s.atGym)"Gym" else "Home")+" · "+if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
         Entry("Timer","Timers & stopwatch"){c.tools()}
+        Entry("HeartPulse","Health Connect","Steps & workout sync · Android 14+"){c.health()}
         Entry("ShieldCheck","Device check","Offline files, storage, voices and screen lock"){c.diagnostics()}
         Entry("Weight","Exercise weights","Log sets, set defaults and see past lifts"){c.go(1,3)}
         Entry("Smartphone","Offline & updates",c.updates.summary){c.updates.show()}
