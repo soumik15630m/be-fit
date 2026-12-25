@@ -29,6 +29,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Today → Recovery → Muscle recovery map** shows the last 72 hours of logged work on front and back views. Color shows time since the latest set. The list includes weighted set counts for primary and supporting muscles.
+
 - **Profile → Dumbbells & plates** switches between Home and Gym. Each remembers its plates, handle, weight limit, sorting and bodyweight mode. Existing equipment starts in Home. Exercise defaults and history stay shared.
 
 - In the routine editor, tap a move to pair it with the next exercise. Supersets alternate until one partner finishes, with rest between rounds. Moving partners apart unlinks them.

@@ -6,6 +6,18 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun recentWorkUsesLatestSetAndExcludesSkips(){
+        val s=Store()
+        val time=now()
+        val x=s.guide("floor")
+        val a=Session(0,mutableListOf(x))
+        s.active=a
+        for(hours in listOf(72,25,5,-1))a.log+=x.copy(at=time-hours*3600000L)
+        a.log+=x.copy(skip=true,at=time)
+        val map=s.workload(time)
+        assertEquals(Workload(2.0,5),map["Chest"])
+        assertEquals(Workload(1.0,5),map["Triceps"])
+    }
     @Test fun switchingEquipmentOnlyChangesKitFields(){
         val s=Store()
         s.prefs=Prefs(body=true,order=true,rod=1.5,limit=8.0,configured=true)

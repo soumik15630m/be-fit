@@ -220,7 +220,7 @@ import java.time.LocalDate
         val d=s.day()
         Entry("HeartPulse",if(d.energy==null)"How do you feel?" else listOf("Feeling ready","Maintain your load","Keep it light")[d.level()],
             d.energy?.let { "$it energy · ${d.sore} soreness" }?:"Check in before training",first=true){c.log("sleep")}
-        Entry("Activity","Muscle workload","Last 72 hours"){c.recovery()}
+        Entry("Activity","Muscle recovery map","Last 72 hours"){c.recovery()}
     }
     Gap(18);Panel("Daily habits"){Habits()}
 }
