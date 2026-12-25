@@ -39,6 +39,29 @@ class RepformTest {
         s.setDefault(floor,null)
         assertEquals(4.0,a.item.kg,0.0)
     }
+    @Test fun pausedSetsShowUpWithoutInfluencingProgression(){
+        val s=Store()
+        val a=Session(0,s.lineup(0),pos=1)
+        s.active=a
+        a.item.kg=6.5
+        a.record(false)
+        a.item.kg=7.5
+        a.paused=now()
+        val restored=backup(gson.toJson(s))
+        assertEquals(6.5,restored.recentLifts().getValue("floor").single().kg,0.0)
+        assertEquals(7.5,restored.nextLift("floor").kg,0.0)
+        assertTrue(restored.history("floor").isEmpty())
+        restored.active!!.undo()
+        assertTrue(restored.recentLifts().isEmpty())
+    }
+    @Test fun nextWeightRespectsTheUpcomingRoutineRange(){
+        val s=Store()
+        s.logLift(exercises.getValue("floor"),today(),5.0,8,3,2)
+        s.saveRoutine(0,0,listOf(Move("floor",3,6,8)))
+        assertEquals(5.25,s.nextLift("floor").kg,0.0)
+        s.saveRoutine(0,0,null)
+        assertEquals(5.0,s.nextLift("floor").kg,0.0)
+    }
     @Test fun standaloneLiftsPreservePlanAndFollowDateOrder(){
         val s=Store()
         val floor=exercises.getValue("floor")

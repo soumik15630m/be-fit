@@ -189,6 +189,23 @@ class Store {
         return true
     }
     fun trainingLog()=(sessions+quickLogs).sortedWith(compareBy({it.date},{it.log.lastOrNull()?.at?:it.start}))
+    // Include in-progress sets in the weight log without feeding them back into progression.
+    fun recentLifts()=(sessions+quickLogs+listOfNotNull(active))
+        .flatMap { it.logged() }.filter { it.e.gear>0 }.asReversed()
+        .sortedByDescending { it.at }.groupBy { it.id }
+
+    fun nextLift(id:String):Item {
+        active?.let { a->
+            a.items.firstOrNull { it.id==id && a.sets(it).size<it.sets }?.let { return it }
+        }
+        val completed=sessions.mapTo(hashSetOf()) { it.i }
+        for(i in plan.indices){
+            if(i==active?.i || i in completed)continue
+            val moves=dayRoutines[i]?:routine(plan[i].type)
+            moves.firstOrNull { it.id==id }?.let { return guide(id,move=it) }
+        }
+        return guide(id)
+    }
     fun history(id:String)=trainingLog().mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
     fun bests(a:Session)=a.logged().groupBy { it.id }.count { (id,sets)->
         sets.maxOf { it.score() } > (trainingLog().takeWhile { it!==a }.flatMap { it.logged() }.filter { it.id==id }.maxOfOrNull { it.score() }?:0.0)
@@ -231,9 +248,9 @@ class Store {
             require(kg in .1..prefs.limit && (!prefs.configured || kg in prefs.loads(e.gear)))
             custom[e.id]=kg
         }
-        val target=guide(e.id)
         active?.let { a->
             for(x in a.items) if(x.id==e.id && a.sets(x).size<x.sets) {
+                val target=guide(e.id,move=Move(x.id,x.sets,x.lo,x.hi,x.rest))
                 x.kg=target.kg
                 x.why=target.why
             }

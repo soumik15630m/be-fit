@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
 @Composable fun Weights() {
@@ -13,7 +12,7 @@ import androidx.compose.ui.unit.dp
     val s=c.s
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableIntStateOf(0) }
-    val recent=s.trainingLog().asReversed().flatMap { it.logged().asReversed() }.groupBy {it.id}
+    val recent=remember(c.revision){s.recentLifts()}
     val lifts=exercises.values.filter { e->
         e.gear>0 && (e.name+" "+e.muscles.joinToString()).contains(query,true) &&
             when(filter){1->e.id in recent;2->e.id in s.custom;else->true}
@@ -27,13 +26,14 @@ import androidx.compose.ui.unit.dp
         lifts.forEachIndexed { index,e->
             if(index>0)Divider()
             val last=recent[e.id]?.firstOrNull()
-            val target=s.guide(e.id)
+            val target=remember(c.revision,e.id){s.nextLift(e.id)}
+            val fixed=s.custom[e.id]==target.kg
             Row(Modifier.fillMaxWidth().clickable { c.weightDetails(e) }.padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
                 Thumb(e.id);Space(11)
                 Column(Modifier.weight(1f)){
                     Txt(e.name,15,true)
                     Txt(last?.let { "Last · "+it.result() }?:"No sets yet",13,color=Sub)
-                    Txt((if(e.id in s.custom)"Fixed" else "Next")+" · "+target.weight(),13,true,theme.accent)
+                    Txt((if(fixed)"Fixed" else "Next")+" · "+target.weight(),13,true,theme.accent)
                 }
                 Round("Plus",36){c.quickLift(e)}
             }
@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable private fun LoadOptions(e:Exercise,selected:Double?,select:(Double)->Unit) {
     val state=app.s
-    val last=state.history(e.id).lastOrNull()?.second?.lastOrNull()?.kg
+    val last=remember(app.revision,e.id){state.recentLifts()[e.id]?.firstOrNull()?.kg}
     val loads=remember(state.prefs,e.id){ if(state.prefs.configured)state.prefs.loads(e.gear).keys else emptySet() }
     if(last==null && loads.isEmpty())return
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -59,12 +59,13 @@ private fun Prefs.canUse(e:Exercise,kg:Double?) =
 fun MainActivity.weightDetails(e:Exercise)=open(e.name){
     val state=app.s
     val history=state.history(e.id)
-    val best=history.flatMap { it.second }.maxByOrNull {it.kg}
-    val next=state.guide(e.id)
+    val recorded=remember(app.revision){state.recentLifts()[e.id].orEmpty()}
+    val best=recorded.maxByOrNull {it.kg}
+    val next=state.nextLift(e.id)
     val fixed=state.custom[e.id]
     var manual by remember { mutableStateOf(fixed!=null) }
     var text by remember { mutableStateOf((fixed?:next.kg).fmt()) }
-    Detail("Last set",history.lastOrNull()?.second?.lastOrNull()?.result()?:"—")
+    Detail("Last set",recorded.firstOrNull()?.result()?:"—")
     Detail("Heaviest set",best?.result()?:"—")
     Detail("Next weight",next.weight())
     Gap(12);H("Default weight",size=17);Gap(8)

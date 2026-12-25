@@ -35,6 +35,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - **Train → Weights** lists dumbbell exercises. Tap a lift to see its last set, heaviest set and history. Choose **Automatic** for history-based progression or **Fixed** for one shared weight across routines. The current equipment limit and plate setup apply to planned loads.
 - Use **Set weight** in the workout player to type the actual load, reuse the last weight or save a new default. **Log set** records the displayed weight and reps. Paired dumbbells use kg per hand. Volume counts both hands and both sides where applicable.
+- The Weights tab includes sets from paused workouts. The next weight reflects the unfinished set or the next scheduled target. Progression uses completed workouts and quick logs.
 - Tap **+** beside a lift for sets performed outside the plan. Quick logs count toward strength, volume and training CSV exports. They do not complete a scheduled workout or advance the program streak.
 
 - Choose a start date or restore a Repform v1 JSON backup. Use **Train** to reschedule a day, browse exercises or review sessions.
