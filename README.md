@@ -54,7 +54,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 - **Today → Daily check-in → Start walk** starts a sensor session. Allow physical activity access and enable notifications to see the ongoing walk. Stop and save in the app or notification. A walk is assigned to its start date and saved to the nearest minute with a one-minute minimum.
 - On devices with a step counter, the first hardware reading establishes the baseline. The step detector is the fallback. Sensor updates can arrive in batches. Phones with neither sensor support manual minutes. Force-stopping the app interrupts tracking.
 - **Body** has measurements, charts, photos and reports. **Nutrition** has servings, recipes and water. **Profile** has equipment, appearance, local data exports and update settings.
-- Workout timers are based on timestamps. Feedback and daily reminders run while the app is open. The foreground walking service runs separately.
+- **Profile → Workout alarm** schedules a local alarm notification with sound, dismiss and 10-minute snooze. Select weekdays or copy the current training days. Grant notifications and allow exact alarms for precise timing. Without exact access Android may delay it. Check notification channel sound and system settings. If you revoke exact access, reopen Repform to resume scheduling. Older foreground reminders stay foreground-only until saved here.
+- Workout timers use timestamps. Timer feedback runs while the app is open. The foreground walking service runs separately.
 
 ## Local data
 

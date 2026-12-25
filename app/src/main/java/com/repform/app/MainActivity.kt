@@ -50,6 +50,10 @@ class MainActivity:ComponentActivity() {
     var fullscreen by mutableStateOf(false)
     val modals=mutableStateListOf<Modal>()
     val updates=Updater(this)
+    val alarmPermission=registerForActivityResult(RequestPermission()){allowed->
+        if(!allowed)msg("Allow notifications in Android settings to hear your alarm")
+        revision++
+    }
     private val data by lazy { AtomicFile(File(filesDir,"repform.json")) }
     private val tone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
     var voice:TextToSpeech?=null
@@ -110,6 +114,7 @@ class MainActivity:ComponentActivity() {
     fun msg(text:String)=Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
     fun save(complete:()->Unit={}){
         revision++
+        syncAlarm()
         val json=gson.toJson(s)
         writer.execute {
             runCatching {
@@ -143,7 +148,7 @@ class MainActivity:ComponentActivity() {
             feedback(when { t.side==1->"Switch sides when ready";t.side==2->"Both sides timed. Log the set.";t.kind=="Rest"->"Rest complete";else->"Time is up" })
             save()
         }
-        if(s.prefs.alarm.isNotEmpty() && java.time.LocalTime.now().toString().take(5)==s.prefs.alarm && s.alerted!=today()){
+        if(s.prefs.alarmDays.isEmpty() && s.prefs.alarm.isNotEmpty() && java.time.LocalTime.now().toString().take(5)==s.prefs.alarm && s.alerted!=today()){
             s.alerted=today();save();feedback("Time for your Repform check-in")
         }
     }
@@ -163,6 +168,7 @@ class MainActivity:ComponentActivity() {
                 writer.submit<Store>{ if(data.baseFile.exists())gson.fromJson(String(data.readFully()),Store::class.java) else Store() }.get()
             }
             idx=s.current()
+            syncAlarm(restart=true)
             page=if(s.active?.paused==0L)5 else 0
             setContent {
                 revision

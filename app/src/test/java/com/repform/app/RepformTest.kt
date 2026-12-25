@@ -6,6 +6,15 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun alarmsUseLocalWeekdaysAndSurviveDaylightSaving(){
+        val friday=java.time.ZonedDateTime.parse("2026-03-06T07:00:00-05:00[America/New_York]")
+        assertEquals(friday.plusDays(3).toInstant().toEpochMilli(),nextAlarm("07:00","15",friday))
+        assertEquals(friday.plusWeeks(1).toInstant().toEpochMilli(),nextAlarm("07:00","5",friday))
+        assertEquals(friday.plusMinutes(1).toInstant().toEpochMilli(),nextAlarm("07:01","5",friday))
+        val s=Store()
+        s.prefs.alarm="07:00";s.prefs.alarmDays="08"
+        assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
+    }
     @Test fun weeklySplitKeepsHistoryAndSkipsRestDates(){
         val s=Store()
         s.plan=cycle("2026-01-05")

@@ -23,6 +23,7 @@ fun backup(text:String):Store{
     with(s.otherKit){equipment(plates,limit,rod)}
     require(p.height in 100..250 && p.rest in 0..900)
     require(p.sex in listOf("","Male","Female") && (p.alarm.isBlank() || java.time.LocalTime.parse(p.alarm).toString()==p.alarm))
+    require(p.alarmDays.isEmpty() || (p.alarm.isNotBlank() && p.alarm.length==5 && p.alarmDays.length<=7 && p.alarmDays.all {it in '1'..'7'}))
     require(s.plan.size in 30..30000 && s.plan.size%30==0)
     require(s.split.isEmpty() || validWeek(s.split))
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}

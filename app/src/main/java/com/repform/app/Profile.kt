@@ -17,9 +17,7 @@ import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import kotlin.math.*
 
-import android.app.TimePickerDialog
 import android.os.Vibrator
-import java.time.LocalTime
 
 @Composable fun Profile(){
     val c=app
@@ -28,7 +26,12 @@ import java.time.LocalTime
     Heading(p.name.ifBlank { "Profile" },"Repform")
     Panel("Preferences"){
         Entry("CalendarDays","Program dates",s.plan.first().date.date("d MMMM yyyy")+" · Day 1",first=true){c.schedule(s.plan.indices.firstOrNull { s.done(it)==null&&s.active?.i!=it }?:-1)}
-        Entry("Settings","Personal settings","Appearance, training, cues & reminders"){c.settings()}
+        Entry("Settings","Personal settings","Appearance, training & cues"){c.settings()}
+        Entry("Clock3","Workout alarm",when {
+            p.alarm.isEmpty()->"Off · Set time and weekdays"
+            p.alarmDays.isEmpty()->p.alarm+" · While open only"
+            else->p.alarm+" · "+p.alarmDays.length+" days a week"
+        }){c.alarmEditor()}
         Entry("Dumbbell","Dumbbells & plates",(if(s.atGym)"Gym" else "Home")+" · "+if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
         Entry("Timer","Timers & stopwatch"){c.tools()}
         Entry("ShieldCheck","Device check","Offline files, storage, voices and screen lock"){c.diagnostics()}
@@ -79,7 +82,6 @@ fun MainActivity.settings()=open("Personal settings"){
     var sex by remember {mutableStateOf(p.sex.ifBlank { "Off" })}
     var rest by remember {mutableStateOf(p.rest.toString())}
     val tempo=remember {p.tempo.map {it.toString()}.toMutableStateList()}
-    var alarm by remember {mutableStateOf(p.alarm)}
     val flags=remember {mutableStateListOf(p.sound,p.vibrate,p.voice,p.wake,p.black,p.motion)}
     val accents=mapOf("Volt" to "#c0fa55","Ice" to "#72d9ff","Sunset" to "#fdb375","Lilac" to "#c3adff")
     var accent by remember {mutableStateOf(accents.entries.find {it.value==p.accent}?.key?:"Volt")}
@@ -94,15 +96,7 @@ fun MainActivity.settings()=open("Personal settings"){
     PairRow {listOf("First phase","Pause","Return").forEachIndexed { i,n->Column(Modifier.weight(1f)){Input(n,tempo[i],true){tempo[i]=it}}}}
     Gap(12)
     listOf("Timer sounds","Haptics if supported","On-device English voice cues","Keep screen on during workouts").forEachIndexed { i,l->Tick(l,flags[i]){flags[i]=it} }
-    Gap(12);FieldLabel("Daily reminder while open")
-    Flex {
-        Chip(alarm.ifBlank {"Choose time"}){
-            val t=if(alarm.isBlank())LocalTime.now() else LocalTime.parse(alarm)
-            TimePickerDialog(this@settings,{_,h,minute->alarm=h.pad()+":"+minute.pad()},t.hour,t.minute,true).show()
-        }
-        if(alarm.isNotBlank())Link("Clear"){alarm=""}
-    }
-    Note("Reminders run while Repform is open. Use a phone alarm for a guaranteed reminder.")
+    Gap(12)
     H("Appearance",size=19);Gap(13)
     Choice("Accent",accent,accents.keys.toList()){accent=it}
     Tick("AMOLED black",flags[4]){flags[4]=it};Tick("Reduce motion and pause demos",flags[5]){flags[5]=it}
@@ -110,7 +104,7 @@ fun MainActivity.settings()=open("Personal settings"){
     if(!valid)Note("Use a height of 100–250 cm, a rest of 0–900 seconds and phases of 1–10 seconds. Pause may be 0.")
     Wide("Save changes",enabled=valid){
         s.prefs=p.copy(name=name.trim(),height=height.toInt(),sex=if(sex=="Off")"" else sex,rest=rest.toInt(),tempo=tempo.map{it.toInt()},
-            alarm=alarm,accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=flags[4],motion=flags[5])
+            accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=flags[4],motion=flags[5])
         save();back()
     }
 }
