@@ -29,6 +29,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Profile → Dumbbells & plates** switches between Home and Gym. Each remembers its plates, handle, weight limit, sorting and bodyweight mode. Existing equipment starts in Home. Exercise defaults and history stay shared.
+
 - In the routine editor, tap a move to pair it with the next exercise. Supersets alternate until one partner finishes, with rest between rounds. Moving partners apart unlinks them.
 - After a weighted set, use **Log a drop set** to record lighter work, including after the final set. Drops count toward volume and appear in history and CSV, without changing the next regular target. Undo removes one set at a time.
 - Open a lift in **Weights** to see the next target and its reasoning. The player and quick logs highlight new heaviest lifts and best set scores (load times count, or count alone for bodyweight). Save setup notes from the player or exercise details. They follow that exercise across routines.

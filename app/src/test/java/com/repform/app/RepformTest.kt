@@ -6,6 +6,23 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun switchingEquipmentOnlyChangesKitFields(){
+        val s=Store()
+        s.prefs=Prefs(body=true,order=true,rod=1.5,limit=8.0,configured=true)
+        s.switchKit()
+        assertFalse(s.prefs.body)
+        s.prefs=s.prefs.copy(name="Test",limit=15.0)
+        val restored=backup(gson.toJson(s))
+        assertTrue(restored.atGym)
+        restored.switchKit()
+        assertEquals(s.otherKit.limit,restored.prefs.limit,0.0)
+        assertTrue(restored.prefs.body && restored.prefs.order && restored.prefs.configured)
+        assertEquals("Test",restored.prefs.name)
+        restored.switchKit()
+        assertEquals(15.0,restored.prefs.limit,0.0)
+        restored.otherKit=Kit(limit=-1.0)
+        assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(restored))}
+    }
     @Test fun supersetsAlternateAndDropsDoNotConsumeTargets(){
         val s=Store()
         val pair=listOf(Move("floor",2,8,12,pair=true),Move("press",3,8,10))

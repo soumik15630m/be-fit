@@ -3,6 +3,7 @@
 -keepattributes Signature
 -keep class com.repform.app.Store,
             com.repform.app.Prefs,
+            com.repform.app.Kit,
             com.repform.app.Plan,
             com.repform.app.Move,
             com.repform.app.Session,

@@ -69,6 +69,8 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
         return options.filterKeys { it>0 }
     }
 }
+data class Kit(val body:Boolean=false,val order:Boolean=false,val rod:Double=0.0,
+    val plates:List<List<Double>> = Prefs().plates,val limit:Double=10.0,val configured:Boolean=false)
 data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int)
 data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false){
     val exercise get()=exercises.getValue(id)
@@ -177,6 +179,15 @@ class Store {
     var active:Session?=null
     var timer:Timer?=null
     var prefs=Prefs()
+    var atGym=false
+    var otherKit=Kit()
+    fun switchKit(){
+        val p=prefs
+        val k=otherKit
+        otherKit=Kit(p.body,p.order,p.rod,p.plates,p.limit,p.configured)
+        prefs=p.copy(body=k.body,order=k.order,rod=k.rod,plates=k.plates,limit=k.limit,configured=k.configured)
+        atGym=!atGym
+    }
     var alerted=""
     fun day(date:String=today())=days.getOrPut(date){ Day() }
     fun done(i:Int)=sessions.find { it.i==i }

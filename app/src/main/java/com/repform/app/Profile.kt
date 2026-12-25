@@ -29,7 +29,7 @@ import java.time.LocalTime
     Panel("Preferences"){
         Entry("CalendarDays","Program dates",s.plan.first().date.date("d MMMM yyyy")+" · Day 1",first=true){c.schedule(s.plan.indices.firstOrNull { s.done(it)==null&&s.active?.i!=it }?:-1)}
         Entry("Settings","Personal settings","Appearance, training, cues & reminders"){c.settings()}
-        Entry("Dumbbell","Dumbbells & plates",if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
+        Entry("Dumbbell","Dumbbells & plates",(if(s.atGym)"Gym" else "Home")+" · "+if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
         Entry("Timer","Timers & stopwatch"){c.tools()}
         Entry("ShieldCheck","Device check","Offline files, storage, voices and screen lock"){c.diagnostics()}
         Entry("Weight","Exercise weights","Log sets, set defaults and see past lifts"){c.go(1,3)}
@@ -117,12 +117,25 @@ fun MainActivity.settings()=open("Personal settings"){
 fun MainActivity.syncGear(){
     val a=s.active
     if(a!=null)for(x in a.items)if(x.e.gear>0&&a.sets(x).size<x.sets){
-        val g=s.guide(x.id);x.kg=g.kg;x.why=g.why
+        val g=s.guide(x.id,move=Move(x.id,x.sets,x.lo,x.hi,x.rest));x.kg=g.kg;x.why=g.why
     }
     save();back()
 }
 fun MainActivity.equipment():Unit=open("Dumbbells & plates"){
     val p=s.prefs
+    val kit=if(s.atGym)"Gym" else "Home"
+    val other=if(s.atGym)"Home" else "Gym"
+    Flex {
+        H("$kit equipment",size=18)
+        Chip("Switch to $other"){
+            open("Use $other equipment?"){
+                Note("Switch to the saved $other setup. Unsaved edits here will be lost. Unfinished weights will update and logged sets will stay unchanged.")
+                Wide("Switch to $other"){s.switchKit();back();syncGear();equipment()}
+                Wide("Cancel",primary=false){back()}
+            }
+        }
+    }
+    Gap(12)
     var body by remember {mutableStateOf(p.body)}
     var order by remember {mutableStateOf(p.order)}
     var rod by remember {mutableStateOf(p.rod.fmt())}

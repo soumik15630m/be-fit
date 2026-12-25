@@ -15,8 +15,13 @@ fun backup(text:String):Store{
     val p=s.prefs
     require(p.name.length<=100 && Regex("#[0-9a-fA-F]{6}").matches(p.accent))
     require(p.tempo.size==3 && p.tempo.indices.all { p.tempo[it] in (if(it==1)0 else 1)..10 })
-    require(p.plates.size<=10 && p.plates.all { it.size==2 && it[0] in .1..50.0 && it[1] in 0.0..80.0 && it[1]%1==0.0 })
-    require(p.limit in .25..100.0 && p.rod in 0.0..minOf(p.limit,25.0) && p.height in 100..250 && p.rest in 0..900)
+    fun equipment(plates:List<List<Double>>,limit:Double,rod:Double){
+        require(plates.size<=10 && plates.all { it.size==2 && it[0] in .1..50.0 && it[1] in 0.0..80.0 && it[1]%1==0.0 })
+        require(limit in .25..100.0 && rod in 0.0..minOf(limit,25.0))
+    }
+    equipment(p.plates,p.limit,p.rod)
+    with(s.otherKit){equipment(plates,limit,rod)}
+    require(p.height in 100..250 && p.rest in 0..900)
     require(p.sex in listOf("","Male","Female") && (p.alarm.isBlank() || java.time.LocalTime.parse(p.alarm).toString()==p.alarm))
     require(s.plan.size in 30..30000 && s.plan.size%30==0)
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
