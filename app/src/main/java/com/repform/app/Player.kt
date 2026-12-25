@@ -82,6 +82,10 @@ fun MainActivity.tools()=open("Timers"){
         Round("Timer",32){c.tools()};Round("ListChecks",32){c.queue(a)}
     }
     Bar(a.log.size,a.total());Gap(14)
+    a.log.lastOrNull()?.takeIf { !it.skip && it.kg>.1 && it.e.gear>0 }?.let {last->
+        Txt("Last · ${last.e.name} · ${last.result()}",13,color=Sub)
+        Link("Log a drop set","Plus"){c.dropSet(a,last)}
+    }
     if(a.next()<0){
         Panel("Lineup complete"){
             Note("Review your sets and log your walk separately. Skipped sets are excluded from your totals.")
@@ -103,7 +107,9 @@ fun MainActivity.tools()=open("Timers"){
             else c.open("Substitute exercise"){Note("Choose a comfortable exercise training similar muscles. This changes the current session only.");Library(true)}
         }
     }
+    a.partner()?.let {Txt("Superset · "+it.e.name,14,true,theme.accent)}
     Gap(8);Scene(e,compact=true)
+    ExerciseNote(e)
     var show by remember(e.id){mutableStateOf(false)}
     Txt((if(show)"▾ " else "▸ ")+"Form & breathing",14,modifier=Modifier.fillMaxWidth().clickable {show=!show})
     if(show)Cues(e)
@@ -112,7 +118,7 @@ fun MainActivity.tools()=open("Timers"){
         s.timer?.let { TimerView(it) }
         Flex {H("Set ${a.sets(x).size+1} of ${x.sets}");Round("NotebookPen"){c.notes(a)}}
         Txt("${x.sets} × ${x.range()} · ${x.weight()}",14,color=Sub)
-        val previous=s.history(x.id).lastOrNull()?.second.orEmpty()
+        val previous=s.history(x.id).lastOrNull()?.second.orEmpty().filterNot {it.drop}
         val recorded=a.sets(x)
         val last=previous.getOrNull(recorded.size)?:previous.lastOrNull()
         if(last!=null)Txt("Last time · ${last.result()} · ${last.rir} left",13,color=Sub)
@@ -164,4 +170,43 @@ fun MainActivity.tools()=open("Timers"){
 @Composable fun Elapsed(a:Session){
     app.tick
     Txt(clock(a.elapsed()),15,true)
+}
+
+@Composable fun ExerciseNote(e:Exercise){
+    val c=app
+    val note=c.s.cues[e.id].orEmpty()
+    Link(if(note.isEmpty())"Add exercise note" else "Edit exercise note","NotebookPen"){
+        c.open(e.name){
+            var draft by remember { mutableStateOf(note) }
+            Input("Setup & technique · shown every workout",draft,hint="Bench angle, grip, stance…",multi=true){draft=it}
+            Wide("Save note","Check"){
+                if(draft.isBlank())c.s.cues.remove(e.id) else c.s.cues[e.id]=draft.trim()
+                c.save();c.back()
+            }
+        }
+    }
+    if(note.isNotEmpty())Txt(note,14,color=theme.accent)
+}
+
+private fun MainActivity.dropSet(a:Session,last:Item)=open("Drop set · "+last.e.name){
+    val e=last.e
+    val lighter=if(s.prefs.configured)s.prefs.loads(e.gear).keys.lastOrNull {it<last.kg}
+        else min(s.prefs.limit,round(last.kg*80)/100)
+    var load by remember {mutableStateOf(lighter?.fmt().orEmpty())}
+    var amount by remember {mutableStateOf(last.value.toString())}
+    var left by remember {mutableIntStateOf(last.rir)}
+    Note("After ${last.result()}. Log the lighter set you completed. Your next working weight stays the same.")
+    Input(e.loadUnit,load,true){load=it};Gap(10)
+    Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",amount,true){amount=it}
+    Gap(10);FieldLabel("Reps left in reserve")
+    Tabs(listOf("0","1","2","3","4+"),left,true){left=it}
+    val kg=load.toDoubleOrNull()
+    val valid=kg!=null && kg>=.1 && kg<last.kg && amount.toIntOrNull() in 1..e.maxValue
+    if(!valid)Note("Enter a lower positive load and a count from 1 to ${e.maxValue}.")
+    Wide("Log drop set","Check",enabled=valid){
+        a.addDrop(requireNotNull(kg),amount.toInt(),left)
+        val rest=last.rest?:s.prefs.rest
+        if(a.next()>=0 && rest>0 && !last.pair)s.timer=Timer("Rest",rest.toDouble())
+        save();back()
+    }
 }

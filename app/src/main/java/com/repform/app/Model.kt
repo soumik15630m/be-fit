@@ -70,7 +70,7 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     }
 }
 data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int)
-data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null){
+data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false){
     val exercise get()=exercises.getValue(id)
     fun valid()=id in exercises && sets in 1..20 && lo in 1..exercise.maxValue &&
         hi in lo..exercise.maxValue && (rest==null || rest in 0..900)
@@ -84,7 +84,8 @@ fun stockRoutine(type:Int)=templates[type].map { id->
     }
 }
 fun validRoutine(moves:List<Move>)=moves.size in 1..12 && moves.all {it.valid()} &&
-    moves.distinctBy { it.id }.size==moves.size
+    moves.distinctBy { it.id }.size==moves.size &&
+    moves.indices.all { !moves[it].pair || moves.getOrNull(it+1)?.pair==false }
 fun cycle(start:String,c:Int=0)=MutableList(30){ Plan(listOf(0,1,2,0,1,2,3)[(it+c%3*2)%7],start.add(it),it+1,c) }
 data class Exercise(val id:String,val name:String,val muscles:List<String>,val sets:Int,val lo:Int,val hi:Int,
     val kg:Double,val gear:Int,val extra:String,val steps:List<String>,val mistake:String,val breath:String) {
@@ -101,11 +102,11 @@ fun readExercises(text:String)=catalog(text).map { r->
 }.associateBy { it.id }
 
 data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
-    var skip:Boolean=false,var rir:Int=2,var at:Long=0,val rest:Int?=null) {
+    var skip:Boolean=false,var rir:Int=2,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
-    fun result()=if(skip)"Skip" else value.toString()+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")
+    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")
     fun score()=value*(if(e.gear>0)kg else 1.0)
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
@@ -113,20 +114,39 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0) {
     val item get()=items[pos]
     fun elapsed()=((paused.takeIf { it>0 }?:now())-start-breaks).coerceAtLeast(0).div(1000).toInt()
-    fun total()=items.sumOf { it.sets }
+    fun total()=items.sumOf { it.sets }+log.count {it.drop}
     fun logged()=log.filterNot { it.skip }
-    fun sets(x:Item)=log.filter { it.slot==x.slot }
+    fun sets(x:Item)=log.filter { it.slot==x.slot && !it.drop }
+    fun partner()=when {
+        item.pair -> items.getOrNull(pos+1)
+        items.getOrNull(pos-1)?.pair==true -> items[pos-1]
+        else -> null
+    }
     fun next()=items.indexOfFirst { sets(it).size<it.sets }
     fun volume()=logged().filterNot { it.e.sec }.sumOf { it.kg*it.value*it.e.gear*(if(it.e.side)2 else 1) }
-    fun record(skip:Boolean) {
-        if(next()<0 || sets(item).size>=item.sets)return
+    // Return true when moving straight to the second half of a superset.
+    fun record(skip:Boolean):Boolean {
+        if(next()<0 || sets(item).size>=item.sets)return false
         log+=item.copy(skip=skip,rir=rir,at=now())
         second=false
         rir=2
+        val other=partner()
+        if(other!=null && sets(other).size<other.sets){
+            val first=item.pair
+            pos+=if(first)1 else -1
+            return first
+        }
         if(sets(item).size==item.sets && next()>=0) pos=next()
+        return false
+    }
+    fun addDrop(kg:Double,reps:Int,left:Int){
+        val last=log.last()
+        require(!last.skip && last.e.gear>0 && kg>=.1 && kg<last.kg && reps in 1..last.e.maxValue && left in 0..4)
+        log+=last.copy(drop=true,kg=kg,value=reps,rir=left,at=now())
     }
     fun undo(){
         val last=log.removeLastOrNull()?:return
+        if(last.drop)return
         pos=items.indexOfFirst { it.slot==last.slot }
         second=false
         rir=last.rir
@@ -151,6 +171,7 @@ class Store {
     val recipes=mutableListOf<Food>()
     val pics=mutableListOf<Pic>()
     val custom=mutableMapOf<String,Double>()
+    val cues=mutableMapOf<String,String>()
     val routines=mutableMapOf<Int,List<Move>>()
     val dayRoutines=mutableMapOf<Int,List<Move>>()
     var active:Session?=null
@@ -207,6 +228,17 @@ class Store {
         return guide(id)
     }
     fun history(id:String)=trainingLog().mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
+    fun recordAlert(x:Item):String? {
+        val previous=(history(x.id).flatMap {it.second}+active?.logged().orEmpty().filter {it.id==x.id})
+            .filterNot { it===x || it.drop }
+        if(x.skip || x.drop || previous.isEmpty())return null
+        val label=when {
+            x.kg>previous.maxOf {it.kg} -> "Heaviest lift"
+            x.score()>previous.maxOf {it.score()} -> "Personal best"
+            else -> return null
+        }
+        return "$label · ${x.e.name} · ${x.result()}"
+    }
     fun bests(a:Session)=a.logged().groupBy { it.id }.count { (id,sets)->
         sets.maxOf { it.score() } > (trainingLog().takeWhile { it!==a }.flatMap { it.logged() }.filter { it.id==id }.maxOfOrNull { it.score() }?:0.0)
     }
@@ -214,7 +246,7 @@ class Store {
         val e=exercises.getValue(id)
         val target=move?:e.move()
         val history=history(id)
-        val last=history.lastOrNull()?.second.orEmpty()
+        val last=history.lastOrNull()?.second.orEmpty().filterNot {it.drop}
         val prev=last.lastOrNull()
         val low=day().level()>0
         val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
@@ -237,9 +269,10 @@ class Store {
             kg=min(prefs.limit,round(goal*105)/100);value=target.lo
             why=if(kg>goal)"Optional 5% increase. Check your available plates before lifting." else "At your configured limit. Maintain control and repeat the load."
         }
-        val scores=history.map { it.second.maxOf(Item::score) }
+        val scores=history.mapNotNull { it.second.filterNot {set->set.drop}.maxOfOrNull(Item::score) }
         if(!up && scores.size>=4 && scores.takeLast(3).max()<=scores.dropLast(3).max())why="Three sessions without a new best. Check technique, sleep and effort before adding load."
         if(low){value=target.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
+        if(up && kg>goal)why="All sets reached ${target.hi} with 2+ left. Try ${kg.fmt()} kg, up from ${goal.fmt()} kg."
         return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest)
     }
     fun setDefault(e:Exercise,kg:Double?) {
@@ -294,6 +327,7 @@ class Store {
                 if(day().level()==2)sets=1
             }
         }.distinctBy { it.id }
+        list.zipWithNext { a,b->a.pair=moves[a.slot].pair && b.slot==a.slot+1 }
         return (if(prefs.order && !customOrder)order(list) else list).toMutableList()
     }
     private fun order(list:List<Item>):List<Item>{

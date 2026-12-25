@@ -40,7 +40,11 @@ private class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
         follow=true
     }
     fun change(updated:List<Move>){
-        moves=updated
+        // Reordering or removing a partner must never pair two unrelated moves.
+        moves=updated.mapIndexed { i,m->
+            val old=moves.indexOfFirst {it.id==m.id}
+            if(m.pair && moves[old].pair && moves[old+1].id!=updated.getOrNull(i+1)?.id)m.copy(pair=false) else m
+        }
         follow=false
     }
     fun shift(index:Int,offset:Int){
@@ -95,6 +99,7 @@ fun MainActivity.editRoutine(type:Int,day:Int?=null){
                 val side=if(e.side)" / side" else ""
                 Txt("${move.sets} × $range $unit$side",13,color=Sub)
                 val detail=buildList {
+                    if(move.pair)add("Superset ↓")
                     if(e.gear>0)add(c.s.guide(e.id,move=move).weight())
                     move.rest?.let {add(if(it==0)"No rest" else "$it s rest")}
                 }
@@ -163,7 +168,12 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
         Gap(12)
         Input("Rest after each set (seconds)",rest,true,hint="Default · ${s.prefs.rest} s"){rest=it}
         Note("Leave rest blank for the global timer, or use 0 for no timer.")
-        val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull())
+        var pair by remember {mutableStateOf(original.pair)}
+        if(moves.getOrNull(index+1)?.pair==false && moves.getOrNull(index-1)?.pair!=true){
+            Tick("Superset with "+moves[index+1].exercise.name,pair){pair=it}
+            if(pair)Note("Alternate sets. Rest after the second exercise in each round.")
+        }
+        val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull(),pair)
         val valid=updated.valid() && (rest.isBlank()||updated.rest!=null)
         if(!valid)Txt("Enter 1–20 sets, a range from 1 to ${e.maxValue} and rest from 0 to 900 seconds.",13,color=Red)
         Wide("Apply to draft","Check",enabled=valid){

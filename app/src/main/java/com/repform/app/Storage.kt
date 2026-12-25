@@ -1,10 +1,14 @@
 package com.repform.app
 
 fun MainActivity.trainingCSV()=export("training.csv",buildString {
-    append("date,cycle,day,workout,exercise,slot,kg,reps_or_seconds,unit,rir,skipped,time_ms,notes\r\n")
+    append("date,cycle,day,workout,exercise,slot,kg,reps_or_seconds,unit,rir,skipped,time_ms,notes,drop_set,superset\r\n")
     for(a in s.trainingLog()){
         val p=s.plan.getOrNull(a.i)
-        for(x in a.log)append(csvRow(a.date,p?.let {a.i/30+1},p?.num,p?.let {types[it.type]}?:"Quick log",x.e.name,x.slot,x.kg,x.value,if(x.e.sec)"seconds" else "reps",x.rir,x.skip,x.at,a.notes))
+        for(x in a.log){
+            val i=a.items.indexOfFirst {it.slot==x.slot}
+            val pair=when { x.pair->i+1; a.items.getOrNull(i-1)?.pair==true->i; else->null }
+            append(csvRow(a.date,p?.let {a.i/30+1},p?.num,p?.let {types[it.type]}?:"Quick log",x.e.name,x.slot,x.kg,x.value,if(x.e.sec)"seconds" else "reps",x.rir,x.skip,x.at,a.notes,x.drop,pair))
+        }
     }
 })
 fun MainActivity.dailyCSV()=export("daily.csv",buildString {

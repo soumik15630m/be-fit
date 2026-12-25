@@ -6,6 +6,46 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun supersetsAlternateAndDropsDoNotConsumeTargets(){
+        val s=Store()
+        val pair=listOf(Move("floor",2,8,12,pair=true),Move("press",3,8,10))
+        assertFalse(validRoutine(pair.take(1)))
+        assertFalse(validRoutine(pair+pair.first().copy(id="row")))
+        s.saveRoutine(0,null,pair)
+        s.cues["floor"]="Neutral grip"
+        val a=Session(0,s.lineup(0))
+        s.active=a
+        a.item.kg=6.0
+        assertTrue(a.record(false))
+        assertEquals("press",a.item.id)
+        a.addDrop(4.0,8,1)
+        assertEquals(6,a.total())
+        assertThrows(IllegalArgumentException::class.java){a.addDrop(4.0,8,1)}
+        val restored=backup(gson.toJson(s))
+        assertEquals("Neutral grip",restored.cues["floor"])
+        assertTrue(restored.active!!.log.last().drop)
+        a.undo()
+        assertEquals("press",a.item.id)
+        assertFalse(a.record(false))
+        assertEquals("floor",a.item.id)
+        assertTrue(a.record(false))
+        a.addDrop(3.0,8,1)
+        repeat(2){assertFalse(a.record(false))}
+        assertEquals(-1,a.next())
+        a.date=today();s.sessions+=a;s.active=null
+        assertEquals(6.0,s.guide("floor").kg,0.0)
+    }
+    @Test fun recordAlertsIgnoreTiesSkipsAndDrops(){
+        val s=Store()
+        val x=s.guide("floor")
+        assertNull(s.recordAlert(x))
+        s.logLift(x.e,today(),4.0,10,1,2)
+        assertNull(s.recordAlert(x.copy(kg=4.0,value=10)))
+        assertNull(s.recordAlert(x.copy(kg=6.0,skip=true)))
+        assertNull(s.recordAlert(x.copy(kg=3.0,value=20,drop=true)))
+        assertTrue(s.recordAlert(x.copy(kg=5.0))!!.startsWith("Heaviest"))
+        assertTrue(s.recordAlert(x.copy(kg=4.0,value=11))!!.startsWith("Personal"))
+    }
     private val assets=File("src/main/assets")
     @Before fun init(){
         exercises=readExercises(File(assets,"exercises.json").readText())

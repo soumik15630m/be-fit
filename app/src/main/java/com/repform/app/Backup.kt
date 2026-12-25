@@ -22,6 +22,7 @@ fun backup(text:String):Store{
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
     s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
     require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves) })
+    require(s.cues.all { (id,text)->id in exercises && text.length<=2000 })
     require(s.dayRoutines.all { (index,moves)->index in s.plan.indices && validRoutine(moves) })
     val seen=hashSetOf<Int>()
     for((index,a) in (s.sessions+listOfNotNull(s.active)+s.quickLogs).withIndex()){
@@ -32,6 +33,11 @@ fun backup(text:String):Store{
         require(a.items.size in 1..12 && a.rir in 0..4)
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
+        require(a.items.indices.all { !a.items[it].drop && (!a.items[it].pair || a.items.getOrNull(it+1)?.pair==false) })
+        a.log.forEachIndexed { i,x->if(x.drop){
+            val previous=requireNotNull(a.log.getOrNull(i-1))
+            require(a.i>=0 && !x.skip && !previous.skip && previous.slot==x.slot && x.kg>=.1 && x.kg<previous.kg)
+        }}
         for(x in a.items+a.log){
             require(x.rest==null || x.rest in 0..900)
             require(x.id in exercises && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0..11)

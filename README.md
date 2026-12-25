@@ -29,6 +29,10 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- In the routine editor, tap a move to pair it with the next exercise. Supersets alternate until one partner finishes, with rest between rounds. Moving partners apart unlinks them.
+- After a weighted set, use **Log a drop set** to record lighter work, including after the final set. Drops count toward volume and appear in history and CSV, without changing the next regular target. Undo removes one set at a time.
+- Open a lift in **Weights** to see the next target and its reasoning. The player and quick logs highlight new heaviest lifts and best set scores (load times count, or count alone for bodyweight). Save setup notes from the player or exercise details. They follow that exercise across routines.
+
 - **Train → Plan → Edit routines** changes a recurring Push, Pull, Legs or Light lineup across cycles. Open a day and use **Edit day** for an independent lineup or to switch that day to a different routine. Select **Follow** to return a customized day to its recurring routine.
 - Use the arrows to reorder moves. Tap a move to edit sets, rep or hold ranges and rest time, replace it or remove it. Apply edits to the draft, then save the routine or day. The editor supports 1–12 distinct exercises. Existing sessions retain their original targets.
 - Custom lineups keep their order and set counts from the first week. Bodyweight mode and low-readiness adjustments still apply. **Restore original routine** brings back the built-in order, introductory set limits and optional plate sorting.

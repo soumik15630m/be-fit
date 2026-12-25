@@ -68,6 +68,9 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
     Detail("Last set",recorded.firstOrNull()?.result()?:"—")
     Detail("Heaviest set",best?.result()?:"—")
     Detail("Next weight",next.weight())
+    Detail("Next target",next.result())
+    Note(next.why)
+    ExerciseNote(e)
     Gap(12);H("Default weight",size=17);Gap(8)
     Tabs(listOf("Automatic","Fixed"),if(manual)1 else 0,true){manual=it==1}
     val kg=text.toDoubleOrNull()
@@ -142,7 +145,8 @@ fun MainActivity.quickLift(e:Exercise)=open(e.name){
     if(!valid)Note("Use 0–100 kg, 1–20 sets and a count from 1 to ${e.maxValue}.")
     else Note("Logs $sets × $reps ${if(e.sec)"sec" else "reps"} at ${e.loadLabel(kg!!)}. Your workout plan stays on the same day.")
     Wide("Log sets","Check",enabled=valid){
+        val alert=s.recordAlert(target.copy(kg=requireNotNull(kg),value=reps.toInt()))
         s.logLift(e,date,requireNotNull(kg),reps.toInt(),sets.toInt(),rir)
-        save();back();msg("Sets logged · ${e.name}")
+        save();back();msg(alert?:"Sets logged · ${e.name}")
     }
 }

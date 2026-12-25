@@ -83,7 +83,7 @@ import kotlin.math.*
     for(e in items)key(e.id){
         Row(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).clickable {
             if(!swap)c.info(e) else c.s.active?.let { a->
-                a.items[a.pos]=c.s.guide(e.id,a.item.slot).apply {sets=min(a.item.sets,e.sets)}
+                a.items[a.pos]=c.s.guide(e.id,a.item.slot).apply {sets=min(a.item.sets,e.sets);pair=a.item.pair}
                 c.s.timer=null;a.second=false;c.save();c.close()
             }
         }.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
@@ -97,6 +97,7 @@ fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
     val c=app
     val x=entry?.let { c.s.lineup(idx).find { it.id==e.id } }?:c.s.guide(e.id)
     Scene(e);Cues(e)
+    ExerciseNote(e)
     Detail(if(entry==null)"Suggested" else "Day "+s.plan[idx].num,"${x.sets} × ${x.range()} · ${x.weight()}")
     if(e.gear>0)Entry("Weight","Exercise weight","View sets and change the default",first=true){weightDetails(e)}
     Entry("ChartColumn","Performance history","${s.history(e.id).size} sessions"){open(e.name){Strength(e)}}
@@ -171,14 +172,15 @@ fun MainActivity.review(a:Session){
 }
 @Composable fun Summary(a:Session){
     Detail("Logged sets","${a.logged().size} / ${a.total()}");Detail("Lifting volume",a.volume().fmt()+" kg")
-    a.items.forEach { x->Detail(x.e.name,a.sets(x).joinToString(" · "){it.result()}.ifEmpty { "—" }) }
+    a.items.forEach { x->Detail(x.e.name,a.log.filter {it.slot==x.slot}.joinToString(" · "){it.result()}.ifEmpty { "—" }) }
     if(a.notes.isNotBlank())Note(a.notes)
 }
 fun MainActivity.record(skip:Boolean=false){
     val a=s.active?:return
     val rest=a.item.rest?:s.prefs.rest
-    a.record(skip);s.timer=null
-    if(!skip && a.next()>=0 && rest>0)s.timer=Timer("Rest",rest.toDouble())
+    val paired=a.record(skip);s.timer=null
+    if(!paired && !skip && a.next()>=0 && rest>0)s.timer=Timer("Rest",rest.toDouble())
+    a.log.lastOrNull()?.let {s.recordAlert(it)}?.let {msg(it)}
     if(!skip&&s.prefs.vibrate)vibrate()
     save();close()
 }
