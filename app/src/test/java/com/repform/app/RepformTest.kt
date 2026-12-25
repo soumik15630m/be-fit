@@ -6,6 +6,14 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun manualWalkAddsStepsWithoutCreatingSensorData(){
+        val s=Store()
+        s.day().cardio+=Cardio("Walk",20,2400)
+        val restored=backup(gson.toJson(s))
+        assertEquals(2400,restored.snapshot(emptyList()).steps)
+        assertEquals(20,restored.day().minutes(true))
+        assertTrue(restored.samples(true).isEmpty())
+    }
     @Test fun healthSamplesHaveStableIdsAndExcludeManualAndOldData(){
         val s=Store()
         val time=now()

@@ -19,6 +19,30 @@ import kotlin.math.*
 
 fun Store.measurements(k:String)=days.toSortedMap().mapNotNull { (date,d)->d.metric(k)?.takeIf { it>0 }?.let { date to it } }
 fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metric(k)?.takeIf { n->n>0 }}
+@Composable fun QuickWalk(){
+    val c=app
+    val w=WalkService.current
+    val sensor=remember {c.stepSensor()!=null}
+    val steps=c.s.day().steps()
+    Flex(Modifier.clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(10.dp)){
+        Row(Modifier.weight(1f).clickable {c.log("cardio")}.padding(4.dp),verticalAlignment=Alignment.CenterVertically){
+            Icon("Footprints",21,theme.accent);Space(9)
+            Column {
+                Txt(if(w!=null)"${w.steps} steps" else "$steps steps today",15,true)
+                if(w!=null){
+                    c.tick
+                    Txt("Walking · "+clock(((now()-w.id)/1000).toInt().coerceAtLeast(0)),13,color=Sub)
+                }else Txt(if(sensor)"Log walk manually" else "Manual tracking",13,color=Sub)
+            }
+        }
+        when {
+            w!=null->Btn("Stop & save",icon="CircleStop",start=true){c.stopWalk()}
+            sensor->Chip("Start walk",true){c.track()}
+            else->Chip("Log walk",true){c.log("cardio")}
+        }
+    }
+    if(WalkService.error.isNotEmpty())Txt(WalkService.error,13,color=Red)
+}
 @Composable fun WalkControls(){
     val c=app
     val w=WalkService.current
@@ -29,8 +53,10 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
         Btn("Stop & save walk",icon="CircleStop"){c.stopWalk()}
     }else{
         if(steps>0)Detail("Steps today",steps)
-        if(c.stepSensor()!=null)Wide("Start walk","Footprints",false){c.track()}
-        else Note("No step sensor detected. You can log your walk manually.")
+        if(c.stepSensor()!=null){
+            Wide("Start walk","Footprints",false){c.track()}
+            Note("Tracking continues with the screen locked. Allow notifications to stop and save without reopening Repform.")
+        }else Note("No step sensor detected. Log minutes and optional steps below.")
         if(WalkService.error!="")Note(WalkService.error)
     }
 }
@@ -77,13 +103,21 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
             "cardio"->{
                 var type by remember {mutableStateOf("Walk")}
                 var min by remember {mutableStateOf("30")}
+                var steps by remember {mutableStateOf("")}
                 PairRow{
                     Column(Modifier.weight(1f)){Choice("Activity",type,listOf("Walk","Bike","Run","Mobility","Other")){type=it}}
                     Column(Modifier.weight(1f)){Input("Minutes",min,true){min=it}}
                 }
-                Wide("Log activity",enabled=min.toIntOrNull() in 1..600){ d.cardio+=Cardio(type,min.toInt());submit() }
+                if(type=="Walk"){
+                    Gap(10)
+                    Input("Steps (optional)",steps,true){steps=it}
+                }
+                val count=if(type!="Walk" || steps.isEmpty())0 else steps.toIntOrNull()
+                Wide("Log activity",enabled=min.toIntOrNull() in 1..600 && count!=null){
+                    d.cardio+=Cardio(type,min.toInt(),requireNotNull(count));submit()
+                }
                 d.cardio.forEachIndexed { i,x->
-                    Entry("Footprints",x.kind,"${x.min} min"+if(x.walkId!=0L)" · ${x.steps} steps" else "","Trash2",i==0){
+                    Entry("Footprints",x.kind,"${x.min} min"+if(x.walkId!=0L || x.steps>0)" · ${x.steps} steps" else "","Trash2",i==0){
                         open("Remove activity?"){Wide("Remove ${x.kind}",primary=false){d.cardio.remove(x);save();back()}}
                     }
                 }

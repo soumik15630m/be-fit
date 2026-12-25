@@ -161,6 +161,8 @@ import java.time.LocalDate
             Btn(if(done!=null)"Review workout" else if(active!=null)"Resume workout" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
         }
     }
+    Gap(12)
+    QuickWalk()
     Gap(14)
     Box(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=16.dp,vertical=15.dp)){
         Column {
