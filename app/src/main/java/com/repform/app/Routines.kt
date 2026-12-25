@@ -1,0 +1,178 @@
+package com.repform.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+
+fun MainActivity.routineList()=open("Edit routines"){
+    val state=app.s
+    Note("Edit a recurring routine here. For a single workout, open its day on the plan and tap Edit day.")
+    types.forEachIndexed { type,label->
+        val moves=state.routine(type)
+        val status=if(type in state.routines)"Custom" else "Original"
+        Entry(if(type==3)"Wind" else "Dumbbell",label,"$status · ${moves.size} exercises · ${moves.sumOf {it.sets}} sets","Pencil",type==0){
+            editRoutine(type)
+        }
+    }
+    Gap(12);Link("Manage exercise weights","Weight"){go(1,3)}
+}
+
+// The draft lives in the editor's modal closure, so opening a picker never
+// loses unsaved changes and leaving the editor never modifies a routine.
+private class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
+    var type by mutableIntStateOf(initialType)
+    private fun inherited()=if(day==null)stockRoutine(type) else state.routine(type)
+    private fun initialMoves()=if(day==null)state.routine(type) else state.dayRoutines[day]?:inherited()
+    var moves by mutableStateOf(initialMoves())
+    var follow by mutableStateOf(if(day==null)type !in state.routines else day !in state.dayRoutines)
+
+    fun reset(newType:Int=type){
+        type=newType
+        moves=inherited()
+        follow=true
+    }
+    fun change(updated:List<Move>){
+        moves=updated
+        follow=false
+    }
+    fun shift(index:Int,offset:Int){
+        val list=moves.toMutableList()
+        list.add(index+offset,list.removeAt(index))
+        change(list)
+    }
+    fun apply()=state.saveRoutine(type,day,if(follow)null else moves)
+}
+
+fun MainActivity.editRoutine(type:Int,day:Int?=null){
+    val draft=RoutineDraft(s,type,day)
+    val title=if(day==null)"${types[type]} routine" else "Day ${s.plan[day].num} · ${s.plan[day].date.date()}"
+    open(title){RoutineEditor(draft)}
+}
+
+@Composable private fun RoutineEditor(draft:RoutineDraft){
+    val c=app
+    val day=draft.day
+    val moves=draft.moves
+    if(day!=null){
+        Tabs(types,draft.type,true){ selected->
+            if(selected!=draft.type){
+                if(draft.follow)draft.reset(selected)
+                else c.open("Switch routine?"){
+                    Note("Replace this day’s draft with your ${types[selected]} routine. The plan changes only when you save.")
+                    Wide("Use ${types[selected]}"){draft.reset(selected);c.back()}
+                    Wide("Keep editing",primary=false){c.back()}
+                }
+            }
+        }
+        Note(if(draft.follow)"Follows the recurring ${types[draft.type]} routine. Edit an exercise to customize this day only."
+            else "Changes apply to this day only. It will keep its own lineup when the recurring routine changes.")
+    }else Note("Applies to unstarted ${types[draft.type]} days across cycles. Days with their own lineup stay unchanged.")
+    Flex {
+        Eyebrow("${moves.size} moves · ${moves.sumOf {it.sets}} sets")
+        Link("Add exercise","Plus"){
+            if(moves.size==12)c.msg("Up to 12 exercises per routine")
+            else c.pickMove(moves){draft.change(moves+it)}
+        }
+    }
+    moves.forEachIndexed { index,move->
+        val e=move.exercise
+        Divider()
+        Row(Modifier.fillMaxWidth().clickable {c.editMove(draft,index)}.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
+            Txt((index+1).pad(),13,true,Sub)
+            Space(10)
+            Column(Modifier.weight(1f)){
+                Txt(e.name,15,true)
+                val range=if(move.lo==move.hi)"${move.lo}" else "${move.lo}–${move.hi}"
+                val unit=if(e.sec)"sec" else "reps"
+                val side=if(e.side)" / side" else ""
+                Txt("${move.sets} × $range $unit$side",13,color=Sub)
+                val detail=buildList {
+                    if(e.gear>0)add(c.s.guide(e.id,move=move).weight())
+                    move.rest?.let {add(if(it==0)"No rest" else "$it s rest")}
+                }
+                if(detail.isNotEmpty())Txt(detail.joinToString(" · "),12,color=LocalPalette.current.accent)
+            }
+            if(index>0)MoveArrow("Move ${e.name} up",true){draft.shift(index,-1)}
+            if(index<moves.lastIndex)MoveArrow("Move ${e.name} down",false){draft.shift(index,1)}
+            Round("Pencil",36,flat=true){c.editMove(draft,index)}
+        }
+    }
+    Divider()
+    if(!draft.follow)Link(if(day==null)"Restore original routine" else "Follow ${types[draft.type]} routine","RotateCcw"){draft.reset()}
+    if(c.s.prefs.body)Note("Bodyweight alternatives are on. Weighted moves will use their substitutes.")
+    if(c.s.day().level()==2)Note("Today’s check-in reduces the workout to one set per exercise.")
+    if(!draft.follow)Txt("Custom routines use your set counts and exercise order from day one.",13,color=Sub)
+    Wide(if(day==null)"Save routine" else "Save day","Check"){
+        draft.apply()
+        c.save();c.back()
+        c.msg(if(day==null)"Routine saved" else "Day saved")
+    }
+}
+
+@Composable private fun MoveArrow(label:String,up:Boolean,action:()->Unit){
+    Box(Modifier.size(38.dp).clip(soft).semantics {contentDescription=label}.clickable(onClick=action),contentAlignment=Alignment.Center){
+        Box(Modifier.rotate(if(up)180f else 0f)){Icon("ChevronDown",19,Ink)}
+    }
+}
+
+private fun MainActivity.pickMove(moves:List<Move>,select:(Move)->Unit)=open("Choose exercise"){
+    var query by remember {mutableStateOf("")}
+    Input("",query,hint="Find an exercise or muscle"){query=it}
+    val items=exercises.values.filter { e->
+        moves.none { it.id==e.id } && (e.name+" "+e.muscles.joinToString()).contains(query,true)
+    }
+    if(items.isEmpty())Empty("No matches outside this routine")
+    items.forEachIndexed { i,e->
+        if(i>0)Divider()
+        Row(Modifier.fillMaxWidth().clickable {back();select(e.move())}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+            Thumb(e.id);Space(10)
+            Column(Modifier.weight(1f)){
+                Txt(e.name,15,true)
+                Txt(e.muscles.first()+" · "+if(e.gear>0)"Dumbbell" else "Bodyweight",13,color=Sub)
+            }
+            Icon("Plus")
+        }
+    }
+}
+
+private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
+    val moves=draft.moves
+    val original=moves[index]
+    val e=original.exercise
+    open(e.name){
+        var sets by remember {mutableStateOf(original.sets.toString())}
+        var lo by remember {mutableStateOf(original.lo.toString())}
+        var hi by remember {mutableStateOf(original.hi.toString())}
+        var rest by remember {mutableStateOf(original.rest?.toString().orEmpty())}
+        val unit=if(e.sec)"Seconds" else "Reps"
+        val perSide=if(e.side)" per side" else ""
+        Input("Sets",sets,true){sets=it}
+        Gap(12)
+        PairRow {
+            Column(Modifier.weight(1f)){Input("$unit$perSide · min",lo,true){lo=it}}
+            Column(Modifier.weight(1f)){Input("$unit$perSide · max",hi,true,hint="Same as min"){hi=it}}
+        }
+        Gap(12)
+        Input("Rest after each set (seconds)",rest,true,hint="Default · ${s.prefs.rest} s"){rest=it}
+        Note("Leave rest blank for the global timer, or use 0 for no timer.")
+        val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull())
+        val valid=updated.valid() && (rest.isBlank()||updated.rest!=null)
+        if(!valid)Txt("Enter 1–20 sets, a range from 1 to ${e.maxValue} and rest from 0 to 900 seconds.",13,color=Red)
+        Wide("Apply to draft","Check",enabled=valid){
+            if(updated!=original)draft.change(moves.toMutableList().apply {this[index]=updated})
+            back()
+        }
+        Wide("Replace exercise","Repeat2",false){
+            pickMove(moves){move->draft.change(moves.toMutableList().apply {this[index]=move});back()}
+        }
+        if(moves.size>1)Link("Remove exercise","Trash2",Red){draft.change(moves-original);back()}
+    }
+}

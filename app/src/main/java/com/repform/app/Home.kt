@@ -102,7 +102,8 @@ import java.time.LocalDate
         Detail("Day 30 · Pull",date.add(29).date("EEE, d MMM yyyy"),true)
     }
     Wide(if(edit)"Update dates" else "Confirm start date",enabled=date.isNotEmpty()){
-        c.s.plan=cycle(date);c.s.startConfirmed=true;c.save();c.go(0);c.updates.automatic()
+        if(edit)c.s.plan.forEachIndexed { index,p->p.date=date.add(index) } else c.s.plan=cycle(date)
+        c.s.startConfirmed=true;c.save();c.go(0);c.updates.automatic()
     }
     if(!edit){Gap(12);Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){Link("Restore an existing backup","Upload"){c.restore()}}}
 }
@@ -116,6 +117,7 @@ import java.time.LocalDate
     val active=s.active?.takeIf { it.i==i }
     val preview=i!=s.current()
     val list=remember(i,c.revision){s.lineup(i)}
+    val customized=i in s.dayRoutines || n in s.routines
     val base=i-i%30
     val count=s.sessions.count { it.i in base until base+30 }
     val width=LocalConfiguration.current.screenWidthDp
@@ -144,11 +146,13 @@ import java.time.LocalDate
             }
             Gap(7)
             Txt(if(n==3)"MOBILITY" else types[n].uppercase()+" DAY",size,true,modifier=Modifier.offset(x=(-3).dp),font=display,line=size*1.05f,spacing=-size*.025f)
-            Gap(6);Txt(focuses[n],14,color=Color(0xffe5e5e6))
+            val muscles=list.map { it.e.muscles.first() }.distinct().take(3).joinToString(" · ")
+            Gap(6);Txt(if(customized)muscles else focuses[n],14,color=Color(0xffe5e5e6))
             Gap(13)
             val gray=Color(0xffd3d5d8)
             Row(verticalAlignment=Alignment.CenterVertically){
-                Icon("Clock3",15,gray);Space(5);Txt("${listOf(40,45,45,15)[n]} min",13,color=gray);Space(10)
+                Icon("Clock3",15,gray);Space(5)
+                Txt(if(customized)"${list.sumOf { it.sets }} sets" else "${listOf(40,45,45,15)[n]} min",13,color=gray);Space(10)
                 Box(Modifier.size(4.dp).background(Sub,CircleShape));Space(10)
                 Icon("Dumbbell",15,gray);Space(5);Txt("${list.size} exercises",13,color=gray)
             }
@@ -188,7 +192,11 @@ import java.time.LocalDate
             if(future)"Follow your schedule or change the date" else "Scheduled for ${plan.date.date()} · Shift remaining days",first=true){c.schedule(i)}
     }
     if(done==null&&active==null&&s.day().level()==2)Entry("HeartPulse","Take it easy today","One set per move suggested. Rest if needed.",first=true){c.log("sleep")}
-    Flex { H("Workout lineup",size=18);Link("Exercise library",if(width>365)"BookOpen" else ""){c.go(1,1)} }
+    Flex {
+        H("Workout lineup",size=18)
+        if(done==null && active==null)Link("Edit day","Pencil"){c.editRoutine(n,i)}
+        else Link("Exercise library",if(width>365)"BookOpen" else ""){c.go(1,1)}
+    }
     Gap(10)
     Column(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=14.dp)){
         list.forEachIndexed { j,x->
@@ -205,6 +213,7 @@ import java.time.LocalDate
             }
         }
         Entry("Footprints",if(n==3)"Comfortable walk" else "Brisk walk","${walks[n]} min · Separate from lifting time","Plus"){c.log("cardio")}
+        if(done==null && active==null)Entry("BookOpen","Exercise library"){c.go(1,1)}
     }
     Gap(14);CheckIn();Gap(18)
     Panel("Recovery"){

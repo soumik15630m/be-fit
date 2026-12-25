@@ -4,6 +4,7 @@
 -keep class com.repform.app.Store,
             com.repform.app.Prefs,
             com.repform.app.Plan,
+            com.repform.app.Move,
             com.repform.app.Session,
             com.repform.app.Item,
             com.repform.app.Timer,

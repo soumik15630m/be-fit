@@ -29,6 +29,10 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Train → Plan → Edit routines** changes a recurring Push, Pull, Legs or Light lineup across cycles. Open a day and use **Edit day** for an independent lineup or to switch that day to a different routine. Select **Follow** to return a customized day to its recurring routine.
+- Use the arrows to reorder moves. Tap a move to edit sets, rep or hold ranges and rest time, replace it or remove it. Apply edits to the draft, then save the routine or day. The editor supports 1–12 distinct exercises. Existing sessions retain their original targets.
+- Custom lineups keep their order and set counts from the first week. Bodyweight mode and low-readiness adjustments still apply. **Restore original routine** brings back the built-in order, introductory set limits and optional plate sorting.
+
 - **Train → Weights** lists dumbbell exercises. Tap a lift to see its last set, heaviest set and history. Choose **Automatic** for history-based progression or **Fixed** for one shared weight across routines. The current equipment limit and plate setup apply to planned loads.
 - Use **Set weight** in the workout player to type the actual load, reuse the last weight or save a new default. **Log set** records the displayed weight and reps. Paired dumbbells use kg per hand. Volume counts both hands and both sides where applicable.
 - Tap **+** beside a lift for sets performed outside the plan. Quick logs count toward strength, volume and training CSV exports. They do not complete a scheduled workout or advance the program streak.

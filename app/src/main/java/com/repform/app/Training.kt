@@ -25,6 +25,7 @@ import kotlin.math.*
     when(c.tab){
         0->{
             val base=c.idx/30*30
+            Btn("Edit routines",icon="SlidersHorizontal",primary=false){c.routineList()}
             Flex(Modifier.padding(top=12.dp,bottom=24.dp)){
                 Round("ChevronLeft"){if(base==0)c.msg("This is your first cycle") else c.idx=base-30}
                 Txt("Cycle ${base/30+1} · ${s.plan[base].date.date()} – ${s.plan[base+29].date.date()}",14,true)
@@ -38,7 +39,12 @@ import kotlin.math.*
                         val p=s.plan[i]
                         Box(Modifier.weight(1f).clip(shape).background(theme.panel).border(1.dp,if(s.current()==i)theme.accent else theme.line,shape).clickable { c.go(0,i=i) }){
                             Column(Modifier.fillMaxWidth().padding(if(small)9.dp else 13.dp)){
-                                Flex {Txt("Day "+p.num.pad(),12,color=Sub);Icon(if(s.done(i)!=null)"CircleCheck" else if(p.type==3)"Wind" else "Dumbbell",16,Ink)}
+                                Flex {Txt("Day "+p.num.pad(),12,color=Sub);Icon(when {
+                                    s.done(i)!=null -> "CircleCheck"
+                                    i in s.dayRoutines -> "Pencil"
+                                    p.type==3 -> "Wind"
+                                    else -> "Dumbbell"
+                                },16,Ink)}
                                 Gap(20);Txt(types[p.type],if(small)13 else 15,true);Gap(7);Txt(p.date.date("EEE d MMM"),12,color=Sub)
                             }
                             Box(Modifier.align(Alignment.TopEnd).offset(y=if(small)30.dp else 36.dp).size(34.dp).clickable { c.schedule(i) },contentAlignment=Alignment.Center){Icon("CalendarDays",15)}
@@ -70,7 +76,7 @@ import kotlin.math.*
         (listOf("All")+types+"Bodyweight").forEachIndexed { i,label-> Chip(label,f==i){f=i} }
     }
     val items=exercises.values.filter { e->
-        (f==0 || f==5&&e.gear==0 || f in 1..4 && e.id in templates[f-1]) && (!swap||!c.s.prefs.body||e.gear==0) &&
+        (f==0 || f==5&&e.gear==0 || f in 1..4 && c.s.routine(f-1).any { it.id==e.id }) && (!swap||!c.s.prefs.body||e.gear==0) &&
             (e.name+" "+e.muscles.joinToString()).contains(q,true)
     }
     if(items.isEmpty())Empty("No exercises match")
@@ -170,8 +176,9 @@ fun MainActivity.review(a:Session){
 }
 fun MainActivity.record(skip:Boolean=false){
     val a=s.active?:return
+    val rest=a.item.rest?:s.prefs.rest
     a.record(skip);s.timer=null
-    if(!skip && a.next()>=0 && s.prefs.rest>0)s.timer=Timer("Rest",s.prefs.rest.toDouble())
+    if(!skip && a.next()>=0 && rest>0)s.timer=Timer("Rest",rest.toDouble())
     if(!skip&&s.prefs.vibrate)vibrate()
     save();close()
 }

@@ -56,6 +56,59 @@ class RepformTest {
         s.quickLogs.first().log.clear()
         assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
     }
+    @Test fun recurringAndSingleDayRoutinesStayIndependent(){
+        val s=Store()
+        val shared=listOf(Move("floor",4,5,7,45),Move("push",2,6,10,0))
+        s.saveRoutine(0,null,shared)
+        s.prefs.order=true
+        val day=s.lineup(0)
+        assertEquals(listOf("floor","push"),day.map { it.id })
+        assertEquals(4,day[0].sets)
+        assertEquals(5,day[0].value)
+        assertEquals(45,day[0].rest)
+        assertEquals(0,day[1].rest)
+        s.saveRoutine(0,3,shared.reversed())
+        s.active=Session(0,day)
+        s.sessions+=Session(7,s.lineup(7),date=today())
+        s.saveRoutine(0,null,listOf(Move("plank",3,60,90)))
+        val copy=backup(gson.toJson(s))
+        assertEquals("floor",copy.lineup(0).first().id)
+        assertEquals("floor",copy.lineup(7).first().id)
+        assertEquals("push",copy.lineup(3).first().id)
+        assertEquals(45,copy.lineup(3).last().rest)
+        assertEquals(60,copy.lineup(10).single().value)
+        assertThrows(IllegalArgumentException::class.java){copy.saveRoutine(1,0,null)}
+        assertThrows(IllegalArgumentException::class.java){copy.saveRoutine(1,7,null)}
+        copy.saveRoutine(0,3,null)
+        assertEquals("plank",copy.lineup(3).single().id)
+        copy.saveRoutine(2,3,null)
+        assertEquals("squat",copy.lineup(3).first().id)
+        copy.plan.addAll(cycle(copy.plan.last().date.add(1),1))
+        assertEquals("plank",copy.lineup(31).single().id)
+    }
+    @Test fun routineValidationAndBodyweightSubstitutes(){
+        val s=Store()
+        val carry=Move("carry",2,30,45,90)
+        assertFalse(validRoutine(emptyList()))
+        assertFalse(validRoutine(listOf(carry,carry)))
+        assertFalse(validRoutine(listOf(carry.copy(hi=20))))
+        assertFalse(validRoutine(listOf(carry.copy(rest=901))))
+        s.saveRoutine(1,null,listOf(carry,Move("hammer",3,8,10)))
+        s.prefs.body=true
+        assertEquals(listOf("plank","side"),s.lineup(1).map {it.id})
+        assertEquals(90,s.lineup(1).first().rest)
+        s.day().energy="Low"
+        assertTrue(s.lineup(1).all {it.sets==1})
+        s.dayRoutines[0]=listOf(carry.copy(id="bogus"))
+        assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
+    }
+    @Test fun oldBackupsGetEmptyOverrides(){
+        val obj=gson.toJsonTree(Store()).asJsonObject
+        listOf("routines","dayRoutines","quickLogs").forEach { obj.remove(it) }
+        val restored=backup(obj.toString())
+        assertEquals(templates[0],restored.lineup(0).map {it.id})
+        assertTrue(restored.trainingLog().isEmpty())
+    }
     @Test fun cycleDatesAndFirstWeek(){
         val s=Store()
         s.plan=cycle("2028-02-01")

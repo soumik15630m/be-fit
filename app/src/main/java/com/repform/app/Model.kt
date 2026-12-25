@@ -70,6 +70,21 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     }
 }
 data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int)
+data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null){
+    val exercise get()=exercises.getValue(id)
+    fun valid()=id in exercises && sets in 1..20 && lo in 1..exercise.maxValue &&
+        hi in lo..exercise.maxValue && (rest==null || rest in 0..900)
+}
+fun Exercise.move()=Move(id,sets,lo,hi)
+fun stockRoutine(type:Int)=templates[type].map { id->
+    when {
+        id=="plank" && type==2 -> exercises.getValue(id).move().copy(sets=2,hi=45)
+        id=="plank" && type==3 -> Move(id,2,20,20)
+        else -> exercises.getValue(id).move()
+    }
+}
+fun validRoutine(moves:List<Move>)=moves.size in 1..12 && moves.all {it.valid()} &&
+    moves.distinctBy { it.id }.size==moves.size
 fun cycle(start:String,c:Int=0)=MutableList(30){ Plan(listOf(0,1,2,0,1,2,3)[(it+c%3*2)%7],start.add(it),it+1,c) }
 data class Exercise(val id:String,val name:String,val muscles:List<String>,val sets:Int,val lo:Int,val hi:Int,
     val kg:Double,val gear:Int,val extra:String,val steps:List<String>,val mistake:String,val breath:String) {
@@ -86,7 +101,7 @@ fun readExercises(text:String)=catalog(text).map { r->
 }.associateBy { it.id }
 
 data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
-    var skip:Boolean=false,var rir:Int=2,var at:Long=0) {
+    var skip:Boolean=false,var rir:Int=2,var at:Long=0,val rest:Int?=null) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
@@ -136,6 +151,8 @@ class Store {
     val recipes=mutableListOf<Food>()
     val pics=mutableListOf<Pic>()
     val custom=mutableMapOf<String,Double>()
+    val routines=mutableMapOf<Int,List<Move>>()
+    val dayRoutines=mutableMapOf<Int,List<Move>>()
     var active:Session?=null
     var timer:Timer?=null
     var prefs=Prefs()
@@ -176,16 +193,17 @@ class Store {
     fun bests(a:Session)=a.logged().groupBy { it.id }.count { (id,sets)->
         sets.maxOf { it.score() } > (trainingLog().takeWhile { it!==a }.flatMap { it.logged() }.filter { it.id==id }.maxOfOrNull { it.score() }?:0.0)
     }
-    fun guide(id:String,slot:Int=0):Item {
+    fun guide(id:String,slot:Int=0,move:Move?=null):Item {
         val e=exercises.getValue(id)
+        val target=move?:e.move()
         val history=history(id)
         val last=history.lastOrNull()?.second.orEmpty()
         val prev=last.lastOrNull()
         val low=day().level()>0
-        val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=e.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
+        val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
         val goal=custom[id]?:prev?.kg?:e.kg
         var kg=goal.coerceAtMost(prefs.limit)
-        var value=prev?.let { (it.value+if(!low&&it.rir>=2){ if(e.sec)5 else 1 }else 0).coerceIn(e.lo,e.hi) }?:e.lo
+        var value=prev?.let { (it.value+if(!low&&it.rir>=2){ if(e.sec)5 else 1 }else 0).coerceIn(target.lo,target.hi) }?:target.lo
         var why=if(prev==null)"Start with a comfortable load. Leave 2–3 reps in reserve." else "Based on your last session. Repeat with steady form."
         if(prev?.rir==0 && !e.sec){ value=max(1,prev.value-1);why="You had no reps left. Try fewer reps or a lighter weight." }
         if(id in custom)why="Using your fixed weight."
@@ -194,18 +212,18 @@ class Store {
             kg=options.lastOrNull { it<=goal }?:0.0
             if(up){
                 val next=options.firstOrNull { it>goal && it<=goal*1.15 }
-                if(next!=null){kg=next;value=e.lo;why="Try the next small increase if comfortable."}
+                if(next!=null){kg=next;value=target.lo;why="Try the next small increase if comfortable."}
                 else why="No small increase available. Keep this load and slow the lowering phase."
             }
             if(kg==0.0)why="No balanced load at this weight. Rehearse unloaded or choose a replacement."
         } else if(up) {
-            kg=min(prefs.limit,round(goal*105)/100);value=e.lo
+            kg=min(prefs.limit,round(goal*105)/100);value=target.lo
             why=if(kg>goal)"Optional 5% increase. Check your available plates before lifting." else "At your configured limit. Maintain control and repeat the load."
         }
         val scores=history.map { it.second.maxOf(Item::score) }
         if(!up && scores.size>=4 && scores.takeLast(3).max()<=scores.dropLast(3).max())why="Three sessions without a new best. Check technique, sleep and effort before adding load."
-        if(low){value=e.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
-        return Item(id,slot,e.sets,e.lo,e.hi,kg,value,why)
+        if(low){value=target.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
+        return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest)
     }
     fun setDefault(e:Exercise,kg:Double?) {
         require(e.gear>0)
@@ -230,20 +248,36 @@ class Store {
         val x=Item(e.id,0,count,e.lo,e.hi,kg,value,"Quick log",rir=rir,at=stamp)
         quickLogs+=Session(-1,mutableListOf(x),log=MutableList(count){x.copy()},start=stamp,date=date,rir=rir)
     }
+    fun routine(type:Int)=routines[type]?:stockRoutine(type)
+
+    fun saveRoutine(type:Int,dayIndex:Int?,moves:List<Move>?) {
+        require(type in types.indices && (moves==null || validRoutine(moves)))
+        if(dayIndex==null){
+            if(moves==null)routines.remove(type) else routines[type]=moves.toList()
+        }else{
+            require(dayIndex in plan.indices && active?.i!=dayIndex && done(dayIndex)==null)
+            plan[dayIndex]=plan[dayIndex].copy(type=type)
+            if(moves==null)dayRoutines.remove(dayIndex) else dayRoutines[dayIndex]=moves.toList()
+        }
+    }
+
     fun lineup(i:Int):MutableList<Item> {
         (active?.takeIf { it.i==i }?:done(i))?.let { return it.items }
         val p=plan[i]
-        val ids=templates[p.type]
-        val list=ids.mapIndexedNotNull { slot,id->
-            val sub=if(prefs.body)swaps[id] else null
+        val customOrder=i in dayRoutines || p.type in routines
+        val moves=dayRoutines[i]?:routine(p.type)
+        val ids=moves.map { it.id }
+        val list=moves.mapIndexedNotNull { slot,move->
+            val sub=if(prefs.body)swaps[move.id] else null
             if(sub in ids)return@mapIndexedNotNull null
-            guide(sub?:id,slot).apply {
-                if(id=="plank" && p.type>=2){sets=2;hi=45;if(p.type==3){lo=20;hi=20};value=min(value,hi)}
-                if(p.num<=7 && e.gear>0)sets=min(2,sets)
+            // A substitute may use seconds instead of reps. Use its own range.
+            val target=if(sub==null)move else exercises.getValue(sub).move().copy(rest=move.rest)
+            guide(target.id,slot,target).apply {
+                if(!customOrder && p.num<=7 && e.gear>0)sets=min(2,sets)
                 if(day().level()==2)sets=1
             }
         }.distinctBy { it.id }
-        return (if(prefs.order)order(list) else list).toMutableList()
+        return (if(prefs.order && !customOrder)order(list) else list).toMutableList()
     }
     private fun order(list:List<Item>):List<Item>{
         val weighted=list.filter { it.kg>0 }
