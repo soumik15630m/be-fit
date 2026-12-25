@@ -1,4 +1,6 @@
 <resources>
+    <string name="health_policy">Repform · Health Connect\n\n%1$s</string>
+    <string name="health_privacy">Repform uses Health Connect only when you ask. Read steps displays today’s total on this screen without storing it or adding it to local walks. Sync workouts shares workout type and timing. Sync walks shares sensor step counts and timing. Neither action shares your photos, body measurements, exercise notes or individual lifts. Repform does not send health records to a server. Other apps with access to Health Connect may read shared records. Manage permissions or delete shared data in Health Connect. Revoking access does not delete existing records.</string>
     <string name="widget_heading">REPFORM</string>
     <string name="widget_start">Open workout</string>
     <string name="widget_steps">Steps</string>

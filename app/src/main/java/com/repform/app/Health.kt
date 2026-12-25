@@ -21,15 +21,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-private const val privacy="Repform uses Health Connect only when you ask. Read steps displays today’s total on this screen without storing it or adding it to local walks. Sync workouts shares workout type and timing. Sync walks shares sensor step counts and timing. Neither action shares your photos, body measurements, exercise notes or individual lifts. Repform does not send health records to a server. Other apps with access to Health Connect may read shared records. Manage permissions or delete shared data in Health Connect. Revoking access does not delete existing records."
-
 class HealthPrivacy:Activity(){
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
         val pad=(24*resources.displayMetrics.density).toInt()
         setContentView(ScrollView(this).apply {
             addView(TextView(context).apply {
-                text="Repform · Health Connect\n\n"+privacy
+                text=getString(R.string.health_policy,getString(R.string.health_privacy))
                 textSize=17f
                 setPadding(pad,pad*3,pad,pad*2)
             })
@@ -83,9 +81,9 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
     Note("Share the last 30 days on demand. Grant access, then tap Sync. Each record has a stable ID for repeat syncs.")
     for(walk in listOf(false,true)){
         val permission=if(walk)HealthPermissions.WRITE_STEPS else HealthPermissions.WRITE_EXERCISE
-        val title=if(walk)"sensor walks" else "workouts"
+        val title=if(walk)"sensor walk" else "workout"
         val samples=c.s.samples(walk)
-        val label=if(allowed(permission))"Sync ${samples.size} $title" else "Allow writing $title"
+        val label=if(allowed(permission))"Sync ${samples.size.quantity(title)}" else "Allow writing ${title}s"
         Wide(label,"Upload",false,enabled=!busy && (samples.isNotEmpty() || !allowed(permission))){
             perform(permission){c.sendSamples(samples,::finish)}
         }
@@ -97,7 +95,7 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
                 .putExtra(Intent.EXTRA_PACKAGE_NAME,c.packageName))
         }.onFailure {c.msg("Open Health Connect in Android Settings")}
     }
-    Note(privacy)
+    Note(c.getString(R.string.health_privacy))
 }
 
 @RequiresApi(34)
@@ -119,7 +117,7 @@ private fun MainActivity.readSteps(finish:(String)->Unit){
 private fun MainActivity.sendSamples(samples:List<ActivitySample>,finish:(String)->Unit){
     val manager=getSystemService(HealthConnectManager::class.java)
     fun batch(start:Int){
-        if(start==samples.size){finish("Synced $start records with Health Connect.");return}
+        if(start==samples.size){finish("Synced ${start.quantity("record")} with Health Connect.");return}
         val end=minOf(start+100,samples.size)
         runCatching {
             val records=samples.subList(start,end).map<ActivitySample,Record> {x->

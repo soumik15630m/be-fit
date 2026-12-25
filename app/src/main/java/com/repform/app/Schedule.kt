@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 val classicWeek=listOf(0,1,2,0,1,2,3)
+fun Int.quantity(unit:String)="$this $unit"+if(this==1)"" else "s"
 fun validWeek(week:List<Int>)=week.size==7 && week.all {it in -1..3} && week.any {it>=0}
 
 // Keep plan indices stable. Past dates, completed workouts and the active
@@ -68,7 +69,7 @@ fun MainActivity.weekEditor()=open("Weekly split"){
     }
     val count=week.count { it>=0 }
     if(count==0)Note("Choose at least one training day.")
-    else Note("$count workouts per week. Replans upcoming unstarted days and new cycles. Individual lineups stay attached to their workout number. Past dates and started workouts stay in place.")
+    else Note("${count.quantity("workout")} per week. Replans upcoming unstarted days and new cycles. Individual lineups stay attached to their workout number. Past dates and started workouts stay in place.")
     Wide("Apply weekly split","Check",enabled=count>0){
         s.applyWeek(week);save();go(1);msg("Weekly split saved")
     }
@@ -129,7 +130,7 @@ fun MainActivity.calendar()=open("Workout calendar"){
     val monthKey=month.toString()
     val trained=logged.keys.count {it.startsWith(monthKey)}
     val missedCount=state.plan.indices.count { state.plan[it].date.startsWith(monthKey) && missed(it) }
-    Note("$trained days logged · $missedCount missed this month")
+    Note("${trained.quantity("day")} logged · $missedCount missed this month")
     Divider();Gap(12)
     val day=selection.toString()
     H(day.date("EEEE, d MMM"),size=17)
@@ -149,7 +150,7 @@ fun MainActivity.calendar()=open("Workout calendar"){
     }
     for(a in logged[day].orEmpty()){
         val title=state.plan.getOrNull(a.i)?.let {types[it.type]}?:"Quick log"
-        Entry("CircleCheck",title,"${a.logged().size} sets · ${a.volume().fmt()} kg",first=true){review(a)}
+        Entry("CircleCheck",title,"${a.logged().size.quantity("set")} · ${a.volume().fmt()} kg",first=true){review(a)}
     }
     Link("Edit weekly split","CalendarDays"){weekEditor()}
 }

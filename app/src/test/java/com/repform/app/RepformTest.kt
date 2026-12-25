@@ -6,6 +6,11 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun calendarCountsUseSingularOnlyForOne(){
+        assertEquals("0 sets",0.quantity("set"))
+        assertEquals("1 day",1.quantity("day"))
+        assertEquals("2 workouts",2.quantity("workout"))
+    }
     @Test fun manualWalkAddsStepsWithoutCreatingSensorData(){
         val s=Store()
         s.day().cardio+=Cardio("Walk",20,2400)
