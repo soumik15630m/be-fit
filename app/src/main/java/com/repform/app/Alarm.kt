@@ -88,7 +88,7 @@ class WorkoutAlarm:BroadcastReceiver(){
     }
 }
 
-private fun Context.showAlert(){
+private fun Context.showAlert(test:Boolean=false){
     if(!notices.areNotificationsEnabled())return
     val channel=NotificationChannel(CHANNEL,"Workout alarms",NotificationManager.IMPORTANCE_HIGH).apply {
         setSound(Settings.System.DEFAULT_ALARM_ALERT_URI,AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
@@ -97,13 +97,17 @@ private fun Context.showAlert(){
     notices.createNotificationChannel(channel)
     val message=Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps)
         .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(true)
-        .setContentTitle("Time to train").setContentText("Open Repform for your workout")
+        .setContentTitle(if(test)"Repform · Test alarm" else "Time to train").setContentText("Open Repform for your workout")
         .setContentIntent(openWorkout())
-        .addAction(Notification.Action.Builder(null,"Snooze 10 min",actionIntent(LATER)).build())
-        .addAction(Notification.Action.Builder(null,"Dismiss",actionIntent(DISMISS)).build())
+        .apply {
+            if(test)setTimeoutAfter(15000L) else {
+                addAction(Notification.Action.Builder(null,"Snooze 10 min",actionIntent(LATER)).build())
+                addAction(Notification.Action.Builder(null,"Dismiss",actionIntent(DISMISS)).build())
+            }
+        }
         .build()
     if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)
-        notices.notify(NOTICE,message)
+        notices.notify(if(test)NOTICE+1 else NOTICE,message)
 }
 
 fun MainActivity.alarmEditor()=open("Workout alarm"){
@@ -146,7 +150,7 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
             runCatching {startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))}
                 .onFailure {msg("Open notification settings for Repform")}
         }
-    }
+    }else Link("Test alarm notification","Volume2"){showAlert(test=true)}
     Wide("Save alarm","Check",enabled=days.isNotEmpty()){
         p.alarm=time;p.alarmDays=days
         save();back()
