@@ -166,6 +166,7 @@ class Store {
     var version=1
     var startConfirmed=false
     var plan=cycle(today())
+    var split:List<Int> = emptyList()
     val sessions= mutableListOf<Session>()
     // Standalone sets contribute to strength and volume without consuming a plan day.
     val quickLogs=mutableListOf<Session>()
@@ -194,6 +195,10 @@ class Store {
     fun current():Int {
         active?.let { return it.i }
         val finished=sessions.mapTo(hashSetOf()){ it.i }
+        if(split.isNotEmpty()){
+            val date=today()
+            plan.indices.firstOrNull {it !in finished && plan[it].date>=date}?.let {return it}
+        }
         return plan.indices.firstOrNull { it !in finished }?:plan.lastIndex
     }
     fun streak():Int {

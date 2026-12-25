@@ -29,6 +29,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Train → Plan → Weekly split** assigns Push, Pull, Legs, Light or Rest to each weekday. Each cycle still contains 30 workouts. The split starts on or after the next upcoming unstarted workout. Past dates, ongoing sessions and completed workouts stay in place. Manual rescheduling overrides the weekly pattern until reapplied.
+- **Calendar** shows the month, logged days including quick logs and missed workouts. Tap a date for details, to revisit a missed workout or to review a session. With a weekly split, Today prioritizes upcoming workouts over missed dates.
+
 - **Today → Recovery → Muscle recovery map** shows the last 72 hours of logged work on front and back views. Color shows time since the latest set. The list includes weighted set counts for primary and supporting muscles.
 
 - **Profile → Dumbbells & plates** switches between Home and Gym. Each remembers its plates, handle, weight limit, sorting and bodyweight mode. Existing equipment starts in Home. Exercise defaults and history stay shared.

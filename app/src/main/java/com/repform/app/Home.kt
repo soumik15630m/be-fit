@@ -124,6 +124,7 @@ import java.time.LocalDate
     val title=when{
         s.prefs.name!=""->"Hi, "+s.prefs.name
         preview->"Workout preview"
+        plan.date>today() && s.split.getOrNull(LocalDate.now().dayOfWeek.value-1)==-1->"Rest day · Up next"
         done!=null->"Program complete"
         active!=null->"In progress"
         plan.date>today()->"Up next"

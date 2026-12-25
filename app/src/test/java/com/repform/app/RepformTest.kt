@@ -6,6 +6,28 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun weeklySplitKeepsHistoryAndSkipsRestDates(){
+        val s=Store()
+        s.plan=cycle("2026-01-05")
+        val a=Session(1,s.lineup(1),date=s.plan[1].date)
+        s.sessions+=a
+        s.active=Session(3,s.lineup(3))
+        s.saveRoutine(2,2,listOf(Move("plank",2,10,20)))
+        val week=listOf(0,-1,1,-1,2,-1,-1)
+        s.applyWeek(week,"2026-01-06")
+        assertEquals("2026-01-05",s.plan[0].date)
+        assertEquals("2026-01-06",s.plan[1].date)
+        assertEquals(2,s.plan[2].type)
+        assertEquals("2026-01-08",s.plan[3].date)
+        assertEquals(2,s.plan[4].type)
+        assertEquals("2026-01-12",s.plan[5].date)
+        val restored=backup(gson.toJson(s))
+        val next=restored.nextCycle("2026-04-04")
+        assertEquals("2026-04-06",next.first().date)
+        assertEquals(30,next.distinctBy {it.date}.size)
+        assertTrue(next.all {it.type==week[java.time.LocalDate.parse(it.date).dayOfWeek.value-1]})
+        assertThrows(IllegalArgumentException::class.java){s.applyWeek(List(7){-1})}
+    }
     @Test fun recentWorkUsesLatestSetAndExcludesSkips(){
         val s=Store()
         val time=now()

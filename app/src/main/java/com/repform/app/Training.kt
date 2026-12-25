@@ -26,6 +26,10 @@ import kotlin.math.*
         0->{
             val base=c.idx/30*30
             Btn("Edit routines",icon="SlidersHorizontal",primary=false){c.routineList()}
+            Flex {
+                Link("Weekly split","CalendarRange"){c.weekEditor()}
+                Link("Calendar","CalendarDays"){c.calendar()}
+            }
             Flex(Modifier.padding(top=12.dp,bottom=24.dp)){
                 Round("ChevronLeft"){if(base==0)c.msg("This is your first cycle") else c.idx=base-30}
                 Txt("Cycle ${base/30+1} · ${s.plan[base].date.date()} – ${s.plan[base+29].date.date()}",14,true)
@@ -106,20 +110,22 @@ fun MainActivity.generate(){
     val next=s.plan.last().date.add(1)
     open("Next 30 days"){
         var date by remember { mutableStateOf(next) }
-        Note("${s.sessions.count { it.i>=s.plan.size-30 }} workouts in this cycle. The next plan rotates your starting muscle group and reuses your latest logged loads. Earlier unfinished days remain available.")
+        Note(if(s.split.isEmpty())"The next plan rotates the starting muscle group. Earlier unfinished days remain available."
+            else "Adds 30 workouts on your weekly split, skipping rest days.")
         DateBox(date,"Start date",min=next){date=it}
-        Wide("Add next cycle"){val base=s.plan.size;s.plan.addAll(cycle(date,base/30));save();go(1,i=base)}
+        Wide("Add next cycle"){val base=s.plan.size;s.plan.addAll(s.nextCycle(date));save();go(1,i=base)}
     }
 }
 fun MainActivity.schedule(i:Int){
     if(i<0)return generate()
-    if(i==0&&s.active==null&&s.sessions.isEmpty()&&s.plan.size==30)return open("Change your start date"){Setup(true)}
+    if(i==0&&s.active==null&&s.sessions.isEmpty()&&s.plan.size==30&&s.split.isEmpty())return open("Change your start date"){Setup(true)}
     s.done(i)?.let { return review(it) }
     if(s.active?.i==i)return msg("This session has already started")
     open("Reschedule day "+s.plan[i].num){
         var date by remember {mutableStateOf(maxOf(today(),s.plan[i].date))}
         DateBox(date,"New training date"){date=it}
         Note("Shifts this workout and later uncompleted days by the same number of days. Completed sessions stay in history.")
+        if(s.split.isNotEmpty())Note("This overrides the weekly pattern. Reapply Weekly split to realign future workouts.")
         Wide("Update schedule"){if(s.shift(i,date)){save();close()}else msg("Pick a free date after the previous unfinished workout.")}
     }
 }

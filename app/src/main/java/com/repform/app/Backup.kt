@@ -24,6 +24,7 @@ fun backup(text:String):Store{
     require(p.height in 100..250 && p.rest in 0..900)
     require(p.sex in listOf("","Male","Female") && (p.alarm.isBlank() || java.time.LocalTime.parse(p.alarm).toString()==p.alarm))
     require(s.plan.size in 30..30000 && s.plan.size%30==0)
+    require(s.split.isEmpty() || validWeek(s.split))
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
     s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
     require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves) })
