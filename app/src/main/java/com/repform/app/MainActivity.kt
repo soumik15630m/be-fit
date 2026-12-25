@@ -69,7 +69,7 @@ class MainActivity:ComponentActivity() {
         }.getOrNull()}
         if(candidate==null)msg("Invalid Repform backup. Your current data was kept.")
         else open("Restore backup"){
-            Note("Replace local data with ${candidate.sessions.size} workouts, ${candidate.days.size} daily records and ${candidate.pics.size} photos?")
+            Note("Replace local data with ${candidate.sessions.size} workouts, ${candidate.quickLogs.size} quick logs, ${candidate.days.size} daily records and ${candidate.pics.size} photos?")
             Wide("Restore backup","Upload"){s=candidate;s.startConfirmed=true;save();go(0)}
             Wide("Cancel",primary=false){back()}
         }

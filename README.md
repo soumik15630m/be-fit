@@ -29,6 +29,10 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Train → Weights** lists dumbbell exercises. Tap a lift to see its last set, heaviest set and history. Choose **Automatic** for history-based progression or **Fixed** for one shared weight across routines. The current equipment limit and plate setup apply to planned loads.
+- Use **Set weight** in the workout player to type the actual load, reuse the last weight or save a new default. **Log set** records the displayed weight and reps. Paired dumbbells use kg per hand. Volume counts both hands and both sides where applicable.
+- Tap **+** beside a lift for sets performed outside the plan. Quick logs count toward strength, volume and training CSV exports. They do not complete a scheduled workout or advance the program streak.
+
 - Choose a start date or restore a Repform v1 JSON backup. Use **Train** to reschedule a day, browse exercises or review sessions.
 - Tap an exercise for the movement viewer. Drag to rotate, scrub to inspect a frame, or tap **Form check** to see the example mistake. The models are illustrative.
 - **Today → Daily check-in → Start walk** starts a sensor session. Allow physical activity access and enable notifications to see the ongoing walk. Stop and save in the app or notification. A walk is assigned to its start date and saved to the nearest minute with a one-minute minimum.

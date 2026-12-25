@@ -112,7 +112,11 @@ fun MainActivity.tools()=open("Timers"){
         s.timer?.let { TimerView(it) }
         Flex {H("Set ${a.sets(x).size+1} of ${x.sets}");Round("NotebookPen"){c.notes(a)}}
         Txt("${x.sets} × ${x.range()} · ${x.weight()}",14,color=Sub)
-        s.history(x.id).lastOrNull()?.second?.lastOrNull()?.let {Txt("Last time · ${it.result()} · ${it.rir} left",13,color=Sub)}
+        val previous=s.history(x.id).lastOrNull()?.second.orEmpty()
+        val recorded=a.sets(x)
+        val last=previous.getOrNull(recorded.size)?:previous.lastOrNull()
+        if(last!=null)Txt("Last time · ${last.result()} · ${last.rir} left",13,color=Sub)
+        if(e.gear>0 && recorded.isNotEmpty())Txt("Today · "+recorded.joinToString("  ·  "){it.result()},13,color=theme.accent)
         Gap(8)
         PairRow {
             Stepper((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",x.value.toString(),Modifier.weight(1f)){
@@ -128,7 +132,10 @@ fun MainActivity.tools()=open("Timers"){
             }
         }
         Gap(8)
-        if(e.gear>0)Link("Plate setup","Dumbbell"){c.plates(e.gear,x.kg)}
+        if(e.gear>0)Flex {
+            Link("Set weight","Pencil"){c.setWeight(x)}
+            Link("Plate setup","Dumbbell"){c.plates(e.gear,x.kg)}
+        }
         if(e.sec&&s.timer==null)Btn(if(a.second)"Time second side" else if(e.side)"Start first side" else "Start timer",icon="Timer",primary=false){
             s.timer=Timer("Hold",x.value.toDouble(),if(!e.side)0 else if(a.second)2 else 1);c.save()
         }

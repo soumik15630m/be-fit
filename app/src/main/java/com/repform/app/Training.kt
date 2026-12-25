@@ -21,7 +21,7 @@ import kotlin.math.*
     val c=app
     val s=c.s
     Heading("Training","30-day program"){Round("SlidersHorizontal"){c.equipment()}}
-    Tabs(listOf("Plan","Exercises","History"),c.tab){ c.tab=it }
+    Tabs(listOf("Plan","Exercises","History","Weights"),c.tab){ c.tab=it }
     when(c.tab){
         0->{
             val base=c.idx/30*30
@@ -49,9 +49,15 @@ import kotlin.math.*
             Wide("Plan next 30 days","CalendarRange",false){c.generate()}
         }
         1->Library()
+        3->Weights()
         else->Panel("Workout history",right={Round("Download"){c.trainingCSV()}}){
-            if(s.sessions.isEmpty())Empty("No sessions logged yet\nYour finished workouts will appear here.")
-            s.sessions.reversed().forEachIndexed { i,a->Entry("CircleCheck",types[s.plan[a.i].type]+" · "+a.date.date(),"${a.logged().size} sets · ${a.volume().fmt()} kg · ${(a.duration/60.0).roundToInt()} min",first=i==0){c.review(a)} }
+            val log=s.trainingLog()
+            if(log.isEmpty())Empty("No sessions logged yet\nYour finished workouts will appear here.")
+            log.reversed().forEachIndexed { i,a->
+                val name=s.plan.getOrNull(a.i)?.let {types[it.type]}?:a.item.e.name
+                val time=if(a.i<0)"Quick log" else "${(a.duration/60.0).roundToInt()} min"
+                Entry(if(a.i<0)"Weight" else "CircleCheck",name+" · "+a.date.date(),"${a.logged().size} sets · ${a.volume().fmt()} kg · $time",first=i==0){c.review(a)}
+            }
         }
     }
 }
@@ -83,10 +89,10 @@ import kotlin.math.*
 }
 fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
     val c=app
-    val x=entry?:c.s.guide(e.id)
+    val x=entry?.let { c.s.lineup(idx).find { it.id==e.id } }?:c.s.guide(e.id)
     Scene(e);Cues(e)
     Detail(if(entry==null)"Suggested" else "Day "+s.plan[idx].num,"${x.sets} × ${x.range()} · ${x.weight()}")
-    if(e.gear>0)Entry("SlidersHorizontal","Calibrate weight",x.why,first=true){calibrate(e)}
+    if(e.gear>0)Entry("Weight","Exercise weight","View sets and change the default",first=true){weightDetails(e)}
     Entry("ChartColumn","Performance history","${s.history(e.id).size} sessions"){open(e.name){Strength(e)}}
 }
 fun MainActivity.generate(){
@@ -149,10 +155,11 @@ fun MainActivity.finishWorkout(){
     a.date=today();a.duration=a.elapsed();s.sessions+=a;s.active=null;s.timer=null;save();go(0);review(a)
 }
 fun MainActivity.review(a:Session){
-    val p=s.plan[a.i]
-    open("Day ${p.num} · ${types[p.type]}"){
+    val p=s.plan.getOrNull(a.i)
+    open(if(p==null)"Quick log" else "Day ${p.num} · ${types[p.type]}"){
         val bests=s.bests(a)
-        Detail(a.date.date(),"$bests "+if(bests==1)"best" else "bests");Detail("Active time",clock(a.duration))
+        Detail(a.date.date(),"$bests "+if(bests==1)"best" else "bests")
+        if(p!=null)Detail("Active time",clock(a.duration))
         Summary(a);Wide("Log a walk","Footprints",false){log("cardio")};Wide("Back to today","House"){go(0)}
     }
 }

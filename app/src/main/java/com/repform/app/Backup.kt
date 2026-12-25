@@ -22,8 +22,12 @@ fun backup(text:String):Store{
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
     s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
     val seen=hashSetOf<Int>()
-    for(a in s.sessions+listOfNotNull(s.active)){
-        require(a.i in s.plan.indices && seen.add(a.i) && a.items.size in 1..12 && a.rir in 0..4)
+    for((index,a) in (s.sessions+listOfNotNull(s.active)+s.quickLogs).withIndex()){
+        if(index>=s.sessions.size+(if(s.active==null)0 else 1)){
+            require(a.i == -1 && a.items.size==1 && a.items.single().e.gear>0)
+            require(a.log.isNotEmpty() && a.log.size==a.items.single().sets && a.log.none {it.skip})
+        }else require(a.i in s.plan.indices && seen.add(a.i))
+        require(a.items.size in 1..12 && a.rir in 0..4)
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
         for(x in a.items+a.log){

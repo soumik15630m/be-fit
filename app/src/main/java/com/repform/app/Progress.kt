@@ -96,7 +96,8 @@ import java.io.ByteArrayOutputStream
                 Strength(exercise)
             }
             Gap(15);Panel("Weekly lifting volume"){
-                Chart((5 downTo 0).map { n->val dates=days(7,n*7);dates.last() to s.sessions.filter {it.date in dates}.sumOf {it.volume()} },"kg")
+                val log=s.trainingLog()
+                Chart((5 downTo 0).map { n->val dates=days(7,n*7);dates.last() to log.filter {it.date in dates}.sumOf {it.volume()} },"kg")
                 Note("External load × total reps, counting both hands and sides as appropriate. Excludes holds, skipped sets and unweighted movements.")
                 Entry("Activity","Muscle workload",first=true){c.recovery()}
                 Entry("History","All sessions"){c.go(1,2)}
@@ -123,9 +124,9 @@ import java.io.ByteArrayOutputStream
 fun Store.report():Map<String,Any>{
     val dates=days(30)
     val logs=dates.mapNotNull { days[it] }
-    val work=sessions.filter {it.date in dates}
+    val work=trainingLog().filter {it.date in dates}
     val waist=logs.mapNotNull {it.waist}
-    return linkedMapOf("Sessions" to work.size,"Logged sets" to work.sumOf {it.logged().size},"Training time" to "${(work.sumOf {it.duration}/60.0).roundToInt()} min",
+    return linkedMapOf("Sessions" to work.count { it.i>=0 },"Logged sets" to work.sumOf {it.logged().size},"Training time" to "${(work.sumOf {it.duration}/60.0).roundToInt()} min",
         "Lifting volume" to work.sumOf {it.volume()}.fmt()+" kg","Bests incl. first efforts" to work.sumOf { bests(it) },
         "Waist change" to if(waist.size>1)(waist.last()-waist.first()).fmt()+" cm" else "—",
         "Cardio" to "${logs.sumOf {it.minutes()}} min","Steps" to logs.sumOf {it.steps()},"Food logged" to "${logs.count {it.meals.isNotEmpty()}} days",
@@ -145,7 +146,7 @@ fun Store.insights():String{
     days(35).chunked(7).forEach { week->
         Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){
             week.forEach { date->
-                val sessions=s.sessions.filter {it.date==date}
+                val sessions=(s.sessions+s.quickLogs).filter {it.date==date}
                 val count=sessions.sumOf {it.logged().size}
                 val bg=when {count>10->theme.accent;count>0->theme.accent.copy(.22f);else->theme.chip}
                 Box(Modifier.weight(1f).height(37.dp).clip(RoundedCornerShape(6.dp)).background(bg).clickable {
@@ -153,7 +154,7 @@ fun Store.insights():String{
                         val day=app.s.day(date)
                         Detail("Logged sets",count);Detail("Cardio","${day.minutes()} min");Detail("Steps",day.steps())
                         Detail("Water","${day.water} ml");Detail("Food","${day.total(1).roundToInt()} kcal")
-                        sessions.forEach {a->Entry("Dumbbell",types[s.plan[a.i].type]){c.review(a)}}
+                        sessions.forEach {a->Entry("Dumbbell",s.plan.getOrNull(a.i)?.let { types[it.type] }?:a.item.e.name){c.review(a)}}
                         Entry("Scale","Measurements"){c.log("weight",date)}
                         Entry("Moon","Sleep"){c.log("sleep",date)}
                         Entry("Footprints","Walking & cardio"){c.log("cardio",date)}

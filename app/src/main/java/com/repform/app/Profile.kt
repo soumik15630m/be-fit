@@ -32,12 +32,7 @@ import java.time.LocalTime
         Entry("Dumbbell","Dumbbells & plates",if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
         Entry("Timer","Timers & stopwatch"){c.tools()}
         Entry("ShieldCheck","Device check","Offline files, storage, voices and screen lock"){c.diagnostics()}
-        Entry("SlidersHorizontal","Starting weights","Calibrate individual exercises"){
-            c.open("Starting weights"){
-                val state=app.s
-                exercises.values.filter {it.gear>0}.forEachIndexed { i,e->Entry("Dumbbell",e.name,state.guide(e.id).weight(),first=i==0){c.calibrate(e)} }
-            }
-        }
+        Entry("Weight","Exercise weights","Log sets, set defaults and see past lifts"){c.go(1,3)}
         Entry("Smartphone","Offline & updates",c.updates.summary){c.updates.show()}
     }
     Gap(15);Panel("Your data"){
@@ -50,8 +45,9 @@ import java.time.LocalTime
     }
     Gap(15);Panel("Milestones"){
         val dates=s.sessions.map {it.date}.toSet()
-        val achieved=listOf(s.sessions.isNotEmpty(),dates.any { it.add(-1) in dates&&it.add(-2) in dates },s.sessions.sumOf {it.logged().size}>=100,
-            s.sessions.size>=30,s.days.values.any {it.minutes(true)>0},s.sessions.sumOf{it.volume()}>=1000)
+        val log=s.trainingLog()
+        val achieved=listOf(s.sessions.isNotEmpty(),dates.any { it.add(-1) in dates&&it.add(-2) in dates },log.sumOf {it.logged().size}>=100,
+            s.sessions.size>=30,s.days.values.any {it.minutes(true)>0},log.sumOf{it.volume()}>=1000)
         listOf("First session","3-day streak","100 sets","30 days logged","First walk","1,000 kg lifted").chunked(3).forEachIndexed { j,row->
             PairRow {row.forEachIndexed { i,name->
                 val got=achieved[j*3+i]
@@ -118,21 +114,12 @@ fun MainActivity.settings()=open("Personal settings"){
         save();back()
     }
 }
-fun MainActivity.syncGear(id:String?=null){
+fun MainActivity.syncGear(){
     val a=s.active
-    if(a!=null)for(x in a.items)if((id==null||x.id==id)&&x.e.gear>0&&a.sets(x).size<x.sets){
+    if(a!=null)for(x in a.items)if(x.e.gear>0&&a.sets(x).size<x.sets){
         val g=s.guide(x.id);x.kg=g.kg;x.why=g.why
     }
     save();back()
-}
-fun MainActivity.calibrate(e:Exercise)=open(e.name){
-    var kg by remember { mutableStateOf(s.custom[e.id]?.fmt().orEmpty()) }
-    Input(if(e.gear==2)"Per hand (kg)" else "One dumbbell (kg)",kg,true){kg=it}
-    Note("Leave blank to use your training history. Current limit ${s.prefs.limit.fmt()} kg.")
-    Wide("Save changes",enabled=kg.isBlank()||(kg.toDoubleOrNull()?:0.0) in .1..s.prefs.limit){
-        if(kg.isBlank())s.custom.remove(e.id) else s.custom[e.id]=kg.toDouble()
-        syncGear(e.id)
-    }
 }
 fun MainActivity.equipment():Unit=open("Dumbbells & plates"){
     val p=s.prefs

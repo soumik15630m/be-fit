@@ -102,7 +102,7 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
 }
 fun MainActivity.recovery()=open("Muscle workload"){
     val scores=mutableMapOf<String,Double>()
-    (s.sessions+listOfNotNull(s.active)).flatMap {it.logged()}.filter {now()-it.at<259200000}.forEach { x->
+    (s.trainingLog()+listOfNotNull(s.active)).flatMap {it.logged()}.filter {now()-it.at<259200000}.forEach { x->
         x.e.muscles.forEachIndexed { i,k->scores[k]=(scores[k]?:0.0)+if(i==0)1.0 else .5 }
     }
     Note("Last 72 hours. Each set counts once for the main muscle and half for supporting muscles. This shows work, not a medical readiness score.")

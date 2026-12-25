@@ -21,6 +21,41 @@ class RepformTest {
             assertEquals(id,4+(count*16+3)*2*101*modes,bytes.size)
         }
     }
+    @Test fun defaultsAffectOnlyMatchingUnfinishedSets(){
+        val s=Store()
+        val floor=exercises.getValue("floor")
+        val a=Session(0,s.lineup(0),pos=1)
+        s.active=a
+        a.record(false)
+        val logged=a.log.single().kg
+        val other=a.items[2].kg
+        s.setDefault(floor,6.25)
+        assertEquals(6.25,a.item.kg,0.0)
+        assertEquals(6.25,s.lineup(3)[1].kg,0.0)
+        assertEquals(logged,a.log.single().kg,0.0)
+        assertEquals(other,a.items[2].kg,0.0)
+        s.prefs.configured=true
+        assertThrows(IllegalArgumentException::class.java){s.setDefault(floor,5.0)}
+        s.setDefault(floor,null)
+        assertEquals(4.0,a.item.kg,0.0)
+    }
+    @Test fun standaloneLiftsPreservePlanAndFollowDateOrder(){
+        val s=Store()
+        val floor=exercises.getValue("floor")
+        s.logLift(floor,today(),7.5,10,3,2)
+        s.logLift(floor,today().add(-1),5.0,8,2,1)
+        val restored=backup(gson.toJson(s))
+        assertEquals(0,restored.current())
+        assertNull(restored.done(0))
+        assertEquals(0,restored.streak())
+        assertEquals(7.5,restored.guide("floor").kg,0.0)
+        assertEquals(450.0,restored.history("floor").last().first.volume(),0.0)
+        assertEquals(5,restored.report()["Logged sets"])
+        assertThrows(IllegalArgumentException::class.java){s.logLift(floor,today(),1.0,10,0,2)}
+        assertThrows(IllegalArgumentException::class.java){s.logLift(floor,today().add(1),1.0,10,1,2)}
+        s.quickLogs.first().log.clear()
+        assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
+    }
     @Test fun cycleDatesAndFirstWeek(){
         val s=Store()
         s.plan=cycle("2028-02-01")

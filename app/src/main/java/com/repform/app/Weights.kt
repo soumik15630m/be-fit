@@ -1,0 +1,147 @@
+package com.repform.app
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+
+@Composable fun Weights() {
+    val c=app
+    val s=c.s
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableIntStateOf(0) }
+    val recent=s.trainingLog().asReversed().flatMap { it.logged().asReversed() }.groupBy {it.id}
+    val lifts=exercises.values.filter { e->
+        e.gear>0 && (e.name+" "+e.muscles.joinToString()).contains(query,true) &&
+            when(filter){1->e.id in recent;2->e.id in s.custom;else->true}
+    }.sortedBy { recent.keys.indexOf(it.id).takeIf { index->index>=0 }?:Int.MAX_VALUE }
+    Input("",query,hint="Find an exercise or muscle"){query=it}
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=12.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        listOf("All lifts","Logged","Fixed").forEachIndexed { i,label->Chip(label,filter==i){filter=i} }
+    }
+    if(lifts.isEmpty())Empty("No matching lifts")
+    else Panel(pad=12) {
+        lifts.forEachIndexed { index,e->
+            if(index>0)Divider()
+            val last=recent[e.id]?.firstOrNull()
+            val target=s.guide(e.id)
+            Row(Modifier.fillMaxWidth().clickable { c.weightDetails(e) }.padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
+                Thumb(e.id);Space(11)
+                Column(Modifier.weight(1f)){
+                    Txt(e.name,15,true)
+                    Txt(last?.let { "Last · "+it.result() }?:"No sets yet",13,color=Sub)
+                    Txt((if(e.id in s.custom)"Fixed" else "Next")+" · "+target.weight(),13,true,theme.accent)
+                }
+                Round("Plus",36){c.quickLift(e)}
+            }
+        }
+    }
+    Note("Tap a lift for its history and default weight. Use + to log sets outside a workout.")
+}
+
+@Composable private fun LoadOptions(e:Exercise,selected:Double?,select:(Double)->Unit) {
+    val state=app.s
+    val last=state.history(e.id).lastOrNull()?.second?.lastOrNull()?.kg
+    val loads=remember(state.prefs,e.id){ if(state.prefs.configured)state.prefs.loads(e.gear).keys else emptySet() }
+    if(last==null && loads.isEmpty())return
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        if(last!=null)Chip("Last · ${last.fmt()} kg",selected==last,true){select(last)}
+        loads.take(40).forEach {kg->Chip("${kg.fmt()} kg",selected==kg,true){select(kg)}}
+    }
+}
+
+private fun Prefs.canUse(e:Exercise,kg:Double?) =
+    kg!=null && kg in .1..limit && (!configured || kg in loads(e.gear))
+
+fun MainActivity.weightDetails(e:Exercise)=open(e.name){
+    val state=app.s
+    val history=state.history(e.id)
+    val best=history.flatMap { it.second }.maxByOrNull {it.kg}
+    val next=state.guide(e.id)
+    val fixed=state.custom[e.id]
+    var manual by remember { mutableStateOf(fixed!=null) }
+    var text by remember { mutableStateOf((fixed?:next.kg).fmt()) }
+    Detail("Last set",history.lastOrNull()?.second?.lastOrNull()?.result()?:"—")
+    Detail("Heaviest set",best?.result()?:"—")
+    Detail("Next weight",next.weight())
+    Gap(12);H("Default weight",size=17);Gap(8)
+    Tabs(listOf("Automatic","Fixed"),if(manual)1 else 0,true){manual=it==1}
+    val kg=text.toDoubleOrNull()
+    val valid=!manual || state.prefs.canUse(e,kg)
+    if(manual){
+        Gap(12);Input(e.loadUnit,text,true){text=it}
+        LoadOptions(e,kg){text=it.fmt()}
+        if(!valid){
+            Txt("Choose an available weight up to ${state.prefs.limit.fmt()} kg.",14,color=Red)
+            Link("Edit equipment","Dumbbell"){equipment()}
+        }
+    }else Note("Use the last logged weight and adjust it as you progress.")
+    Note("Applies to unfinished sets and all routines that use this exercise. Logged sets stay unchanged.")
+    Btn("Save default",icon="Check",enabled=valid){
+        state.setDefault(e,if(manual)kg else null)
+        save();back()
+    }
+    Wide("Log sets outside a workout","Plus",false){quickLift(e)}
+    Gap(12);H("Set history",size=17)
+    val live=state.active?.logged()?.filter {it.id==e.id}.orEmpty()
+    if(live.isNotEmpty())Detail("In progress",live.joinToString(" · "){it.result()})
+    if(history.isEmpty() && live.isEmpty())Empty("No sets recorded yet")
+    history.asReversed().forEach { (a,sets)->
+        Gap(12);Divider();Gap(10)
+        Flex {
+            Txt(a.date.date("d MMM yyyy"),14,true)
+            Txt(if(a.i<0)"Quick log" else "Day "+state.plan[a.i].num,13,color=Sub)
+        }
+        sets.forEachIndexed { i,x->Detail("Set ${i+1}",x.result(),true) }
+    }
+}
+
+fun MainActivity.setWeight(x:Item)=open(x.e.name){
+    val e=x.e
+    var text by remember { mutableStateOf(x.kg.fmt()) }
+    var pin by remember { mutableStateOf(false) }
+    val kg=text.toDoubleOrNull()
+    Input(e.loadUnit,text,true){text=it}
+    LoadOptions(e,kg){text=it.fmt()}
+    Gap(10);Tick("Make this the default for every routine",pin){pin=it}
+    val valid=(!pin && kg==0.0) || s.prefs.canUse(e,kg)
+    if(!valid)Note("Choose a balanced weight within your ${s.prefs.limit.fmt()} kg limit. Zero is available for unloaded practice.")
+    else Note("This changes the current and remaining sets. Tap Log set after each set you complete.")
+    Wide("Apply weight","Check",enabled=valid){
+        if(pin)s.setDefault(e,kg) else x.kg=requireNotNull(kg)
+        save();back()
+    }
+    Link("Weight history & defaults","History"){weightDetails(e)}
+}
+
+fun MainActivity.quickLift(e:Exercise)=open(e.name){
+    val target=remember { s.guide(e.id) }
+    var date by remember {mutableStateOf(today())}
+    var text by remember {mutableStateOf(target.kg.fmt())}
+    var sets by remember {mutableStateOf("1")}
+    var reps by remember {mutableStateOf(target.value.toString())}
+    var rir by remember {mutableIntStateOf(2)}
+    val kg=text.toDoubleOrNull()
+    DateBox(date,max=today()){date=it};Gap(12)
+    Input(e.loadUnit,text,true){text=it}
+    LoadOptions(e,kg){text=it.fmt()}
+    Gap(12)
+    PairRow {
+        Column(Modifier.weight(1f)){Input("Sets",sets,true){sets=it}}
+        Column(Modifier.weight(1f)){Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",reps,true){reps=it}}
+    }
+    if(!e.sec){
+        Gap(12);FieldLabel("Reps left in reserve")
+        Tabs(listOf("0","1","2","3","4+"),rir,true){rir=it}
+    }
+    val valid=kg!=null && kg in 0.0..100.0 && sets.toIntOrNull() in 1..20 && reps.toIntOrNull() in 1..e.maxValue
+    if(!valid)Note("Use 0–100 kg, 1–20 sets and a count from 1 to ${e.maxValue}.")
+    else Note("Logs $sets × $reps ${if(e.sec)"sec" else "reps"} at ${e.loadLabel(kg!!)}. Your workout plan stays on the same day.")
+    Wide("Log sets","Check",enabled=valid){
+        s.logLift(e,date,requireNotNull(kg),reps.toInt(),sets.toInt(),rir)
+        save();back();msg("Sets logged · ${e.name}")
+    }
+}

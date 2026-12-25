@@ -89,8 +89,8 @@ data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,va
     var skip:Boolean=false,var rir:Int=2,var at:Long=0) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
-    fun weight()=when { e.gear==0->"Bodyweight"; kg==0.0->"Unloaded"; else->kg.fmt()+" kg "+if(e.gear==2)"each" else "total" }
-    fun result()=if(skip)"Skip" else value.toString()+(if(e.sec)"s" else "")+(if(kg>0)" × ${kg.fmt()} kg" else "")
+    fun weight()=e.loadLabel(kg)
+    fun result()=if(skip)"Skip" else value.toString()+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")
     fun score()=value*(if(e.gear>0)kg else 1.0)
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
@@ -130,6 +130,8 @@ class Store {
     var startConfirmed=false
     var plan=cycle(today())
     val sessions= mutableListOf<Session>()
+    // Standalone sets contribute to strength and volume without consuming a plan day.
+    val quickLogs=mutableListOf<Session>()
     val days= mutableMapOf<String,Day>()
     val recipes=mutableListOf<Food>()
     val pics=mutableListOf<Pic>()
@@ -169,9 +171,10 @@ class Store {
         }
         return true
     }
-    fun history(id:String)=sessions.mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
+    fun trainingLog()=(sessions+quickLogs).sortedWith(compareBy({it.date},{it.log.lastOrNull()?.at?:it.start}))
+    fun history(id:String)=trainingLog().mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
     fun bests(a:Session)=a.logged().groupBy { it.id }.count { (id,sets)->
-        sets.maxOf { it.score() } > (sessions.takeWhile { it!==a }.flatMap { it.logged() }.filter { it.id==id }.maxOfOrNull { it.score() }?:0.0)
+        sets.maxOf { it.score() } > (trainingLog().takeWhile { it!==a }.flatMap { it.logged() }.filter { it.id==id }.maxOfOrNull { it.score() }?:0.0)
     }
     fun guide(id:String,slot:Int=0):Item {
         val e=exercises.getValue(id)
@@ -185,7 +188,7 @@ class Store {
         var value=prev?.let { (it.value+if(!low&&it.rir>=2){ if(e.sec)5 else 1 }else 0).coerceIn(e.lo,e.hi) }?:e.lo
         var why=if(prev==null)"Start with a comfortable load. Leave 2–3 reps in reserve." else "Based on your last session. Repeat with steady form."
         if(prev?.rir==0 && !e.sec){ value=max(1,prev.value-1);why="You had no reps left. Try fewer reps or a lighter weight." }
-        if(id in custom)why="Using your calibrated weight."
+        if(id in custom)why="Using your fixed weight."
         if(e.gear>0 && prefs.configured){
             val options=prefs.loads(e.gear).keys
             kg=options.lastOrNull { it<=goal }?:0.0
@@ -203,6 +206,29 @@ class Store {
         if(!up && scores.size>=4 && scores.takeLast(3).max()<=scores.dropLast(3).max())why="Three sessions without a new best. Check technique, sleep and effort before adding load."
         if(low){value=e.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
         return Item(id,slot,e.sets,e.lo,e.hi,kg,value,why)
+    }
+    fun setDefault(e:Exercise,kg:Double?) {
+        require(e.gear>0)
+        if(kg==null) custom.remove(e.id) else {
+            require(kg in .1..prefs.limit && (!prefs.configured || kg in prefs.loads(e.gear)))
+            custom[e.id]=kg
+        }
+        val target=guide(e.id)
+        active?.let { a->
+            for(x in a.items) if(x.id==e.id && a.sets(x).size<x.sets) {
+                x.kg=target.kg
+                x.why=target.why
+            }
+        }
+    }
+
+    fun logLift(e:Exercise,date:String,kg:Double,value:Int,count:Int,rir:Int) {
+        require(e.gear>0 && kg in 0.0..100.0 && count in 1..20 && rir in 0..4)
+        require(value in 1..e.maxValue && LocalDate.parse(date).toString() in "2000-01-01"..today())
+        val stamp=if(date==today())now() else LocalDate.parse(date).atTime(java.time.LocalTime.now())
+            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val x=Item(e.id,0,count,e.lo,e.hi,kg,value,"Quick log",rir=rir,at=stamp)
+        quickLogs+=Session(-1,mutableListOf(x),log=MutableList(count){x.copy()},start=stamp,date=date,rir=rir)
     }
     fun lineup(i:Int):MutableList<Item> {
         (active?.takeIf { it.i==i }?:done(i))?.let { return it.items }
@@ -244,4 +270,12 @@ class Store {
 data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=today()){
     // Android reports a device-wide total since boot. The first sample sets zero.
     fun count(raw:Int)=copy(steps=steps+if(baseline<0)0 else (raw-baseline).coerceAtLeast(0),baseline=raw)
+}
+
+val Exercise.maxValue get()=if(sec)3600 else 300
+val Exercise.loadUnit get()=if(gear==2)"Per hand (kg)" else "One dumbbell (kg)"
+fun Exercise.loadLabel(kg:Double)=when {
+    gear==0 -> "Bodyweight"
+    kg==0.0 -> "Unloaded"
+    else -> kg.fmt()+" kg "+if(gear==2)"each" else "total"
 }
