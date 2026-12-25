@@ -35,7 +35,13 @@ try {
     Write-Output "Signed APK and R8 mapping saved in $($output.FullName)"
 } finally {
     foreach ($name in $original.Keys) {
-        [Environment]::SetEnvironmentVariable($name, $original[$name])
+        # PowerShell coerces $null to an empty string for this .NET overload.
+        # Gradle treats an empty REPFORM_STORE as a configured keystore path.
+        if ($null -eq $original[$name]) {
+            [Environment]::SetEnvironmentVariable($name, [NullString]::Value)
+        } else {
+            [Environment]::SetEnvironmentVariable($name, $original[$name])
+        }
     }
     Pop-Location
 }
