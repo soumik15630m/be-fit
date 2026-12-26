@@ -30,14 +30,14 @@ class WristWalk:Service(),SensorEventListener{
         if(start==0L && intent==null){stopSelf();return START_NOT_STICKY}
         val counter=sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
         if(counter==null || checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){
-            Toast.makeText(this,"Watch step counter unavailable",Toast.LENGTH_LONG).show()
+            Toast.makeText(this,wristText("Watch step counter unavailable"),Toast.LENGTH_LONG).show()
             stopSelf();return START_NOT_STICKY
         }
         val manager=getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("walk","Walk",NotificationManager.IMPORTANCE_LOW))
+        manager.createNotificationChannel(NotificationChannel("walk",wristText("Walk"),NotificationManager.IMPORTANCE_LOW))
         val open=PendingIntent.getActivity(this,2,Intent(this,WristActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
         startForeground(50,Notification.Builder(this,"walk").setSmallIcon(android.R.drawable.ic_media_play)
-            .setOngoing(true).setContentTitle("Repform · Walk").setContentIntent(open).build())
+            .setOngoing(true).setContentTitle(wristText("Repform · Walk")).setContentIntent(open).build())
         if(intent?.action=="toggle"){
             val editor=store.edit().remove("baseline")
             when{
@@ -50,7 +50,7 @@ class WristWalk:Service(),SensorEventListener{
         sensors.unregisterListener(this)
         if(!store.contains("pause") && !sensors.registerListener(this,counter,SensorManager.SENSOR_DELAY_NORMAL)){
             store.edit().putLong("pause",time).apply()
-            Toast.makeText(this,"Sensor unavailable. Walk paused.",Toast.LENGTH_LONG).show()
+            Toast.makeText(this,wristText("Sensor unavailable. Walk paused."),Toast.LENGTH_LONG).show()
         }
         return START_STICKY
     }

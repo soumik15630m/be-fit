@@ -49,11 +49,11 @@ class WristActivity:Activity(){
     }
     private val library by lazy {JSONArray(assets.open("exercises.json").bufferedReader().use {it.readText()})}
     private fun label(s:String)=TextView(this).apply {
-        text=s;textSize=16f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
+        text=wristText(s);textSize=16f;gravity=Gravity.CENTER;setTextColor(Color.WHITE)
         column.addView(this,-1,-2)
     }
     private fun button(s:String,f:()->Unit)=Button(this).apply {
-        text=s;isAllCaps=false;setTextColor(Color.rgb(192,250,85))
+        text=wristText(s);isAllCaps=false;setTextColor(Color.rgb(192,250,85))
         setOnClickListener {f()};column.addView(this,-1,-2)
     }
     private fun screen(title:String){
@@ -78,11 +78,18 @@ class WristActivity:Activity(){
         button("Walk controls"){walk()}
         val status=label("")
         button("Retry transfer"){flushPending()}
+        button("Language · भाषा · ভাষা"){
+            screen("Language · भाषा · ভাষা")
+            wristLanguages.forEachIndexed {index,name->
+                button(name){store.edit().putInt("language",index).apply();home()}
+            }
+            button("Cancel"){home()}
+        }
         label("Open Wear OS on the phone to review queued records.")
         refresh={
             val left=store.getLong("rest",0)-SystemClock.elapsedRealtime()
-            rest.text=if(left>0)"Rest ${(left+999)/1000} s" else "Ready"
-            status.text=getString(R.string.transfer,store.all.keys.count {it.startsWith("out/")})
+            rest.text=if(left>0)wristText("Rest")+" "+(left+999)/1000+" "+wristText("sec") else wristText("Ready")
+            status.text=getString(R.string.transfer,wristText("Awaiting transfer"),store.all.keys.count {it.startsWith("out/")})
         }
     }
     private fun exercises(){
@@ -101,7 +108,7 @@ class WristActivity:Activity(){
         fun adjust(key:String,unit:String,initial:Int,min:Int,max:Int,scale:Int=1,step:Int=1):()->Int{
             var v=store.getInt(key,initial).coerceIn(min,max)
             val title=label("")
-            fun update(){title.text=getString(R.string.value_unit,if(scale==1)v.toString() else (v.toDouble()/scale).toString(),unit)}
+            fun update(){title.text=getString(R.string.value_unit,if(scale==1)v.toString() else (v.toDouble()/scale).toString(),wristText(unit))}
             update()
             val pair=LinearLayout(this)
             column.addView(pair,-1,-2)
@@ -145,9 +152,10 @@ class WristActivity:Activity(){
         refresh={
             val running=store.contains("start")
             val pause=store.getLong("pause",0)
-            toggle.text=if(!running)"Start" else if(pause>0)"Resume" else "Pause"
+            toggle.text=wristText(if(!running)"Start" else if(pause>0)"Resume" else "Pause")
             finish.isEnabled=running
-            status.text=if(running)"${store.getInt("steps",0)} steps · ${walkMs()/1000}s" else "Uses the watch step counter. Grant access then tap Start."
+            status.text=if(running)store.getInt("steps",0).toString()+" "+wristText("steps")+" · "+walkMs()/1000+" "+wristText("sec")
+                else wristText("Uses the watch step counter. Grant access then tap Start.")
         }
     }
 }

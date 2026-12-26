@@ -37,6 +37,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
 }
 
+android.sourceSets["main"].java.srcDir(rootProject.file("app/src/main/java/com/repform/app/i18n"))
+
 val exerciseCatalog by tasks.registering(Copy::class) {
     from(rootProject.file("app/src/main/assets/exercises.json"))
     into(layout.buildDirectory.dir("generated/wear-catalog"))
