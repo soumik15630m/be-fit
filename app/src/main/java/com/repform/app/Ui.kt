@@ -65,7 +65,9 @@ val app @Composable get()=LocalApp.current.also { it.revision }
 @Composable fun Txt(s:String,size:Int=16,bold:Boolean=false,color:Color=Ink,modifier:Modifier=Modifier,
     spacing:Float=if(bold)-.02f*size else 0f,line:Float=size*1.45f,font:FontFamily=regular,align:TextAlign=TextAlign.Start){
     val decimal=remember(LocalConfiguration.current){separator()}
-    BasicText(s.regionalNumbers(decimal),modifier,style=TextStyle(color=color,fontSize=size.sp,fontFamily=font,fontWeight=if(bold)FontWeight.Bold else FontWeight.Normal,
+    val units=app.s.prefs.alternateUnits
+    val text=remember(s,units,decimal){s.inUnits(units).regionalNumbers(decimal)}
+    BasicText(text,modifier,style=TextStyle(color=color,fontSize=size.sp,fontFamily=font,fontWeight=if(bold)FontWeight.Bold else FontWeight.Normal,
         lineHeight=line.sp,letterSpacing=spacing.sp,textAlign=align,platformStyle=PlatformTextStyle(includeFontPadding=false),
         lineHeightStyle=LineHeightStyle(LineHeightStyle.Alignment.Center,LineHeightStyle.Trim.None)))
 }
@@ -225,7 +227,7 @@ internal fun String.amount(low:Double,high:Double,optional:Boolean=false):String
     if((optional && isEmpty()) || (toDoubleOrNull()?:Double.NaN) in low..high)null else "Use ${low.fmt()}–${high.fmt()}"
 internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 07:30"
 
-@Composable fun Input(label:String,value:String,number:Boolean=false,hint:String="",multi:Boolean=false,password:Boolean=false,next:Boolean=false,focusOnLoad:Boolean=false,issue:String?=null,change:(String)->Unit){
+@Composable internal fun RawInput(label:String,value:String,number:Boolean=false,hint:String="",multi:Boolean=false,password:Boolean=false,next:Boolean=false,focusOnLoad:Boolean=false,issue:String?=null,change:(String)->Unit){
     var focused by remember { mutableStateOf(false) }
     val sheet=LocalSheet.current
     FieldLabel(label)

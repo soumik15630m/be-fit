@@ -6,6 +6,26 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun displayUnitsAreIndependentAndDoNotRewriteTheStoredValues(){
+        val s=Store()
+        val d=s.day()
+        d.weight=73.123456
+        d.waist=83.7
+        d.water=1250
+        val original=gson.toJson(d)
+        s.prefs.alternateUnits=setOf("kg","cm","km","ml")
+        val all=s.prefs.alternateUnits
+        assertEquals("2.2 lb · 1 in · 1 mi · 1 US fl oz","1 kg · 2.54 cm · 1.609344 km · 29.5735 ml".inUnits(all))
+        assertEquals("2.2 lb · 1 km","1 kg · 1 km".inUnits(setOf("kg")))
+        assertEquals("16:05 / mi","10:00 / km".inUnits(all))
+        assertEquals("254",Measure.Length.canonical("100",false))
+        assertEquals("237",Measure.Volume.canonical("8",true))
+        assertNull(unitForField("Percent of 8 kg",all))
+        val restored=backup(gson.toJson(s))
+        assertEquals(all,restored.prefs.alternateUnits)
+        restored.prefs.alternateUnits=emptySet()
+        assertEquals(original,gson.toJson(restored.day()))
+    }
     @Test fun regionalWeekDatesAndDecimalsRespectTheDevice(){
         val us=java.util.Locale.US
         val fr=java.util.Locale.FRANCE

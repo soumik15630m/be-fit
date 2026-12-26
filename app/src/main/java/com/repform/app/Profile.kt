@@ -27,6 +27,7 @@ import android.os.Vibrator
     Panel("Preferences"){
         if(!s.trackOnly)Entry("CalendarDays","Program dates",s.plan.first().date.date("d MMMM yyyy")+" · Day 1",first=true){c.schedule(s.plan.indices.firstOrNull { s.done(it)==null&&s.active?.i!=it }?:-1)}
         Entry("Settings","Personal settings","Appearance, training & cues"){c.settings()}
+        Entry("Ruler","Measurement units","Weight, lengths, distance and water"){c.open("Measurement units"){UnitSettings()}}
         Entry("Clock3","Workout alarm",when {
             p.alarm.isEmpty()->"Off · Set time and weekdays"
             p.alarmDays.isEmpty()->c.clockText(p.alarm)+" · While open only"
