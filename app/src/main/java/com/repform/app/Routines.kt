@@ -110,6 +110,8 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
     val c=app
     val day=draft.day
     val moves=draft.moves
+    val sheet=LocalSheet.current
+    if(draft.previous!=null)SideEffect {sheet?.edited=true}
     if(day!=null){
         Tabs(types,draft.type,true){ selected->
             if(selected!=draft.type){
@@ -219,7 +221,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
 }
 
 @Composable private fun MoveArrow(label:String,up:Boolean,action:()->Unit){
-    Box(Modifier.size(42.dp).clip(soft).semantics {contentDescription=label}.clickable(onClick=action),contentAlignment=Alignment.Center){
+    Box(Modifier.size(48.dp).clip(soft).semantics {contentDescription=label}.clickable(onClick=action),contentAlignment=Alignment.Center){
         Box(Modifier.rotate(if(up)180f else 0f)){Icon("ChevronDown",19,Ink)}
     }
 }

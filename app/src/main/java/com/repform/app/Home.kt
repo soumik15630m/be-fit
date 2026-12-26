@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
@@ -202,7 +203,11 @@ import java.time.LocalDate
                     val color=if(selected)Dark else if(logged)theme.accent else Ink
                     Column(Modifier.weight(1f).heightIn(min=48.dp).clip(soft)
                         .background(if(selected)theme.accent else if(logged)theme.accent.copy(.12f) else Color.Transparent)
-                        .clickable { c.idx=j }.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                        .semantics {
+                            val status=when {logged->"Completed";j in s.retired->"Skipped";s.plan[j].date<today()->"Missed";else->"Planned"}
+                            contentDescription="${s.plan[j].date} · ${s.plan[j].label} · $status"
+                            this.selected=selected
+                        }.clickable { c.idx=j }.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         Txt(s.plan[j].date.date("EEE"),12,color=if(selected)Color(0xff2f4025) else Sub,line=18f)
                         Gap(1);if(logged)Icon("Check",19,color) else Txt(s.plan[j].date.date("d"),15,true,color)
                     }
@@ -230,12 +235,12 @@ import java.time.LocalDate
         list.forEachIndexed { j,x->
             if(j>0)Divider()
             val logged=(done?:active)?.sets(x)?.count { !it.skip }?:0
-            Row(Modifier.fillMaxWidth().heightIn(min=82.dp).clickable {c.info(x.e,x)}.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
+            Row(Modifier.fillMaxWidth().heightIn(min=82.dp).clickable(onClickLabel="View ${x.e.name}") {c.info(x.e,x)}.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
                 Thumb(x.id);Space(11)
                 Column(Modifier.weight(1f)){
                     Txt(x.e.name,15,true);Gap(1)
                     Txt("${x.sets} ${if(x.sets==1)"set" else "sets"} × ${x.range()}",13,color=Sub,line=19f)
-                    Txt(if(logged>0)"$logged/${x.sets} done" else x.weight(),13,color=Sub,line=18.6f)
+                    Txt(if(logged>0)"$logged/${x.sets} logged" else x.weight(),13,color=Sub,line=18.6f)
                 }
                 Space(11);Icon("ChevronRight",18)
             }

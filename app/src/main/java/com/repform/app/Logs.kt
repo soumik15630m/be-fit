@@ -165,7 +165,7 @@ fun MainActivity.recovery()=open("Muscle workload"){
     val c=app
     val date=c.foodDate
     val d=c.s.day(date)
-    Heading("Nutrition","Food & hydration"){Round("Plus"){c.newFood()}}
+    Heading("Nutrition","Food & hydration"){Round("Plus",label="Create a food"){c.newFood()}}
     Flex(Modifier.padding(top=12.dp,bottom=24.dp)){
         Round("ChevronLeft"){ c.foodDate=date.add(-1) }
         Txt((if(date==today())"Today · " else "")+date.date(),15,true)

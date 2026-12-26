@@ -92,11 +92,11 @@ internal fun actionName(name:String)=when(name){
 @Composable fun Dot(color:Color){Box(Modifier.size(9.dp).background(color,CircleShape));Space(5)}
 @Composable fun Divider()=Box(Modifier.fillMaxWidth().height(1.dp).background(theme.line))
 @Composable fun Round(icon:String,size:Int=40,outline:Boolean=false,flat:Boolean=false,background:Color=theme.chip,label:String=actionName(icon),action:()->Unit){
-    Box(Modifier.size(maxOf(size,40).dp).semantics {contentDescription=label}.clip(CircleShape).then(when{outline->Modifier.border(1.dp,theme.line,CircleShape);flat->Modifier;else->Modifier.background(background)})
+    Box(Modifier.size(maxOf(size,48).dp).semantics {contentDescription=label}.clip(CircleShape).then(when{outline->Modifier.border(1.dp,theme.line,CircleShape);flat->Modifier;else->Modifier.background(background)})
         .clickable(role=Role.Button,onClick=action),contentAlignment=Alignment.Center){ Icon(icon,if(size<31)16 else 19,Ink) }
 }
-@Composable fun Link(s:String,icon:String="",color:Color=theme.accent,action:()->Unit){
-    Row(Modifier.heightIn(min=38.dp).semantics {if(s.isEmpty())contentDescription=actionName(icon)}.clip(soft).clickable(role=Role.Button,onClick=action),verticalAlignment=Alignment.CenterVertically){
+@Composable fun Link(s:String,icon:String="",color:Color=theme.accent,spoken:String?=null,action:()->Unit){
+    Row(Modifier.heightIn(min=44.dp).semantics {if(spoken!=null)contentDescription=spoken else if(s.isEmpty())contentDescription=actionName(icon)}.clip(soft).clickable(role=Role.Button,onClick=action),verticalAlignment=Alignment.CenterVertically){
         if(icon.isNotBlank()){Icon(icon,17,color);Space(6)}
         Txt(s,13,true,color)
     }
@@ -116,7 +116,7 @@ internal fun actionName(name:String)=when(name){
     Gap(12);Btn(s,icon=icon,primary=primary,enabled=enabled,action=action);Gap(4)
 }
 @Composable fun Chip(s:String,on:Boolean=false,small:Boolean=false,action:()->Unit){
-    Box(Modifier.heightIn(min=if(small)32.dp else 42.dp).clip(CircleShape).background(if(on)theme.accent else theme.chip)
+    Box(Modifier.heightIn(min=if(small)39.dp else 44.dp).clip(CircleShape).background(if(on)theme.accent else theme.chip)
         .clickable(onClick=action).padding(if(small)8.dp else 14.dp,if(small)5.dp else 9.dp),contentAlignment=Alignment.Center){
         Txt(s,if(small)12 else 14,color=if(on)Dark else Ink)
     }
@@ -148,7 +148,12 @@ internal fun actionName(name:String)=when(name){
 }
 @Composable fun Entry(icon:String,name:String,sub:String="",end:String="ChevronRight",first:Boolean=false,action:()->Unit){
     if(!first)Divider()
-    Row(Modifier.fillMaxWidth().heightIn(min=64.dp).clickable(onClick=action).padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.fillMaxWidth().heightIn(min=64.dp).clickable(role=Role.Button,onClickLabel=when(end){
+        "Pencil"->"Edit $name"
+        "Trash2"->"Remove $name"
+        "Plus"->"Add $name"
+        else->"Open $name"
+    },onClick=action).padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
         Icon(icon,21);Space(10)
         Column(Modifier.weight(1f)){Txt(name,15,true);if(sub.isNotEmpty()){Gap(3);Txt(sub,14,color=Sub,line=21f)}}
         Space(10);Icon(end,17)
@@ -170,7 +175,7 @@ internal fun actionName(name:String)=when(name){
 }
 @Composable fun Ring(value:Float,size:Int=39,label:String=""){
     val accent=theme.accent
-    Box(Modifier.size(size.dp).semantics {stateDescription="${(value*100).roundToInt()} percent"},contentAlignment=Alignment.Center){
+    Box(Modifier.size(size.dp).semantics {contentDescription="Progress";stateDescription="${(value*100).roundToInt()} percent"},contentAlignment=Alignment.Center){
         Canvas(Modifier.fillMaxSize().padding(2.dp)){
             drawCircle(Color(0xff33383c),style=Stroke(4.dp.toPx()))
             drawArc(accent,-90f,value*360f,false,style=Stroke(4.dp.toPx()))
@@ -212,10 +217,11 @@ internal fun actionName(name:String)=when(name){
 }
 @Composable fun DateBox(value:String,label:String="Date",min:String="2000-01-01",max:String="2099-12-01",change:(String)->Unit){
     val ctx=LocalContext.current
+    val sheet=LocalSheet.current
     FieldLabel(label)
     Flex(Modifier.heightIn(min=47.dp).background(Color(0xff101215),soft).border(1.dp,Color(0xff3a4148),soft).clickable {
         val d=LocalDate.parse(value.ifEmpty { today() })
-        val dialog=DatePickerDialog(ctx,{_,y,month,day->change(LocalDate.of(y,month+1,day).toString())},d.year,d.monthValue-1,d.dayOfMonth)
+        val dialog=DatePickerDialog(ctx,{_,y,month,day->sheet?.edited=true;change(LocalDate.of(y,month+1,day).toString())},d.year,d.monthValue-1,d.dayOfMonth)
         fun time(s:String)=LocalDate.parse(s).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         dialog.datePicker.minDate=time(min)
         dialog.datePicker.maxDate=time(maxOf(max,min))
@@ -225,7 +231,13 @@ internal fun actionName(name:String)=when(name){
     }
 }
 @Composable fun Tick(label:String,on:Boolean,change:(Boolean)->Unit){
-    Row(Modifier.fillMaxWidth().heightIn(min=44.dp).semantics {role=Role.Checkbox;stateDescription=if(on)"Checked" else "Unchecked"}.clickable { change(!on) },verticalAlignment=Alignment.CenterVertically){
+    val sheet=LocalSheet.current
+    val c=app
+    Row(Modifier.fillMaxWidth().heightIn(min=44.dp).semantics {role=Role.Checkbox;stateDescription=if(on)"Checked" else "Unchecked"}.clickable {
+        val before=c.revision
+        change(!on)
+        if(c.revision==before)sheet?.edited=true
+    },verticalAlignment=Alignment.CenterVertically){
         Box(Modifier.size(20.dp).background(if(on)theme.accent else theme.chip,RoundedCornerShape(4.dp)).border(1.dp,Sub,RoundedCornerShape(4.dp)),contentAlignment=Alignment.Center){if(on)Icon("Check",16,Dark)}
         Space(10);Txt(label,15)
     }

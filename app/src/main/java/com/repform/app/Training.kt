@@ -59,7 +59,7 @@ import kotlin.math.*
                                 },16,Ink)}
                                 Gap(20);Txt(p.label,if(small)13 else 15,true);Gap(7);Txt(p.date.date("EEE d MMM"),12,color=Sub)
                             }
-                            Box(Modifier.align(Alignment.TopEnd).offset(y=if(small)27.dp else 31.dp).size(42.dp).semantics {contentDescription="Schedule ${p.label} day ${p.num}"}.clickable { c.schedule(i) },contentAlignment=Alignment.Center){Icon("CalendarDays",15)}
+                            Box(Modifier.align(Alignment.TopEnd).offset(y=if(small)27.dp else 31.dp).size(48.dp).semantics {contentDescription="Schedule ${p.label} day ${p.num}"}.clickable { c.schedule(i) },contentAlignment=Alignment.Center){Icon("CalendarDays",15)}
                         }
                     }
                 };Gap(7)
@@ -119,7 +119,9 @@ import kotlin.math.*
     }.sortedBy { if(f==10)-(frequency[it.id]?:0) else if(f==8)recent.indexOf(it.id) else if(it.id in c.s.favorites)0 else 1 }
     if(items.isEmpty())Empty("No exercises match")
     for(e in items)key(e.id){
-        Row(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).clickable {
+        Row(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).semantics {
+            contentDescription=if(swap)"Replace current exercise with ${e.name}" else "Open ${e.name} instructions"
+        }.clickable {
             if(!swap)c.info(e) else c.s.active?.let { a->
                 a.items[a.pos]=c.s.guide(e.id,a.item.slot).apply {sets=min(a.item.sets,e.sets);pair=a.item.pair}
                 c.s.timer=null;a.second=false;c.save();c.close()

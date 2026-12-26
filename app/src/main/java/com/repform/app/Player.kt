@@ -43,7 +43,7 @@ internal fun Int.setCountLabel()=if(this==1)"1 set" else "$this sets"
             Ring((if(t.kind=="Stopwatch")t.seconds()%60/60 else t.seconds()/max(1.0,t.initial)).toFloat(),23)
             Txt(t.kind+if(t.side==0)"" else " · Side ${t.side}",13,modifier=Modifier.widthIn(max=67.dp))
             Txt(t.display(),17,true,theme.accent,Modifier.weight(1f))
-            Round(if(t.paused)"Play" else "Pause",32){t.toggle();c.save()}
+            Round(if(t.paused)"Play" else "Pause",32,label=if(t.paused)"Resume ${t.kind}" else "Pause ${t.kind}"){t.toggle();c.save()}
             if(rest)Chip("+15s",small=true){ t.left+=15;t.initial+=15;c.save() }
             Chip(if(rest)"Skip" else "Stop",small=true){ c.s.timer=null;c.s.active?.second=false;c.save() }
         }
@@ -93,11 +93,11 @@ fun MainActivity.tools()=open("Timers"){
     val x=a.item
     val e=x.e
     Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically){
-        Round("Pause",32){c.pause()}
+        Round("Pause",32,label="Pause workout"){c.pause()}
         Column(Modifier.weight(1f)){Txt(a.label(s),15,true);Txt("${a.logged().size} / ${a.total().setCountLabel()}",13,color=Sub)}
         Elapsed(a)
         if(LocalConfiguration.current.screenWidthDp>355)Round(if(c.fullscreen)"Minimize" else "Maximize",32){c.fullscreen=!c.fullscreen}
-        Round("Timer",32){c.tools()};Round("ListChecks",32){c.queue(a)}
+        Round("Timer",32,label="Open timers"){c.tools()};Round("ListChecks",32,label="Choose exercise"){c.queue(a)}
     }
     Bar(a.logged().size,a.total())
     Flex {
@@ -144,7 +144,7 @@ fun MainActivity.tools()=open("Timers"){
     Gap(10)
     Panel(pad=14){
         s.timer?.let { TimerView(it) }
-        Flex {H("Set ${a.sets(x).size+1} of ${x.sets}");Round("NotebookPen"){c.notes(a)}}
+        Flex {H("Set ${a.sets(x).size+1} of ${x.sets}");Round("NotebookPen",label="Notes for ${e.name}"){c.notes(a)}}
         Txt("${x.sets} × ${x.range()} · ${x.weight()}",14,color=Sub)
         val previous=s.history(x.id).lastOrNull()?.second.orEmpty().filter {it.working()}
         val recorded=a.sets(x)

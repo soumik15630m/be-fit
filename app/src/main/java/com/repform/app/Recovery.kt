@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposePath
@@ -30,7 +31,9 @@ fun Store.workload(time:Long=now()):Map<String,Workload>{
     fun shade(name:String)=colors[(work[name]?.hours?.toInt()?:72)/24]
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
         for(front in listOf(true,false))Column(horizontalAlignment=Alignment.CenterHorizontally){
-            Canvas(Modifier.width(112.dp).height(221.dp)){
+            Canvas(Modifier.width(112.dp).height(221.dp).semantics {
+                contentDescription=(if(front)"Front" else "Back")+" muscle workload · "+work.entries.joinToString {it.key+" "+it.value.sets.fmt()}
+            }){
                 // Mirror the right half around the spine, in a 112 x 221 viewport.
                 for(side in listOf(-1f,1f))withTransform({
                     translate(size.width/2,0f)
@@ -71,7 +74,7 @@ fun Store.workload(time:Long=now()):Map<String,Workload>{
     Gap(12)
     if(work.isEmpty())Empty("No recent sets")
     work.entries.sortedByDescending {it.value.sets}.forEach { (name,value)->
-        Detail(name,value.sets.fmt()+" sets · "+if(value.hours==0L)"<1 h ago" else "${value.hours} h ago")
+        Detail(name,value.sets.fmt()+(if(value.sets==1.0)" set · " else " sets · ")+if(value.hours==0L)"<1 h ago" else "${value.hours} h ago")
         Bar(value.sets,work.values.maxOf {it.sets})
     }
 }

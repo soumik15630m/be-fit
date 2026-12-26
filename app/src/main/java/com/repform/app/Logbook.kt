@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 
 const val FREE_WORKOUT=-2
@@ -153,10 +154,12 @@ fun MainActivity.manageLineup(a:Session)=open("Manage exercises"){
         Divider();Gap(10)
         Txt(x.e.name,16,true)
         Flex {
-            Link(if(done<x.sets)"Go to set" else "Complete"){jump(a,i)}
-            if(i>0)Link("Up"){a.moveItem(i,i-1);save()}
-            if(i<a.items.lastIndex)Link("Down"){a.moveItem(i,i+1);save()}
-            if(done==0 && a.items.size>1)Link("Remove",color=Red){
+            val skipped=a.sets(x).count {it.skip}
+            if(done<x.sets)Link("Go to set",spoken="Go to ${x.e.name}"){jump(a,i)}
+            else Txt(if(skipped==0)"Completed" else "$skipped skipped",13,color=Sub)
+            if(i>0)Link("Up",spoken="Move ${x.e.name} up"){a.moveItem(i,i-1);save()}
+            if(i<a.items.lastIndex)Link("Down",spoken="Move ${x.e.name} down"){a.moveItem(i,i+1);save()}
+            if(done==0 && a.items.size>1)Link("Remove",color=Red,spoken="Remove ${x.e.name}"){
                 val selected=a.item
                 if(i>0)a.items[i-1].pair=false
                 a.items.removeAt(i)
@@ -166,7 +169,7 @@ fun MainActivity.manageLineup(a:Session)=open("Manage exercises"){
             }
         }
         Flex {
-            Txt("$done / ${x.sets.setCountLabel()}",14,color=Sub)
+            Txt("${a.sets(x).count {!it.skip}} / ${x.sets.setCountLabel()} logged",14,color=Sub)
             if(x.sets>maxOf(done,1))Link("− Set"){
                 x.sets--
                 if(a.sets(a.item).size>=a.item.sets && a.next()>=0)a.pos=a.next()
@@ -197,7 +200,7 @@ fun MainActivity.extraSet(a:Session,x:Item){
         c.s.timer?.let {TimerView(it)}
         FieldLabel("Set · Previous · Today")
         logged.forEachIndexed {i,set->
-            Row(Modifier.fillMaxWidth().clickable {c.editSet(a,a.log.indexOfFirst {it===set})}.padding(vertical=10.dp),
+            Row(Modifier.fillMaxWidth().semantics {contentDescription="Edit ${e.name} set ${i+1}"}.clickable {c.editSet(a,a.log.indexOfFirst {it===set})}.padding(vertical=10.dp),
                 verticalAlignment=Alignment.CenterVertically){
                 Txt((i+1).pad(),13,true);Space(12)
                 Txt(history.getOrNull(i)?.result()?:"—",13,color=Sub,modifier=Modifier.weight(1f))

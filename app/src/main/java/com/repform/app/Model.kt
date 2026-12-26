@@ -127,7 +127,7 @@ data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,va
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
-    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")+(if(metres>0)" · ${metres.fmt()} m" else "")+finish?.let {" · $it"}.orEmpty()
+    fun result()=if(skip)"Skipped" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")+(if(metres>0)" · ${metres.fmt()} m" else "")+finish?.let {" · $it"}.orEmpty()
     fun planned():String?=plannedValue?.let {v->
         v.toString()+(if(e.sec)" s" else " reps")+(if(e.gear>0 && plannedKg!=null)" × "+e.loadLabel(plannedKg) else "")
     }

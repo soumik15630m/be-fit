@@ -90,7 +90,7 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
 @Composable fun Body(){
     val c=app
     val s=c.s
-    Heading("Body & strength","Your progress"){Round("Plus"){c.log("weight")}}
+    Heading("Body & strength","Your progress"){Round("Plus",label="Log measurements"){c.log("weight")}}
     Tabs(listOf("Body","Strength","Photos","Report"),c.tab){c.tab=it}
     when(c.tab){
         0->{
@@ -270,7 +270,7 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
         pics.chunked(2).forEach { row->PairRow {row.forEach { pic->
             Column(Modifier.weight(1f)){
                 Picture(pic,Modifier.fillMaxWidth().height(180.dp).clip(soft))
-                Flex {Txt(pic.date.date(),13,color=Sub);Round("Trash2",32){c.open("Delete photo?"){
+                Flex {Txt(pic.date.date(),13,color=Sub);Round("Trash2",32,label="Delete photo from ${pic.date}"){c.open("Delete photo?"){
                     Wide("Delete photo",primary=false){
                         val index=pics.indexOfFirst {it===pic}
                         pics.removeAt(index);c.save();c.back()
