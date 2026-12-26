@@ -6,6 +6,14 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun healthFieldsAreOptInAndMissingDataIsNotZero(){
+        val day=Day(weight=73.25,water=550)
+        assertEquals(listOf(73.25),day.shareTotals("Weight"))
+        assertEquals(listOf(550.0),day.shareTotals("Hydration"))
+        assertNull(day.shareTotals("Nutrition"))
+        assertNull(day.shareTotals("Journal"))
+        assertNull(Day().shareTotals("Weight"))
+    }
     @Test fun healthChangesOnlyRemoveKnownIdsInsideWindow(){
         val t=1800000000000L
         val x=ActivitySample("walk-${t-1000}",t-1000,t,steps=10)

@@ -77,6 +77,8 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
         busy=true;status="Working…"
         runCatching(action).onFailure {finish("Unavailable. Check Health Connect access and try again.")}
     }
+    Link("Import activity, weight, sleep, heart rate or distance"){c.importDay()}
+    Link("Review and share weight, hydration or nutrition"){c.shareDay()}
     val read=HealthPermissions.READ_STEPS
     Detail("Repform steps today",c.s.day().steps())
     var from by remember {mutableStateOf(today())}

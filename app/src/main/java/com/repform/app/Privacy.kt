@@ -28,7 +28,8 @@ internal fun MainActivity.privacy()=open("Privacy & permissions"){
     Link("Android app settings","Settings"){systemSettings()}
     Note(getString(R.string.health_privacy))
     if(Build.VERSION.SDK_INT>=34){
-        for(p in listOf("READ_STEPS","WRITE_STEPS","WRITE_EXERCISE")){
+        for(p in listOf("READ_STEPS","WRITE_STEPS","WRITE_EXERCISE",
+            "READ_WEIGHT","READ_SLEEP","READ_EXERCISE","READ_HEART_RATE","READ_DISTANCE","WRITE_NUTRITION","WRITE_WEIGHT","WRITE_HYDRATION")){
             Detail(p.replace('_',' '),if(checkSelfPermission("android.permission.health.$p")==android.content.pm.PackageManager.PERMISSION_GRANTED)"Allowed" else "Off")
         }
     }
