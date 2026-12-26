@@ -152,6 +152,7 @@ class MainActivity:ComponentActivity() {
     fun addPhoto()=photo.launch("image/*")
     fun msg(text:String)=Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
     fun save(complete:()->Unit={}){
+        s.active?.measureRest(s.timer)
         revision++
         syncAlarm()
         syncRest()

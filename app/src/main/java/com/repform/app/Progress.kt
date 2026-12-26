@@ -151,7 +151,7 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
         2->if(s.prefs.quiet)Note("Progress photos are hidden by quiet mode.") else Photos()
         else->{
             val report=s.report()
-            Panel("Plan vs actual"){PeriodReport()}
+            Panel("Plan vs actual"){Link("Weekly review","CalendarDays"){c.weeklyReview()};PeriodReport()}
             Gap(12)
             Panel("Last 30 days"){
                 report.forEach { (k,v)->Detail(k,v) }
@@ -167,6 +167,11 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
     val working=history.mapNotNull {(a,sets)->sets.filter {it.working()}.takeIf {it.isNotEmpty()}?.let {a to it}}
     if(e.gear>0){
         Detail("Load",e.loadUnit)
+        val best=working.filterNot {it.first.practice}.flatMap {(a,rows)->rows.mapNotNull {x->x.estimatedMax()?.let {Triple(a,x,it)}}}.maxByOrNull {it.third}
+        if(best!=null){
+            Detail("Estimated one-rep max",e.loadLabel(best.third))
+            Note("Estimate only · ${best.first.date} · ${best.second.result()}\nLoad × (1 + reps / 30). Uses regular sets of 2–10 reps. Not a recorded lift.")
+        }
         Chart(working.map {(a,sets)->a.date to if(e.assisted)sets.minOf {it.kg} else sets.maxOf {it.kg}},"kg")
         if(e.assisted)Note("Lower assistance means less support. Compare equal rep counts.")
         val loads=working.flatMap {it.second}.map {it.kg}.distinct()

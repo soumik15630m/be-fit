@@ -138,7 +138,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=-1,
     var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0,
     var title:String?=null,var ended:Long=0,var location:String?=null,var outcome:String?=null,
-    var practice:Boolean=false) {
+    var practice:Boolean=false,var restMs:Long?=null,var restFrom:Long=0,var restUntil:Long=0) {
     val item get()=items[pos]
     fun elapsed()=((paused.takeIf { it>0 }?:now())-start-breaks).coerceAtLeast(0).div(1000).toInt()
     fun total()=items.sumOf { it.sets }+log.count {it.drop}
@@ -236,6 +236,7 @@ class Store {
     val pics=mutableListOf<Pic>()
     val custom=mutableMapOf<String,Double>()
     val cues=mutableMapOf<String,String>()
+    val machineSetup=mutableMapOf<String,List<String>>()
     val exerciseRest=mutableMapOf<String,Int>()
     val increments=mutableMapOf<String,Double>()
     var barMass=20.0

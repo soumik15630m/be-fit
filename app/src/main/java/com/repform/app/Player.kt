@@ -204,9 +204,16 @@ fun MainActivity.tools()=open("Timers"){
 @Composable fun ExerciseNote(e:Exercise){
     val c=app
     val note=c.s.cues[e.id].orEmpty()
+    val location=c.s.locationName()
+    val setupKey="$location/${e.id}"
+    val fields=listOf("Seat","Pin","Bench angle","Handle")
+    val previous=c.s.machineSetup[setupKey]?:List(4){""}
     Link(if(note.isEmpty())"Add exercise note" else "Edit exercise note","NotebookPen"){
         c.open(e.name){
             var draft by remember { mutableStateOf(note) }
+            val settings=remember {previous.toMutableStateList()}
+            H("$location setup",size=16)
+            fields.forEachIndexed {i,label->Input(label,settings[i]){settings[i]=it}}
             var rest by remember {mutableStateOf(c.s.exerciseRest[e.id]?.toString().orEmpty())}
             Input("Default rest in seconds",rest,true,hint="Global · ${c.s.prefs.rest}"){rest=it}
             Note("Applies across routines. A routine-specific rest overrides this value.")
@@ -215,6 +222,7 @@ fun MainActivity.tools()=open("Timers"){
             Input("Dated exercise note",journal,multi=true){journal=it}
             Wide("Save exercise settings","Check",enabled=rest.isBlank() || rest.toIntOrNull() in 0..900){
                 if(rest.isBlank())c.s.exerciseRest.remove(e.id) else c.s.exerciseRest[e.id]=rest.toInt()
+                if(settings.all {it.isBlank()})c.s.machineSetup.remove(setupKey) else c.s.machineSetup[setupKey]=settings.toList()
                 c.s.saveCue(e.id,draft,journal)
                 c.save();c.back()
             }
@@ -222,6 +230,7 @@ fun MainActivity.tools()=open("Timers"){
         }
     }
     if(note.isNotEmpty())Txt(note,14,color=theme.accent)
+    if(previous.any {it.isNotBlank()})Txt(location+" · "+fields.indices.filter {previous[it].isNotBlank()}.joinToString {fields[it]+" "+previous[it]},13,color=Sub)
 }
 
 private fun MainActivity.dropSet(a:Session,last:Item)=open("Drop set · "+last.e.name){

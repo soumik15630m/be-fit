@@ -233,6 +233,7 @@ fun MainActivity.pause(){
 fun MainActivity.finishWorkout(outcome:String="Complete"){
     val a=s.active?:return
     if(a.logged().isEmpty()){close();msg("Log a set or discard from the lineup menu");return}
+    a.measureRest(null)
     a.date=today();a.duration=a.elapsed();a.ended=now()
     a.outcome=outcome
     if(a.i==FREE_WORKOUT)s.quickLogs+=a else s.sessions+=a
@@ -247,9 +248,10 @@ fun MainActivity.review(a:Session){
         Detail(a.classification(),a.location?:"Location unrecorded")
         records.forEach {r->Detail(r.item.e.name+" · set "+(a.log.filter {it.slot==r.item.slot}.indexOfFirst {it===r.item}+1),r.description())}
         Tick("Technique practice · exclude from records and progression",a.practice){a.practice=it;save()}
-        if(a.i!=-1)Detail("Active time",clock(a.duration))
+        if(a.i!=-1)Detail("Workout time",clock(a.duration))
         if(p!=null && p.date!=a.date)Detail("Scheduled for",p.date.date("d MMM yyyy"))
         Summary(a)
+        ReviewTools(a)
         Wide("Repeat as new workout","Repeat2",false){repeatWorkout(a)}
         Link("Save as routine","ListChecks"){saveAsRoutine(a)}
         Wide("Edit sets","Pencil",false){editLoggedSets(a)}

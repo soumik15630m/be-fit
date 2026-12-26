@@ -156,7 +156,8 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
     }
 }
 fun MainActivity.recovery()=open("Muscle workload"){
-    Note("Color shows time since the last set. Main muscles count as one set and supporting muscles as half. Actual recovery varies.")
+    Link("Weekly sets & frequency"){weeklyReview()}
+    Note("Estimated workload · tap a muscle for contributing sets. Soreness is recorded separately. Color shows time since the last set. Main muscles count as one set and supporting muscles as half. Actual recovery varies.")
     MuscleMap(s.workload())
     Entry("HeartPulse","Energy & soreness","Update today’s check-in",first=true){log("sleep")}
 }

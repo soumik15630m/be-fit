@@ -33,6 +33,8 @@ fun backup(text:String):Store{
     require(p.snoozeLimit in 0..10 && p.alarmSound in listOf("Alarm","Notification","Silent"))
     require(p.excludedDates.all {LocalDate.parse(it).toString()==it})
     require(p.effortMode in listOf("RIR","RPE","Off"))
+    require(s.machineSetup.all {(key,v)->key.substringBefore("/") in listOf("Home","Gym") &&
+        key.substringAfter("/") in library && v.size==4 && v.all {it.length<=100}})
     require(s.exerciseRest.all {(id,n)->id in library && n in 0..900})
     require(s.increments.all {(id,n)->id in library && n in .01..50.0})
     require(s.barMass in 0.0..100.0 && s.collarMass in 0.0..25.0 && s.barPlates.size in 1..10 &&
@@ -82,6 +84,7 @@ fun backup(text:String):Store{
             require(a.i == -1 && a.items.size==1)
             require(a.log.isNotEmpty() && a.log.size==a.items.single().sets && a.log.none {it.skip})
         }else require(a.i in s.plan.indices && seen.add(a.i))
+        require((a.restMs?:0)>=0 && a.restFrom>=0 && a.restUntil>=0)
         require(a.items.size in 1..12 && a.rir in -1..4 && a.title.orEmpty().length<=100 && a.ended>=0)
         require(a.outcome in listOf(null,"Complete","Partial","Early") && a.location in listOf(null,"Gym","Home"))
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)

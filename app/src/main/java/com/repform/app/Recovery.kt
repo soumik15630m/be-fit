@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,10 +31,18 @@ fun Store.workload(time:Long=now()):Map<String,Workload>{
 
 @Composable fun MuscleMap(work:Map<String,Workload>){
     val colors=listOf(theme.accent,Color(0xff7cacba),Color(0xff596f80),Color(0xff393e45))
+    val c=app
     fun shade(name:String)=colors[(work[name]?.hours?.toInt()?:72)/24]
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
         for(front in listOf(true,false))Column(horizontalAlignment=Alignment.CenterHorizontally){
-            Canvas(Modifier.width(112.dp).height(221.dp).semantics {
+            val regions=remember(front){mutableMapOf<String,android.graphics.Region>()}
+            Canvas(Modifier.width(112.dp).height(221.dp).pointerInput(front){
+                detectTapGestures {p->
+                    val x=kotlin.math.abs(p.x*112/size.width-56).toInt()
+                    val y=(p.y*221/size.height).toInt()
+                    regions.entries.lastOrNull {it.value.contains(x,y)}?.let {c.inspectMuscle(it.key)}
+                }
+            }.semantics {
                 contentDescription=(if(front)"Front" else "Back")+" muscle workload · "+work.entries.joinToString {it.key+" "+it.value.sets.fmt()}
             }){
                 // Mirror the right half around the spine, in a 112 x 221 viewport.
@@ -40,8 +51,11 @@ fun Store.workload(time:Long=now()):Map<String,Workload>{
                     scale(side*size.width/112,size.height/221,Offset.Zero)
                 }){
                     fun part(muscle:String,data:String){
-                        val path=androidx.core.graphics.PathParser.createPathFromPathData(data).asComposePath()
-                        drawPath(path,shade(muscle))
+                        val path=androidx.core.graphics.PathParser.createPathFromPathData(data)
+                        if(muscle.isNotEmpty())regions.getOrPut(muscle){
+                            android.graphics.Region().apply {setPath(path,android.graphics.Region(0,0,56,221))}
+                        }
+                        drawPath(path.asComposePath(),shade(muscle))
                     }
                     part("","M0 2 Q14 2 10 17 Q8 25 0 26Z M0 28 L6 27 L7 34 L0 39Z")
                     part("Shoulders","M20 37 Q37 35 35 55 L26 51Z")
@@ -76,5 +90,6 @@ fun Store.workload(time:Long=now()):Map<String,Workload>{
     work.entries.sortedByDescending {it.value.sets}.forEach { (name,value)->
         Detail(name,value.sets.fmt()+(if(value.sets==1.0)" set · " else " sets · ")+if(value.hours==0L)"<1 h ago" else "${value.hours} h ago")
         Bar(value.sets,work.values.maxOf {it.sets})
+        Link("Review $name sets"){c.inspectMuscle(name)}
     }
 }

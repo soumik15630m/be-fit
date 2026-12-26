@@ -6,6 +6,24 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun countOnlyRestWhileTimerRunsAndKeepSummariesPrivate(){
+        val s=Store()
+        val x=s.guide("floor").copy(value=6,kg=10.0)
+        assertEquals(12.0,x.estimatedMax()!!,0.0)
+        assertNull(x.copy(warmup=true).estimatedMax())
+        val a=Session(0,mutableListOf(x),date=today(),notes="private",location="Gym")
+        a.measureRest(Timer("Rest",90.0,start=1000L),1000L)
+        a.measureRest(null,6000L);a.measureRest(null,10000L)
+        assertEquals(5000L,a.restMs)
+        a.record(false)
+        val card=a.shareSummary(false,false,false)
+        assertTrue(listOf("private","Gym",today(),"kg").none {it in card})
+        s.sessions.add(a)
+        val b=a.copy(i=1)
+        s.sessions.add(b)
+        assertSame(a,s.comparable(b))
+        assertEquals(2,s.muscleLog(x.e.muscles.first(),today(),today()).size)
+    }
     @Test fun viewerRestoresOnlySupportedSpeeds(){
         val s=Store()
         s.prefs.demoSpeed=.25f
