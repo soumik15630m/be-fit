@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Interrupted timer-only walks now pause at the last foreground checkpoint after a cold start. Resume, save or discard without including the offline gap. Sensor walks continue to use the last sensor event.
+
 - With precise rest alerts enabled, Android may show the next rest as an alarm. The notification can extend or skip rest. Repform reconciles controls before saving and recovers recent missed completions after reboot or upgrade.
 
 - From workout history, split at a set boundary, merge compatible sessions or move a quick log into a workout. Review both sides before confirming. Undo is available immediately. These are local corrections and do not update prior Health Connect exports.

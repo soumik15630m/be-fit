@@ -6,6 +6,18 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun timerOnlyWalkStopsAtLastCheckpointOnColdLaunch(){
+        val w=Walk(1000L,0,timerOnly=true)
+        val recovered=w.recoverTimer(w.id,46000L)
+        assertTrue(recovered.interrupted)
+        assertEquals(45000L,recovered.activeMs(500000))
+        assertEquals(46000L,recovered.parts(500000).single().second.end)
+        val resumed=recovered.toggle(500000L)
+        assertEquals(50000L,resumed.activeMs(505000L))
+        assertEquals(45000L,resumed.recoverTimer(w.id,46000L).activeMs())
+        assertEquals(w.id,w.recoverTimer(123,46000L).paused)
+        assertSame(recovered,recovered.recoverTimer(w.id,56000L))
+    }
     @Test fun consecutiveLockedRestCommandsAndRecentRecovery(){
         val s=Store()
         s.timer=Timer("Rest",90.0,start=10000)

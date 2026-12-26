@@ -164,7 +164,7 @@ class MainActivity:ComponentActivity() {
         s.timedWalk=Walk(now(),0,timerOnly=true,environment=s.walkMode,goal=s.walkGoal?.takeIf {it.unit=="Minutes"});save()
     }
     fun track(){
-        if(recoverInterruptedWalk())return
+        if(s.timedWalk!=null || WalkService.current!=null || recoverInterruptedWalk())return
         if(stepSensor()==null){msg("No step sensor detected. Log minutes manually.");return}
         val needed=buildList {
             if(Build.VERSION.SDK_INT>=29 && !canTrack())add(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -191,7 +191,7 @@ class MainActivity:ComponentActivity() {
             startService(walkIntent(active,action))
         }else{
             if(action==WalkService.STOP){
-                val stop=now()
+                val stop=if(w.paused>0)w.paused else now()
                 val parts=w.parts(stop)
                 for((date,x) in parts)s.day(date).cardio+=x
                 walkSummary(w.date,if(parts.size==1)parts.first().second else w.entry(stop))
@@ -325,6 +325,7 @@ class MainActivity:ComponentActivity() {
     fun updateClock(){
         if(!RestAlerts.foreground)return
         reconcileRest()
+        checkpointWalk()
         s.timedWalk?.let {w->
             w.goal?.let {g->
                 val at=g.progress(w,now())
@@ -377,6 +378,7 @@ class MainActivity:ComponentActivity() {
             syncAlarm(restart=true)
             reconcileRest()
             syncRest(restart=true)
+            recoverTimerWalk()
             page=if(s.active?.paused==0L)5 else 0
             checkLongGap()
             widgetAction(intent)
@@ -409,7 +411,11 @@ class MainActivity:ComponentActivity() {
             revision++
         }
     }
-    override fun onPause(){RestAlerts.foreground=false;super.onPause()}
+    override fun onPause(){
+        RestAlerts.foreground=false
+        if(::s.isInitialized)checkpointWalk(true)
+        super.onPause()
+    }
     override fun onDestroy(){voice?.shutdown();tone?.release();super.onDestroy()}
 }
 

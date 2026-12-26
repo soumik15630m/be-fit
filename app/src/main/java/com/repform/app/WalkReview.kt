@@ -38,10 +38,43 @@ internal fun MainActivity.walkSummary(date:String="",x:Cardio,day:Day?=null):Uni
     if(index>=0 && day==null)Link("Edit activity","Pencil"){back();editActivity(requireNotNull(d),index)}
     Wide("Done"){back()}
 }
+internal fun Walk.recoverTimer(idSaved:Long,last:Long):Walk{
+    if(!timerOnly || paused>0)return this
+    val reliable=maxOf(id+breaks,movingAt,reading,if(id==idSaved)last else 0L)
+    return checkpointDay(reliable).copy(reading=reliable).recover()
+}
+internal fun MainActivity.checkpointWalk(force:Boolean=false){
+    val w=s.timedWalk?:return
+    if(w.paused>0)return
+    val p=getSharedPreferences("timed_walk",0)
+    val at=now()
+    if(force || p.getLong("id",0)!=w.id || at-p.getLong("seen",0)>=15000L)
+        p.edit().putLong("id",w.id).putLong("seen",at).apply()
+}
+internal fun MainActivity.recoverTimerWalk(){
+    val w=s.timedWalk?:return
+    val p=getSharedPreferences("timed_walk",0)
+    val paused=w.recoverTimer(p.getLong("id",0),p.getLong("seen",0))
+    if(paused!==w){s.timedWalk=paused;save()}
+}
 internal fun MainActivity.recoverInterruptedWalk():Boolean{
+    s.timedWalk?.let {w->
+        if(!w.interrupted)return false
+        if(modals.none {it.title=="Interrupted walk"})open("Interrupted walk"){
+            Note("Timer paused at ${stampTime(w.paused)} · ${clock((w.activeMs()/1000).toInt())}. The gap after the last checkpoint is excluded.")
+            fun finish(action:String){
+                back()
+                if(s.timedWalk===w)walkCommand(action)
+            }
+            Wide("Resume"){finish(WalkService.TOGGLE)}
+            Wide("Save walk",primary=false){finish(WalkService.STOP)}
+            Link("Discard",color=Red){finish(WalkService.DISCARD)}
+        }
+        return true
+    }
     val storage=getSharedPreferences("walk",android.content.Context.MODE_PRIVATE)
     val live=WalkService.current
-    if((live!=null && !live.interrupted) || s.timedWalk!=null)return false
+    if(live!=null && !live.interrupted)return false
     val raw=storage.getString("active",null)?:return false
     if(modals.any {it.title=="Interrupted walk"})return true
     val paused=live?:gson.fromJson(raw,Walk::class.java).recover()
@@ -51,7 +84,10 @@ internal fun MainActivity.recoverInterruptedWalk():Boolean{
         fun command(action:String){
             if(WalkService.current?.id?.let {it!=paused.id}==true || !storage.contains("active")){back();return}
             if(action==WalkService.TOGGLE && WalkService.current?.paused==0L){back();return}
-            startService(walkIntent(paused,action))
+            runCatching {startService(walkIntent(paused,action))}.onFailure {
+                msg("Walk remains paused. Try again with Repform open.")
+                return
+            }
             back()
         }
         val ready=app.canTrack() && stepSensor()!=null
