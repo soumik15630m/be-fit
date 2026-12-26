@@ -14,6 +14,9 @@ class ReleaseTest {
     @Test fun releaseValidation(){
         val json="""{"draft":false,"prerelease":false,"tag_name":"v1.1.0","assets":[{"name":"Repform-2.apk","browser_download_url":"https://github.com/$REPO/releases/download/v1.1.0/Repform-2.apk","digest":"sha256:${"a".repeat(64)}"}]}"""
         assertEquals(2,parseRelease(json)?.code)
+        val withWatch=json.replace("[{","[{\"name\":\"Repform-Wear-2.apk\"},{")
+        assertEquals(2,parseRelease(withWatch)?.code)
+        assertNull(parseRelease(json.replace("Repform-2.apk","Repform-Wear-2.apk")))
         val metadata=json.replace("\"assets\"","\"body\":\"What's new\",\"assets\"").replace("\"digest\"","\"size\":12000,\"digest\"")
         assertEquals("What's new",parseRelease(metadata)?.notes)
         assertEquals(12000L,parseRelease(metadata)?.bytes)

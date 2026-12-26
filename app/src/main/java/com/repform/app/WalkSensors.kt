@@ -80,7 +80,7 @@ internal fun MainActivity.sensorChoices()=open("Walk with optional sensors"){
     if(pulse || !heart || c.heartSensor()!=null)Tick("Record heart rate · device sensor",pulse){pulse=it}
     if(pulse && !heart)Link("Allow body sensors"){sensorPermission.launch(arrayOf(Manifest.permission.BODY_SENSORS))}
     if(pulse && heart && c.heartSensor()==null)Note("No heart sensor on this device. Turn off heart rate to continue.")
-    if(!canTrack() && Build.VERSION.SDK_INT>=29)Link("Allow motion"){sensorPermission.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))}
+    if(Build.VERSION.SDK_INT>=29 && !canTrack())Link("Allow motion"){sensorPermission.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))}
     if(Build.VERSION.SDK_INT>=33 && !hasMotionOption(Manifest.permission.POST_NOTIFICATIONS))
         Link("Allow notifications"){sensorPermission.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))}
     Wide("Start this walk",enabled=canTrack() && (!gps || gpsAvailable()) && (!pulse || heart && c.heartSensor()!=null)){

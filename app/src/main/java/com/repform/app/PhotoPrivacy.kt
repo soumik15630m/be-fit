@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 
-@Composable internal fun PhotoGate():Boolean{
+@Composable internal fun photoAccessAllowed():Boolean{
     val c=app
     if(!c.shielded("photos") || c.photosUnlocked)return true
     Wide("Unlock progress photos"){c.authenticate {c.photosUnlocked=true}}
@@ -28,7 +28,7 @@ internal fun cropTop(height:Int,fraction:Float)=
     (height*fraction.coerceIn(0f,.95f)).toInt().coerceIn(0,height-1)
 
 internal fun MainActivity.shareProgress(pic:Pic)=open("Export one photo"){
-    if(!PhotoGate())return@open
+    if(!photoAccessAllowed())return@open
     val image=remember(pic){pic.decodeImage()}
     if(image==null){Note("Image unavailable");return@open}
     var crop by remember {mutableFloatStateOf(.25f)}

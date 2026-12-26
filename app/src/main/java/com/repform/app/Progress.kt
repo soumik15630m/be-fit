@@ -255,7 +255,7 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
 }
 @Composable fun Photos(){
     val c=app
-    if(!PhotoGate())return
+    if(!photoAccessAllowed())return
     val all=c.s.pics
     if(all.any {!it.data.startsWith("data:")})Note("A local photo is missing. Restore a full backup or remove the unavailable entry before exporting photos.")
     var album by remember {mutableStateOf("")}

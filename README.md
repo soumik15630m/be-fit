@@ -25,7 +25,7 @@ On the signing PC, set `JAVA_HOME` and `ANDROID_HOME` for the JDK and Android SD
 .\scripts\build-release.ps1 -BuildNumber 1 -ReleaseName 1.0.0
 ```
 
-The signed APK is `app/build/distributions/1/Repform-1.apk`. Save the matching `mapping.txt` privately for retracing crash reports before cleaning the build directory or reusing the build number. Only the APK belongs in a release.
+The signed APKs are `Repform-1.apk` and `Repform-Wear-1.apk` under `app/build/distributions/1/`. Save `mapping.txt` and `wear-mapping.txt` privately for retracing crash reports. Publish only the APKs.
 
 The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.dpapi` files. The password file is protected by Windows DPAPI for the current user. Keep a separate secure backup of the keystore and its password before moving computers or resetting Windows. Copying the encrypted password file alone does not provide portable recovery.
 
@@ -81,7 +81,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - With precise rest alerts enabled, Android may show the next rest as an alarm. The notification can extend or skip rest. Repform reconciles controls before saving and recovers recent missed completions after reboot or upgrade.
 
-- From workout history, split at a set boundary, merge compatible sessions or move a quick log into a workout. Review both sides before confirming. Undo is available immediately. These are local corrections and do not update prior Health Connect exports.
+- From workout history, split at a set boundary, merge compatible sessions or move a quick log into a workout. Review both sides before confirming. Undo is available immediately. Review any related Health Connect updates or removals separately.
 
 - Build a circuit from at least three routine slots. The rounds expand into editable stations within the 48-slot limit. Use Set method → Generate for rest-pause, cluster or pyramid targets. Count completed rounds during a countdown in Timers.
 
@@ -206,7 +206,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - After allowing notifications, use **Profile → Workout alarm → Test alarm notification** to check feedback without changing the saved schedule.
 
-- **Profile → Health Connect** uses the Android 14+ system service. Grant each permission separately and tap Read or Sync. Today's aggregate step total is displayed separately and kept out of local records. Sync shares the last 30 days of finished, timed workouts or sensor-counted walks using stable IDs. Workout end times include pauses. Walk durations use logged minutes. Quick logs, notes, individual sets, photos and measurements stay private. Remove shared records or revoke access in Health Connect.
+- **Profile → Health Connect** uses the Android 14+ system service. Grant each permission separately and tap Read or Sync. Today's aggregate step total is displayed separately and kept out of local records. Sync shares the last 30 days of finished, timed workouts or sensor-counted walks using stable IDs. Workout end times include pauses. Walk durations use logged minutes. Quick logs, notes, individual sets and photos stay private. Weight, hydration and nutrition require separate manual review. Remove shared records or revoke access in Health Connect.
 
 - Add **Repform** from your launcher's Widgets menu for the next workout, today's Repform steps and water. Tap to resume a workout, start or view walking, or add the preferred serving of water. The widget refreshes after changes, on sensor updates, at walk completion and on the launcher's periodic refresh.
 
@@ -250,7 +250,7 @@ Before changing phones, export a password-protected file to a separate location.
 
 Open **Profile → Offline & updates**. Checks are manual unless enabled for app launch. The optional check runs at most once per day after successful contact. It reads the latest public stable release from [be-fit](https://github.com/soumik15630m/be-fit/releases). No token is embedded.
 
-The release contract uses a tag like `v1.0.1` and a single APK named `Repform-2.apk`. The number in the filename must equal the APK version code and exceed the installed version code. The tag without the leading v must match the APK version name.
+The release contract uses a tag like `v1.0.1` and one phone APK named `Repform-2.apk`. The updater ignores the separate `Repform-Wear-2.apk` companion. The number in the filename must equal the APK version code and exceed the installed version code. The tag without the leading v must match the APK version name.
 
 For a future authorized release, supply `REPFORM_STORE` as an absolute keystore path and set `REPFORM_PASSWORD`, `REPFORM_ALIAS` and `REPFORM_KEY_PASSWORD` in the build environment. Keep all signing material outside Git. An example local build follows.
 

@@ -120,7 +120,7 @@ fun MainActivity.backups()=open("Backups"){
     var notes by remember {mutableStateOf(true)}
     var journal by remember {mutableStateOf(false)}
     var locked by remember {mutableStateOf(true)}
-    val allowed=if(app.shielded("photos"))PhotoGate() else true
+    val allowed=if(app.shielded("photos"))photoAccessAllowed() else true
     Tick("Include progress photos",photos && allowed){if(allowed)photos=it else msg("Unlock photos first")}
     Tick("Include workout, set and activity notes and cues",notes){notes=it}
     Tick("Include private journal",journal){journal=it}
