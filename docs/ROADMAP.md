@@ -37,6 +37,8 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 
 ### Validation boundaries
 
+- After publication, signed 1.5.0 found, downloaded and verified the public 1.6.0 APK via Profile → Offline & updates on a fresh Android 14 emulator. Android’s package installer upgraded to code 7. On reopening, a completed two-set workout (168 kg), the paused 2/4-set session, its 50-second rest and the synthetic JPEG remained visible. An independent anonymous download matched GitHub’s digest and the signed local file. The tag targets `c139d68`.
+
 - The signed 1.6.0 R8 APK uses version code 7 and the same certificate as 1.5.0. Debug and release each passed 82 tests. Release lint reported zero errors and seven warnings. APK SHA-256 is `fec371fb0faca0949adf5c9a6cc6739590ad873e5397c7f051e0e19da4252af5`.
 
 - Public 1.4.0 → 1.5.0 OTA passed on Android 14. The in-app updater found, downloaded and verified the GitHub release. Android installed version code 6. The running walk timer, one 10-rep set and 88 seconds of paused rest survived. An anonymous download matched the local APK and GitHub SHA-256.
@@ -341,7 +343,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **233 · Implemented** — Tell me whether an update failed because of connectivity, rate limits, storage, verification, install permission or cancellation.
 - **234 · Implemented** — Avoid opening a surprise update dialog during a workout. Pause interruptions until the session ends.
 - **235 · Implemented** — Offer “remind me later,” skip this version, a pre-update backup and brief release notes after installation.
-- **236 · Verified** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Passed for 1.2.0 to 1.3.0, 1.3.0 to 1.4.0 and 1.4.0 to 1.5.0 on the Android 14 emulator.*
+- **236 · Verified** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Passed for 1.2.0 to 1.3.0, 1.3.0 to 1.4.0 1.4.0 to 1.5.0 and 1.5.0 to 1.6.0 on the Android 14 emulator.*
 - **237 · Implemented** — Include an optional diagnostics report that strips names, photos, health values and notes. Preview the report before sharing.
 
 ## Small usability and accessibility fixes
