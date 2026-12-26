@@ -1,10 +1,20 @@
-# Repform 1.7.0 improvement tracker
+# Repform 1.8.0 improvement tracker
 
 The 272 requests below preserve the order and wording of the 1.2.0 review. References to current behavior describe that baseline. The first ten overlap the detailed requests. Counts describe requests, not distinct features.
 
-Implemented 229 · Verified 2 · Partial 2 · Open 27 · Verify 9 · Deferred 3
+Implemented 255 · Verified 2 · Partial 3 · Open 0 · Verify 9 · Deferred 3
 
-**Implemented** means the feature is available in 1.7.0. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
+**Implemented** means the feature is available in 1.8.0. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
+
+### Changes in 1.8.0
+
+The two earlier partial requests (008 and 128) have additional recovery fixes. Real-device verification remains. Of 27 previously open items, 26 are implemented and one has partial support (252). See the individual notes for scope and limitations.
+
+- Start an independent daily pedometer or choose optional GPS and device heart rate for one walk. Review routes and redact locations on GPX export.
+- Use two-tap workout controls, new themes, independent units, private photo export, partner training, offline voice entry and local video comparison.
+- Import CSV training logs, print an offline desktop training block and review watch logs after reconnection.
+- Scan packaged foods, review new Health Connect permissions and choose exactly what to share. Health Connect writes, new sensors and paired device behavior still need hardware testing.
+- Install the phone APK using the usual updater. The Wear OS APK is a separate installation for a compatible watch.
 
 ### Changes in 1.7.0
 
@@ -46,6 +56,9 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 
 ### Validation boundaries
 
+- The signed 1.8.0 phone and Wear OS APKs use R8, version code 9 and the same certificate as the 1.7.0 phone APK. Phone debug and release each passed 125 tests. Release lint reported zero errors, six phone warnings and no watch warnings.
+- Phone APK SHA-256 is `f5983185d2bde67d6bdae08c43b022bc56e2653ad51412f9a712ae7fb4f099ea`. Watch APK SHA-256 is `3ac717864b19a2dfcee59f80b81064521e5c5f4c3ede31b9e37bd4522c13d98f`.
+
 - The signed 1.7.0 R8 APK uses version code 8 and the same signing certificate as 1.6.0. Debug and release each passed 100 tests. Release lint reported zero errors and 7 warnings. APK SHA-256 is `86a483106b0837bd236462ab5cc0e30da936bb0879cc294ca8eb52f9db68a69b`.
 - Android 14 emulator checks during this release included the virtual camera grid, five-second shutter, unsaved form fields after rotation, Next and Done, Save above the keyboard and concurrent clocks. Real sensor timing, launcher behavior, vendor power controls, audio mixing and third-party keyboards still need device testing.
 
@@ -85,7 +98,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **005 · Implemented** — Let me build my actual program. Save named routines such as Upper A, Upper B and Full Body. Schedule any of them, repeat last week or run an ongoing rotation beyond the four fixed labels.
 - **006 · Implemented** — Respect my rest days. Training Monday, Wednesday and Friday for four weeks should show 12 of 12 planned workouts. The current consecutive-day streak can reset every rest day.
 - **007 · Implemented** — Tell me what “steps today” counts. Repform walks and manual entries are local. A separate Health Connect reading is available in Profile. Show the source, time and coverage beside the number.
-- **008 · Partial** — Make rest alerts dependable with the screen locked. A scheduled workout alarm exists. A 90-second rest between sets needs its own background alert and lock-screen controls. *Future rest alerts reschedule after boot, update and precision grants. The Android 14 emulator test covered a sleeping device and actions. Real lock-screen controls and vendor background restrictions still need testing.*
+- **008 · Partial** — Make rest alerts dependable with the screen locked. A scheduled workout alarm exists. A 90-second rest between sets needs its own background alert and lock-screen controls. *Rest commands are reconciled before unrelated saves. Recent missed alerts can catch up and consecutive exact countdowns use Android alarm access. Physical lock-screen delivery, vendor restrictions and real notification taps remain unverified.*
 - **009 · Implemented** — Protect my training history. Offer automatic, versioned backup and a tested recovery path before I change phones. The current full export is manual, unencrypted and includes progress photos.
 - **010 · Implemented** — Give records one consistent meaning. A heavier single can trigger an alert but miss the summary. Drop sets can count in the summary while being excluded from alerts. Use the same definitions everywhere.
 
@@ -96,7 +109,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **013 · Implemented** — Ask experience level and whether I want coaching or a quiet logbook.
 - **014 · Implemented** — Use my available weekdays and time per session to propose a first week I can preview before committing.
 - **015 · Implemented** — Set up equipment before the first weight suggestion. Offer bodyweight, fixed dumbbells and adjustable dumbbells directly.
-- **016 · Open** — Choose kg or lb, cm or inches, km or miles, and ml or fl oz independently. Preserve original precision when switching.
+- **016 · Implemented** — Choose kg or lb, cm or inches, km or miles, and ml or fl oz independently. Preserve original precision when switching. *Profile has independent selectors. Standard entry fields convert edits and numeric readouts convert for display. Stored records stay metric. Inventory lists, explicit metric tools, voice commands and exports keep their stated units.*
 - **017 · Implemented** — Let me set a measurable goal with an optional date, edit it later and see progress from my actual starting point.
 - **018 · Implemented** — Use “30 workouts” for custom splits. A three-day week stretches 30 sessions across roughly ten weeks.
 - **019 · Implemented** — On rest days, lead with recovery or a walk. Put the next workout below with its actual date and a clear option to start early.
@@ -211,14 +224,14 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 
 ## Step counting, walking and cardio
 
-- **113 · Open** — Add an opt-in all-day pedometer independent of starting a walk. Allow a preferred daily source such as phone or Health Connect.
+- **113 · Implemented** — Add an opt-in all-day pedometer independent of starting a walk. Allow a preferred daily source such as phone or Health Connect. *Separate phone foreground counter, independent goal sources and stop and forget controls. Only the latest phone day is retained. Restart after reboot. Verify battery use and background delivery on hardware.*
 - **114 · Implemented** — Set daily step and weekly active-minute goals. Track remaining steps, average pace toward the goal and a rolling seven-day total.
 - **115 · Implemented** — When a walk is active, show session steps and today’s total together. The Today card currently switches between the two.
 - **116 · Implemented** — Indicate “waiting for first reading,” “counting,” “paused” and “last update.” Distinguish a silent sensor from genuine zero steps.
 - **117 · Implemented** — Add pause, resume, finish and discard to the live walk. Keep pause and resume available from the notification.
 - **118 · Implemented** — Open the active walk directly when tapping the notification, even after the app has been closed or another tab is open.
 - **119 · Implemented** — Offer a timer-only walk on phones without a step sensor. Today currently falls back to entering minutes by hand.
-- **120 · Open** — Record a walk without location by default. Add optional GPS for a route, actual distance, pace, splits and elevation.
+- **120 · Implemented** — Record a walk without location by default. Add optional GPS for a route, actual distance, pace, splits and elevation. *Optional precise GPS per sensor walk. Route review includes filtered samples, elevation, pace and kilometre splits. Standard walks request no location. Hardware accuracy and background behavior require field tests.*
 - **121 · Implemented** — Estimate distance offline using an editable stride length. Clearly distinguish estimated distance from GPS distance.
 - **122 · Implemented** — Offer indoor, outdoor and treadmill modes, manual distance correction and a user-controlled auto-pause option.
 - **123 · Implemented** — Set a walk goal by time, distance or steps. Add optional halfway, lap and completion cues, including through headphones. *Goals support active minutes, steps and estimated metres. Sensor mode uses media cues. Timer-only mode supports minute goals with foreground cues. Hardware routing still needs testing.*
@@ -226,13 +239,13 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **125 · Implemented** — Add a dedicated walk history with start and stop times, edits, deletion with undo, notes and weekly or monthly charts.
 - **126 · Implemented** — Retain exact durations for short walks. A few seconds currently become at least one minute, which can distort totals and exports.
 - **127 · Implemented** — Handle midnight explicitly. A walk from 23:55 to 00:15 currently credits every step and minute to the start date.
-- **128 · Partial** — Recover interrupted walks with their last reliable timestamp. Offer resume, save or discard before counting a potentially long inactive gap. *Recover, save, resume and stale action checks use the last reliable sample. A queued stop can save an interrupted walk. Real sensor and process-death testing remains.*
+- **128 · Partial** — Recover interrupted walks with their last reliable timestamp. Offer resume, save or discard before counting a potentially long inactive gap. *Timer walks also checkpoint on screen exit and during use. Recovery excludes the offline gap and offers resume, save or discard. Real step-counter and detector process-loss testing remains.*
 - **129 · Implemented** — Catch up on delayed sensor events before finalizing a walk. Surface uncertainty if the last reading is stale.
 - **130 · Verify** — Compare a counted route with the display on, locked, in a pocket, under battery saver and after more than 30 idle minutes. Test both sensor types.
 - **131 · Verify** — Test notification Stop after process recreation, permission loss, reboot and app update. Verify exactly one saved walk and no orphaned notification.
 - **132 · Verify** — Measure battery drain on real phones with and without wake-up sensors. The fallback keeps the CPU awake for renewable intervals.
 - **133 · Implemented** — Give cycling, running, rowing and other cardio their own fields for distance, intensity, intervals, elevation or machine resistance.
-- **134 · Open** — Add optional heart-rate recording from supported devices, with a source label and gaps shown when the signal drops.
+- **134 · Implemented** — Add optional heart-rate recording from supported devices, with a source label and gaps shown when the signal drops. *Device heart-rate sensor only, opt-in for a walk. Sample chart, range, source and gaps over 15 seconds. No Bluetooth chest strap integration. Real sensor testing remains.*
 
 ## Alarms, timers, notifications and widgets
 
@@ -247,7 +260,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **143 · Implemented** — Give rest, hold, stopwatch and interval timers independent state. Starting one should not silently replace another.
 - **144 · Implemented** — Add saved timer presets, multiple rounds, prepare countdown, interval names, laps and a final countdown cue. *Save named phases and rounds with preparation time. Stopwatch laps and final spoken cues are available. Interval cues run while the app is open.*
 - **145 · Implemented** — Add −15 seconds alongside +15, restart the timer, and remember per-exercise rest preferences across routines.
-- **146 · Open** — Offer lock-screen workout controls for next exercise, pause, resume, skip rest and undo, with protection against accidental taps.
+- **146 · Implemented** — Offer lock-screen workout controls for next exercise, pause, resume, skip rest and undo, with protection against accidental taps. *Optional notification requires confirmation within ten seconds. Pending commands are invalidated on edits. Available while the workout is loaded with editors closed and full app lock off.*
 - **147 · Implemented** — Let a widget start a walk, log a preferred serving of water with undo or resume the current workout in one tap.
 - **148 · Implemented** — Make a compact widget, a weekly plan layout and a live walk layout. Show last refresh and hide sensitive values on request. *Select compact, week or live walk globally. Show refresh time, hide totals and refresh on sensor updates. Launcher verification is tracked in 149.*
 - **149 · Verify** — Verify actual launcher placement, resizing, step freshness, midnight rollover and taps while editing an unsaved draft.
@@ -278,24 +291,24 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **168 · Implemented** — Show authorized Health Connect steps on Today and in trends, with an explicit choice of source and clear handling of overlaps.
 - **169 · Implemented** — Keep manual and sensor activity traceable. Warn about overlapping imported records before counting equivalent activity twice.
 - **170 · Implemented** — Read historical days on demand and allow an explicit date range. The current read displays only today’s aggregate.
-- **171 · Open** — Offer optional sync after saving and when opening Repform. Keep manual sync available for users who prefer local control.
-- **172 · Open** — Show last successful sync, pending items, conflicts, last error and retry. Separate new, unchanged and failed records.
+- **171 · Implemented** — Offer optional sync after saving and when opening Repform. Keep manual sync available for users who prefer local control. *Optional open and successful-save triggers for new workouts and checked walks. Quick sync and manual controls remain available.*
+- **172 · Implemented** — Show last successful sync, pending items, conflicts, last error and retry. Separate new, unchanged and failed records. *Local write history from 1.8 tracks new and unchanged activities, overlaps, failures and the last successful write. Repeat writes still need Android integration tests under 177.*
 - **173 · Implemented** — Export accurate session start and end times including pauses. The current export adds active seconds to start time, shifting the end earlier after a break.
-- **174 · Open** — Propagate approved edits and deletions to records Repform wrote. Give a preview and avoid changing records owned by other apps.
-- **175 · Open** — Add optional import of workouts, body weight, sleep, heart rate and distance with separate permission controls for each data type.
-- **176 · Open** — Offer optional export of weight, hydration and nutrition with a precise list of fields and a review before sharing.
+- **174 · Implemented** — Propagate approved edits and deletions to records Repform wrote. Give a preview and avoid changing records owned by other apps. *Review activity changes and approve individual updates or removals within the 30-day activity window. Only client IDs recorded as shared by this installation are eligible. Daily summaries require separate manual sharing.*
+- **175 · Implemented** — Add optional import of workouts, body weight, sleep, heart rate and distance with separate permission controls for each data type. *Review sourced summaries by date and type with separate permissions. Save selected summaries in an independent journal. Duplicate imports are skipped. The journal stays separate from local exercise totals, automatic sync and portable backups.*
+- **176 · Implemented** — Offer optional export of weight, hydration and nutrition with a precise list of fields and a review before sharing. *Separate permission and preview for each daily total. Weight uses a midnight date marker. Nutrition shares calories, protein, carbohydrates and fat.*
 - **177 · Verify** — Verify repeat writes, denied access, partial failures and recovery after reinstall using test records. Reading a total does not validate writes.
-- **178 · Open** — Add Wear OS logging, wrist rest cues and walk controls with offline reconciliation when phone and watch reconnect.
-- **179 · Open** — Support importing and exporting recorded routes and activity files. Let users omit exact home and work locations.
+- **178 · Implemented** — Add Wear OS logging, wrist rest cues and walk controls with offline reconciliation when phone and watch reconnect. *Separate signed watch companion for set logging, wrist rest vibration and sensor walk controls. Review queued logs on the phone. Duplicate receipt tests passed. No paired watch was available to test transfers or haptics.*
+- **179 · Implemented** — Support importing and exporting recorded routes and activity files. Let users omit exact home and work locations. *Timestamped GPX walks can be imported and exported. Hide all points near both ends and optionally a third location, then preview the remaining path. GPX retains timestamps.*
 
 ## Food library, meals and nutrition goals
 
-- **180 · Open** — Expand beyond 30 bundled foods. Cover regional Indian meals, common packaged foods, restaurant estimates and staple ingredients with source information.
+- **180 · Implemented** — Expand beyond 30 bundled foods. Cover regional Indian meals, common packaged foods, restaurant estimates and staple ingredients with source information. *130 offline foods, including 100 estimates with Indian Nutrient Databank and USDA IDs. Existing custom foods take precedence.*
 - **181 · Implemented** — Use household portions such as roti, katori, glass, scoop and egg, with editable gram equivalents saved per food.
 - **182 · Implemented** — Distinguish raw, dry, soaked, cooked and drained entries prominently. Let me save my own cooked yield for a batch.
 - **183 · Implemented** — Set editable calorie, protein, carbohydrate and fat targets. Show remaining amounts, weekly averages and optional training-day targets.
 - **184 · Implemented** — Add a quick entry for calories and protein when I know the totals but do not have a full recipe.
-- **185 · Open** — Scan barcodes and nutrition labels with confirmation, serving-size checks and a manual fallback for unrecognized products.
+- **185 · Implemented** — Scan barcodes and nutrition labels with confirmation, serving-size checks and a manual fallback for unrecognized products. *Camera or photo input with bundled barcode and Latin recognition. Local product matching, editable grams and macros, explicit confirmation and manual fallback. Physical camera quality is untested.*
 - **186 · Implemented** — Offer recent foods, favorites, meal-specific suggestions and remembered portions, including local names and spellings.
 - **187 · Implemented** — Copy yesterday’s breakfast, an entire day or a saved meal. Adjust quantities before committing the copy.
 - **188 · Implemented** — Group food entries under meals with subtotals. Allow custom meal names, timestamps and moving a serving to another day.
@@ -319,7 +332,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **203 · Implemented** — Add optional measurement notes, source, time of day and context such as post-workout or travel.
 - **204 · Implemented** — Allow past dates for photos, pose labels, albums, a private camera shortcut and alignment guides for repeat shots. *An in-app camera provides a live grid, lens switch on supported phones and optional five-second shutter. Capture uses preview resolution. Confirm quality on physical cameras.*
 - **205 · Implemented** — Add side-by-side comparisons, zoom, matching crop and optional measurement overlays alongside the existing swipe comparison.
-- **206 · Open** — Offer photo-only lock, blur previews, face cropping and selective sharing with metadata removed.
+- **206 · Implemented** — Offer photo-only lock, blur previews, face cropping and selective sharing with metadata removed. *Separate device authentication for photos, tap-to-reveal blur, manual face crop and single-image PNG export without original metadata.*
 - **207 · Implemented** — Log bedtime, wake time, naps and nights spanning dates. Distinguish no entry from an explicit rating.
 - **208 · Implemented** — Add optional stress, mood, fatigue and muscle-specific feedback with a personal baseline and trend view.
 - **209 · Implemented** — Let me create, rename and archive habits, choose weekdays, set quantity targets and mark a habit inapplicable for a day.
@@ -333,13 +346,13 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **214 · Implemented** — Before restoring, show a comparison of what I have and what the backup contains, including schedules, custom weights, photos and settings.
 - **215 · Implemented** — Offer merge, selective restore and replacement. Detect duplicates and keep a rollback copy before replacement.
 - **216 · Implemented** — Make invalid backups actionable. Explain which record is invalid, preserve existing data and offer a safe way to recover valid entries.
-- **217 · Open** — Import workout spreadsheets and common tracker exports. Preview exercise mapping, unit conversions, duplicate handling and rejected rows.
+- **217 · Implemented** — Import workout spreadsheets and common tracker exports. Preview exercise mapping, unit conversions, duplicate handling and rejected rows. *CSV, semicolon and TSV, including common Strong and Hevy headers. Map names and review rejected rows, pounds and duplicates. Export binary spreadsheets to CSV first.*
 - **218 · Implemented** — Export routines, individual activities, food servings, recipe details and record timelines separately, with date-range selection.
 - **219 · Deferred** — Offer optional multi-device sync with conflict review and offline changes queued. Keep the full local experience available without an account.
-- **220 · Open** — Add biometric or app PIN lock, optional auto-lock, hidden recent-app previews and private notification text.
+- **220 · Implemented** — Add biometric or app PIN lock, optional auto-lock, hidden recent-app previews and private notification text. *Android strong biometrics or device credentials, optional relock, secure previews and private notification wording. Lock settings stay on the device.*
 - **221 · Implemented** — Add a privacy center listing stored data, permissions, public update requests, Health Connect access and exactly what leaves the device.
-- **222 · Open** — Allow selective erasure by date or category and full local reset, with explicit confirmation and a backup offer.
-- **223 · Verified** — Test round trips from older versions with photos, a paused session, timers, disabled permissions, custom days, drops and exercise notes. *Android 14 signed upgrades from 1.5.0 to 1.6.0 and from 1.6.0 to 1.7.0 used synthetic legacy data. The latest retained the 168 kg workout, a custom day, paused session and 00:50 rest, 4 kg drop, seat note and rendered JPEG. The photo remained visible after saving and restarting. Plain and encrypted copies have round-trip tests.*
+- **222 · Implemented** — Allow selective erasure by date or category and full local reset, with explicit confirmation and a backup offer. *Preview chosen categories and dates, offer backup, type ERASE or RESET explicitly. Private backup copies and partner histories survive selective erasure. External exports and shared records survive reset.*
+- **223 · Verified** — Test round trips from older versions with photos, a paused session, timers, disabled permissions, custom days, drops and exercise notes. *Signed Android 14 upgrades used synthetic legacy data. The 1.7.0 to 1.8.0 candidate upgrade retained the 168 kg workout, paused Push session at 00:50 and JPEG. The photo and light theme remained after a cold start. Earlier 1.5.0 through 1.7.0 upgrades covered custom days, drops and notes.*
 
 ## Reliability, battery and updates
 
@@ -347,7 +360,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **225 · Implemented** — Ensure a saved checkmark means data reached durable storage. Surface unsaved changes and offer retry if storage is full.
 - **226 · Implemented** — Recover unsaved routine, food, settings and note drafts after screen rotation, app switching or an interrupted permission dialog. *In-memory forms survive rotation, app switching and permission prompts. Android process termination still loses uncommitted edits.*
 - **227 · Implemented** — Detect a stale active workout after a long interruption. Ask when it really ended before showing a ten-hour workout.
-- **228 · Open** — Protect elapsed time against manual clock changes. Keep local workout dates predictable across time zones and midnight.
+- **228 · Implemented** — Protect elapsed time against manual clock changes. Keep local workout dates predictable across time zones and midnight. *Same-boot wall-clock correction for live sessions and workout timers. The start day follows the session through midnight and travel. Reboot and backup import reset the anchor.*
 - **229 · Verify** — Profile startup, set logging, scrolling and report generation with several years of data and many photos. Check slower Android phones too.
 - **230 · Verify** — Verify simultaneous walking, rest timers, music, phone calls and notifications. Make sure ending one task leaves the others intact.
 - **231 · Implemented** — Show the installed and available version, release notes, download size, last successful check and required free space together.
@@ -366,15 +379,15 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **241 · Implemented** — Give charts, the weekly plan, the recovery map and progress rings spoken summaries and text equivalents.
 - **242 · Implemented** — Add distinct shapes or labels for logged, planned, missed and selected dates. Keep calendar meaning readable without color.
 - **243 · Verify** — Test large fonts, TalkBack, switch controls, narrow screens, landscape, tablets, foldables and split-screen keyboard overlap.
-- **244 · Open** — Offer a light theme, system theme and high contrast alongside the existing dark, AMOLED and accent options.
+- **244 · Implemented** — Offer a light theme, system theme and high contrast alongside the existing dark, AMOLED and accent options. *Light, dark, system, high contrast and AMOLED with accent options. Demos and cover photos keep dark backdrops.*
 - **245 · Implemented** — Let reduced motion also minimize transitions, auto-playing cues and background rendering. Keep manual demo playback available.
 - **246 · Implemented** — Remember the selected tab, scroll position, search text, last exercise and active filters after opening details and returning. *Training tabs, scroll position, searches and exercise filters stay in memory during navigation. Calendar and detail sheets retain their position. This does not cover process death.*
 - **247 · Implemented** — Make Back return to the previous screen when I open a workout from the calendar. Preserve the selected month and date.
 - **248 · Implemented** — Add a consistent close-one-level action and warn before closing a stack of dialogs containing unsaved edits.
 - **249 · Implemented** — Offer undo after deleting a meal, water entry, activity, photo or routine item. Keep confirmations for irreversible changes.
 - **250 · Implemented** — Highlight invalid fields, explain why Save is disabled and keep entered values after an error. *Shared inline errors and screen-reader feedback cover numeric and time inputs. Combined rules have instructions, and the measurement warning keeps edits in place.*
-- **251 · Open** — Follow system date format, first weekday, decimal separator and 12/24-hour clock. Show the year on older history entries.
-- **252 · Open** — Localize labels, food aliases, timer speech and exercise instructions. Let users choose regional languages and retain English exercise names for search.
+- **251 · Implemented** — Follow system date format, first weekday, decimal separator and 12/24-hour clock. Show the year on older history entries. *Regional dates, system time pickers, regional decimal display and configurable system first weekday. Stored and exported machine-readable values use canonical formats.*
+- **252 · Partial** — Localize labels, food aliases, timer speech and exercise instructions. Let users choose regional languages and retain English exercise names for search. *English, Hindi and Bengali choices cover core navigation and controls, regional food aliases, 31 movement summaries and common timer cues with compatible offline voices. Detailed text, watch screens and voice entry still include English.*
 - **253 · Implemented** — Use consistent labels across screens, including “muscle workload” versus “recovery map,” singular set counts and “completed” versus “skipped.”
 - **254 · Implemented** — Add clearer empty states with a direct action such as log first set, create exercise, pick a split or connect steps.
 - **255 · Implemented** — Add a help glossary for reps in reserve, effort ratings, estimated max, volume, supersets, drop sets and the meaning of each chart.
@@ -391,10 +404,10 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **263 · Deferred** — Allow private challenges with friends, shared weekly goals and optional reactions. Keep social participation opt-in.
 - **264 · Deferred** — Provide a coach view with explicitly selected data, time-limited access, revocation and individual feedback.
 - **265 · Implemented** — Offer curated starter templates by experience, equipment, schedule and time, each with a preview and substitutions. *Setup previews the first week, shows bodyweight options and adapts the starter template to the selected equipment, goal, experience and time.*
-- **266 · Open** — Add a separate partner mode with independent weights, turns, rest timers and private histories.
-- **267 · Open** — Offer desktop routine editing and printable training sheets for planning a full block at once.
-- **268 · Open** — Add optional audio-only workouts and voice entry with a spoken readback before saving.
-- **269 · Open** — Support optional video comparison against my earlier sets, with synchronized playback, frame stepping and manual annotations.
-- **270 · Open** — Explore automatic rep counting only for supported movements, with an editable count and a clear indication of uncertain results.
+- **266 · Implemented** — Add a separate partner mode with independent weights, turns, rest timers and private histories. *Alternating sets, per-partner loads and rest clocks with separate password-protected histories. Current entries are shared on screen. Finish before leaving the sheet.*
+- **267 · Implemented** — Offer desktop routine editing and printable training sheets for planning a full block at once. *Export an offline editable HTML cycle and printable training sheets. Import selected date overrides with stale-plan and validation checks.*
+- **268 · Implemented** — Add optional audio-only workouts and voice entry with a spoken readback before saving. *Guided English prompts and confirmed set readback using on-device recognition on supported Android 12+ phones. Requires foreground use. Holds and independent side entries use manual controls.*
+- **269 · Implemented** — Support optional video comparison against my earlier sets, with synchronized playback, frame stepping and manual annotations. *Silent synchronized slow review from two local clips. Step by reference frame, shift alignment and export timestamped notes. Variable frame rates can drift.*
+- **270 · Implemented** — Explore automatic rep counting only for supported movements, with an editable count and a clear indication of uncertain results. *Experimental bodyweight squat counter using a waist-mounted phone. Explicit review before using the estimate. Synthetic motion tests only.*
 - **271 · Implemented** — Add optional training journals for endurance routes, race preparation or sports-specific drills if those audiences become a priority. *The private journal has dated route, race and drill entries with previous and next entry navigation.*
 - **272 · Implemented** — Consider a coach-style weekly explanation only after corrections, data completeness and record definitions are dependable. Let me review every proposed change. *A local weekly explanation shows working-set changes, outstanding sessions, records and effort. Load decisions require review.*
