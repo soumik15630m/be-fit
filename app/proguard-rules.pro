@@ -12,6 +12,7 @@
             com.repform.app.Item,
             com.repform.app.Timer,
             com.repform.app.Day,
+            com.repform.app.MetricGoal,
             com.repform.app.Cardio,
             com.repform.app.Meal,
             com.repform.app.Drink,

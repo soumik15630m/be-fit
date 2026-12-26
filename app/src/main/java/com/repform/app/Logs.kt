@@ -96,7 +96,14 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 Note("Use consistent conditions. For a waist estimate, measure just above the hip bones after an easy exhale.")
                 Wide("Save measurements",enabled=values.all {it.isEmpty() || (it.toDoubleOrNull()?:0.0) in 1.0..700.0}){
                     val v=values.map { it.toDoubleOrNull() }
-                    s.days[date]=d.copy(weight=v[0],waist=v[1],chest=v[2],arms=v[3],thighs=v[4],hips=v[5]);submit()
+                    fun commit(){s.days[date]=d.copy(weight=v[0],waist=v[1],chest=v[2],arms=v[3],thighs=v[4],hips=v[5]);submit()}
+                    val jumps=s.largeChanges(date,v)
+                    if(jumps.isEmpty())commit() else open("Check changed measurements"){
+                        Note("These values changed by at least 10%. Check the units and decimal point.")
+                        jumps.forEach {Note(it)}
+                        Wide("Keep editing"){back()}
+                        Link("Save as entered"){back();commit()}
+                    }
                 }
             }
             "sleep"->{

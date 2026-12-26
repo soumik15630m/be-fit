@@ -228,6 +228,7 @@ class Store {
     var autoPause=false
     var timedWalk:Walk?=null
     val savedRoutines=mutableMapOf<String,List<Move>>()
+    val goals=mutableMapOf<String,MetricGoal>()
     val days= mutableMapOf<String,Day>()
     val recipes=mutableListOf<Food>()
     val pics=mutableListOf<Pic>()

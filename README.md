@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Body charts support selectable periods, a trailing seven-day mean and a text table. Save a measurement goal from a real reading. Edits preserve its baseline unless you restart it. A change of 10% or more asks you to check the number and units.
+
 - The original exercise suggestion stays visible as you change loads and reps. Workout review compares targets with confirmed results. Set result tags distinguish AMRAP, failure, partial and assisted reps and early stops. Records identify the exact set and track session volume changes.
 
 - Routine editors keep up to 20 earlier versions per template. Load one into the draft and save to apply it. Export a previewed text sheet with equipment and targets, excluding logs and notes.

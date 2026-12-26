@@ -29,13 +29,13 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
     Tabs(listOf("7 days","30 days"),if(month)1 else 0,true){month=it==1}
     val range=days(if(month)30 else 7)
     H("Steps · Repform",size=16)
-    Chart(range.mapNotNull {date->state.days[date]?.takeIf {d->d.cardio.any {it.kind=="Walk"}}?.let {date to it.steps().toDouble()}},"steps")
+    Chart(range.mapNotNull {date->state.days[date]?.takeIf {d->d.cardio.any {it.kind=="Walk"}}?.let {date to it.steps().toDouble()}},"steps",state.stepGoal.toDouble())
     H("Walking time",size=16)
     Chart(range.mapNotNull {date->state.days[date]?.cardio?.filter {it.kind=="Walk"}?.takeIf {it.isNotEmpty()}?.let {xs->date to xs.sumOf {it.millis()}/60000.0}},"min")
     val hc=healthSteps.toSortedMap().filterKeys {it in range}
     if(hc.isNotEmpty()){
         H("Steps · Health Connect",size=16)
-        Chart(hc.map {(date,data)->date to data.first.toDouble()},"steps")
+        Chart(hc.map {(date,data)->date to data.first.toDouble()},"steps",state.stepGoal.toDouble())
     }
     Detail("Cardio · 7 days","$time min")
     if(state.weeklyMinutes>0){Bar(time,state.weeklyMinutes);Note("${maxOf(0,state.weeklyMinutes-time)} minutes remaining")}

@@ -15,6 +15,7 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.semantics.*
 import kotlin.math.*
 
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -32,19 +33,43 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
     val span=dates.max()-first
     return dates.map {if(span==0L).5f else (it-first).toFloat()/span}
 }
-@Composable fun Chart(series:List<Pair<String,Double>>,unit:String){
-    if(series.isEmpty()){Empty("No entries yet");return}
+@Composable fun Chart(data:List<Pair<String,Double>>,unit:String,target:Double?=null){
+    if(data.isEmpty()){Empty("No entries yet");return}
+    val c=app
+    val sorted=remember(data){data.sortedBy {it.first}}
+    var range by remember {mutableIntStateOf(0)}
+    var smooth by remember {mutableStateOf(false)}
+    val series=remember(sorted,range){
+        if(range==0)sorted else sorted.filter {it.first>=sorted.last().first.add(1-range)}
+    }
+    val averages=remember(series){rollingWeek(series)}
+    val goal=target?.takeIf {it>0}
+    Row(Modifier.horizontalScroll(rememberScrollState())){
+        for(n in listOf(0,7,30,90))Chip(if(n==0)"All" else "${n}d",range==n,true){range=n}
+        Chip("7d mean",smooth,true){smooth=!smooth}
+        Link("Table"){c.open("Chart data · $unit"){
+            Note("Date · value · trailing 7-day average. Only recorded points in this range are included.")
+            series.indices.reversed().forEach {i->Detail(series[i].first,"${series[i].second.fmt()} $unit · ${averages[i].fmt()} $unit")}
+        }}
+    }
     var index by remember(series){ mutableIntStateOf(series.lastIndex) }
     val accent=theme.accent
     val line=theme.line
-    val low=series.minOf { it.second }
-    val high=series.maxOf { it.second }
+    val low=minOf(goal?:Double.MAX_VALUE,series.minOf {it.second})
+    val high=maxOf(goal?:-Double.MAX_VALUE,series.maxOf {it.second})
     val positions=remember(series){pointsByDate(series)}
-    Detail("Range","${low.fmt()}–${high.fmt()} $unit")
-    Canvas(Modifier.fillMaxWidth().height(164.dp).padding(12.dp,20.dp).pointerInput(series){
+    Detail("Y axis","${low.fmt()}–${high.fmt()} $unit")
+    val period=series.first().first.date("d MMM yyyy")+" – "+series.last().first.date("d MMM yyyy")
+    val summary="$period · ${series.size} readings · latest ${series.last().second.fmt()} $unit"
+    val secondary=Sub
+    if(goal!=null)Txt("Goal · ${goal.fmt()} $unit",13,color=accent)
+    Canvas(Modifier.semantics {contentDescription=summary}.fillMaxWidth().height(164.dp).padding(12.dp,20.dp).pointerInput(series){
         detectTapGestures {tap->index=positions.indices.minBy {abs(positions[it]*size.width-tap.x)}}
     }){
         for(i in 0..4)drawLine(line,Offset(0f,size.height*i/4),Offset(size.width,size.height*i/4),1.dp.toPx())
+        fun y(n:Double)=if(high==low)center.y else (size.height*(high-n)/(high-low)).toFloat()
+        goal?.let {drawLine(accent,Offset(0f,y(it)),Offset(size.width,y(it)),2.dp.toPx(),pathEffect=PathEffect.dashPathEffect(floatArrayOf(10f,8f)))}
+        if(smooth)for(i in 1..averages.lastIndex)drawLine(secondary,Offset(size.width*positions[i-1],y(averages[i-1])),Offset(size.width*positions[i],y(averages[i])),3.dp.toPx())
         var prev:Offset?=null
         series.forEachIndexed { i,(_,value)->
             val pt=Offset(size.width*positions[i],
@@ -53,6 +78,8 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
             drawCircle(accent,if(index==i)6.dp.toPx() else 3.dp.toPx(),pt);prev=pt
         }
     }
+    Txt(period,12,color=Sub)
+    if(smooth)Txt("7-day mean · ${averages[index].fmt()} $unit",13,color=Sub)
     val v=series[index]
     Flex {
         Round("ChevronLeft"){index=(index-1).coerceAtLeast(0)}
@@ -70,7 +97,10 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
             var metric by remember { mutableStateOf("weight") }
             Panel("Measurements"){
                 Choice("Metric",measures.getValue(metric),measures.values.toList()){value->metric=measures.entries.first {it.value==value}.key}
-                Chart(s.measurements(metric),unit(metric))
+                key(metric){
+                    Chart(s.measurements(metric),unit(metric),s.goals[metric]?.target)
+                    MetricTargets(metric)
+                }
                 Wide("Log measurements","Plus"){c.log("weight")}
             }
             Gap(15)
@@ -86,7 +116,7 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
             }
             Gap(15)
             Panel("Sleep & readiness"){
-                Chart(s.measurements("sleep").takeLast(30),"h")
+                Chart(s.measurements("sleep"),"h")
                 Detail("7-day average",s.week("sleep").mean("h"))
                 s.days.filterValues {it.energy!=null||it.sleep!=null}.toSortedMap().entries.reversed().take(7).forEachIndexed { i,(date,d)->
                     Entry("Moon",date.date(),listOfNotNull(d.sleep?.let { it.fmt()+" h" },d.energy?.plus(" energy"),d.sore+" soreness").joinToString(" · "),"Pencil",i==0){c.log("sleep",date)}
@@ -109,7 +139,10 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
             }
             Gap(15);Panel("Weekly lifting volume"){
                 val log=s.trainingLog()
-                Chart((5 downTo 0).map { n->val dates=days(7,n*7);dates.last() to log.filter {it.date in dates}.sumOf {it.volume()} },"kg")
+                Chart((5 downTo 0).mapNotNull {n->
+                    val dates=days(7,n*7)
+                    log.filter {it.date in dates}.takeIf {it.isNotEmpty()}?.let {dates.last() to it.sumOf {a->a.volume()}}
+                },"kg")
                 Note("External load × total reps, counting both hands and sides as appropriate. Excludes holds, skipped sets and unweighted movements.")
                 Entry("Activity","Muscle workload",first=true){c.recovery()}
                 Entry("History","All sessions"){c.go(1,2)}

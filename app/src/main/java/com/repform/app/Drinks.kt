@@ -81,7 +81,7 @@ internal fun MainActivity.removeDrink(d:Day,i:Int){
     if(tracked>0)Note("Edit individual drinks to reduce the total below $tracked ml.")
     Wide("Set total",enabled=total.toIntOrNull() in tracked..50000){d.water=total.toInt();c.save();c.back()}
     H("Seven days",size=16)
-    Chart((6 downTo 0).mapNotNull {n->val day=date.add(-n);s.days[day]?.water?.takeIf {it>0}?.let {day to it.toDouble()}},"ml")
+    Chart((6 downTo 0).mapNotNull {n->val day=date.add(-n);s.days[day]?.water?.takeIf {it>0}?.let {day to it.toDouble()}},"ml",s.fluidGoal.toDouble())
 }
 private fun MainActivity.editDrink(d:Day,i:Int)=open(if(i<0)"Add drink" else "Edit drink"){
     val x=d.drinks.getOrNull(i)

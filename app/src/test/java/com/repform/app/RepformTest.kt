@@ -6,6 +6,15 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun goalBaselineAndCalendarMeansSurviveGaps(){
+        val day="2026-05-10"
+        val s=Store()
+        s.day(day).weight=80.0
+        s.goals["weight"]=MetricGoal(70.0,80.0,day,null)
+        assertEquals(40.0,backup(gson.toJson(s)).goals.getValue("weight").progress(76.0)!!,0.0)
+        assertEquals(1,s.largeChanges(day.add(2),s.day(day).copy(weight=90.0).values()).size)
+        assertEquals(listOf(0.0,5.0,20.0),rollingWeek(listOf(day to 0.0,day.add(6) to 10.0,day.add(13) to 20.0)))
+    }
     @Test fun originalTargetsOutliveOverridesCorrectionsAndUndo(){
         val s=Store()
         val x=s.guide("floor")
