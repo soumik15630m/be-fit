@@ -6,6 +6,20 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun recordAndWorkoutImagesOmitPrivateFieldsByDefault(){
+        val a=Session(0,mutableListOf(Store().guide("floor").copy(kg=17.0)),notes="private",date=today(),location="Studio")
+        a.record(false)
+        val x=a.log.single()
+        val lift=LiftRecord(a,x,"Heaviest lift",13.0,17.0,"kg")
+        val reps=LiftRecord(a,x,"Most reps at 17 kg",7.0,9.0,"reps")
+        for(record in listOf(lift,reps,null)){
+            val hidden=a.highlight(record,false,false,false).toString()
+            assertTrue(listOf("private","Studio","kg",today(),"17","13").none {it in hidden})
+            val visible=a.highlight(record,true,true,true).toString()
+            assertTrue(listOf("Studio","kg",today()).all {it in visible})
+            assertFalse("private" in visible)
+        }
+    }
     @Test fun inputErrorsMatchSaveRanges(){
         assertNull("".amount(1.0,700.0,true))
         assertNotNull("".whole(0,10))

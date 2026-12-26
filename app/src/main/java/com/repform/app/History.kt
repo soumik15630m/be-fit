@@ -114,7 +114,10 @@ fun MainActivity.recordBook()=open("Personal records"){
     }
     val hits=remember(app.revision){state.records().asReversed()}.filter {(it.item.e.name+" "+it.kind).contains(q,true)}
     if(hits.isEmpty())Empty("No matching improvements yet")
-    hits.forEach { r->Entry("Trophy",r.item.e.name+" · set "+r.ordinal(),r.session.date.date("d MMM yyyy")+" · "+r.description()){review(r.session)} }
+    hits.forEach {r->
+        Entry("Trophy",r.item.e.name+" · set "+r.ordinal(),r.session.date.date("d MMM yyyy")+" · "+r.description()){review(r.session)}
+        Link("Share record card"){previewHighlight(r.session,r)}
+    }
 }
 
 fun MainActivity.editLoggedSets(a:Session)=open("Edit logged sets"){

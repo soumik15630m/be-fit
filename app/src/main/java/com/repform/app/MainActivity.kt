@@ -72,6 +72,24 @@ class MainActivity:ComponentActivity() {
     private var widget:Snapshot?=null
     private val tone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
     var voice:TextToSpeech?=null
+    private var pendingCard:android.graphics.Bitmap?=null
+    private val cardFile=registerForActivityResult(CreateDocument("image/png")){uri->
+        val image=pendingCard
+        pendingCard=null
+        if(uri!=null && image==null)msg("Reopen the card to save it again.")
+        if(uri!=null && image!=null)lifecycleScope.launch {
+            val ok=withContext(Dispatchers.IO){runCatching {
+                requireNotNull(contentResolver.openOutputStream(uri,"wt")).use {
+                    image.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)
+                }
+            }.getOrDefault(false)}
+            msg(if(ok)"Image saved" else "Could not save image")
+        }
+    }
+    internal fun saveCard(image:android.graphics.Bitmap,name:String){
+        pendingCard=image
+        cardFile.launch("Repform-$name")
+    }
     private var output:String?=null
     private val exportFile=registerForActivityResult(CreateDocument("*/*")){ uri->
         val text=output

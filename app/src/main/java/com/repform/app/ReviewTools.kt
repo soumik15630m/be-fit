@@ -65,18 +65,7 @@ private fun Session.missed()=items.sumOf {m->(m.sets-sets(m).count {!it.skip}).c
             Note(next.why)
         }
     }}
-    Link("Share workout summary"){c.open("Preview workout card"){
-        var loads by remember {mutableStateOf(false)}
-        var date by remember {mutableStateOf(false)}
-        var place by remember {mutableStateOf(false)}
-        Tick("Show weights",loads){loads=it}
-        Tick("Show date",date){date=it}
-        Tick("Show equipment profile",place){place=it}
-        val text=a.shareSummary(loads,date,place)
-        Note(text)
-        Note("Includes exercise names. Session notes and body measurements stay private.")
-        Wide("Save text card","Download"){c.export("workout.txt",text)}
-    }}
+    Link("Share workout summary"){c.previewHighlight(a)}
 }
 
 internal fun Session.shareSummary(loads:Boolean,dateVisible:Boolean,place:Boolean)=buildString {
