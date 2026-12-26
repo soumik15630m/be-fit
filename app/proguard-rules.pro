@@ -13,6 +13,7 @@
             com.repform.app.Day,
             com.repform.app.Cardio,
             com.repform.app.Meal,
+            com.repform.app.Drink,
             com.repform.app.Pic,
             com.repform.app.Walk {
     <fields>;

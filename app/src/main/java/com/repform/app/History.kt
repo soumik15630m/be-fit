@@ -45,7 +45,7 @@ fun Store.records():List<LiftRecord>{
     return trainingLog().filterNot {it.practice}.flatMap { a->a.log.flatMap {book.accept(a,it)} }
 }
 fun Store.recordAlert(x:Item):String? {
-    if(muteRecords || !x.working() || active?.practice==true)return null
+    if(muteRecords || prefs.quiet || !x.working() || active?.practice==true)return null
     val book=RecordBook()
     val all=trainingLog()+listOfNotNull(active)
     for(a in all.filterNot {it.practice})for(row in a.log){

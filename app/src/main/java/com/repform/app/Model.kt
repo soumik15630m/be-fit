@@ -29,7 +29,8 @@ fun List<Double>.mean(suffix:String) = if(isEmpty()) "—" else average().fmt()+
 typealias Food = List<Any>
 fun Food.n(i:Int) = (this[i] as Number).toDouble()
 val Food.title get()=first() as String
-data class Meal(val food:Food,val g:Double,val meal:String)
+data class Meal(val food:Food,val g:Double,val meal:String,val time:String?=null,val quick:Boolean=false)
+data class Drink(val ml:Int,val time:String?,val type:String,val caffeine:Int=0)
 data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0,val activeMs:Long=0,
     val end:Long=0,val distanceKm:Double=0.0,val note:String?=null,val timerOnly:Boolean=false,val environment:String?=null){
     fun millis()=if(activeMs>0)activeMs else min*60000L
@@ -40,7 +41,8 @@ data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=
     var thighs:Double?=null,var hips:Double?=null,var water:Int=0,var sleep:Double?=null,
     var quality:String="Fair",var energy:String?=null,var sore:String="None",
     var h0:Boolean=false,var h1:Boolean=false,var h2:Boolean=false,var h3:Boolean=false,
-    val meals:MutableList<Meal> = mutableListOf(),val cardio:MutableList<Cardio> = mutableListOf()) {
+    val meals:MutableList<Meal> = mutableListOf(),val cardio:MutableList<Cardio> = mutableListOf(),
+    var foodComplete:Boolean=false,val drinks:MutableList<Drink> = mutableListOf()) {
     fun values() = listOf(weight,waist,chest,arms,thighs,hips)
     fun metric(k:String) = if(k=="sleep") sleep else values()[measures.keys.indexOf(k)]
     fun habits()= listOf(h0,h1,h2,h3)
@@ -58,6 +60,7 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     var alarmDays:String="",
     var restAlerts:Boolean=false,var followPlan:Boolean=false,var snooze:Int=10,
     var effortMode:String="RIR",
+    var quiet:Boolean=false,
     var alarmSound:String="Alarm",var alarmBuzz:Boolean=true,var snoozeLimit:Int=3,
     var excludedDates:Set<String> = emptySet(),
     var tempo:List<Int> = listOf(2,1,2),var motion:Boolean=false,var alarm:String="",var sound:Boolean=true,var voice:Boolean=false,
@@ -203,6 +206,13 @@ class Store {
     var stepGoal=0
     var weeklyMinutes=0
     var strideCm=0
+    var fluidGoal=0
+    var bottles=listOf(150,250,350,500)
+    var lastDrink:Drink?=null
+    var targets=listOf(0,0,0,0)
+    var trainingTargets:List<Int> = emptyList()
+    val savedMeals=mutableMapOf<String,List<Meal>>()
+    val favoriteFoods=mutableSetOf<String>()
     var walkMode="Outdoor"
     var autoPause=false
     var timedWalk:Walk?=null

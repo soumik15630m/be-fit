@@ -81,7 +81,7 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
     var date by remember { mutableStateOf(initial) }
     val d=app.s.day(date)
     if(kind=="cardio")WalkControls()
-    if(kind!="water"){Gap(10);DateBox(date,max=today()){date=it};Gap(13)}
+    Gap(10);DateBox(date,max=today()){date=it};Gap(13)
     fun submit(){save();back()}
     key(date){
         when(kind){
@@ -143,18 +143,12 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 }
             }
             else->{
-                var value by remember {mutableStateOf(d.water.toString())}
-                Detail(date.date(),"${d.water} ml")
-                listOf(150,250,350,500).chunked(2).forEach {row->
-                    PairRow { row.forEach { ml->Btn("+ $ml ml",primary=false,modifier=Modifier.weight(1f)){d.water=(d.water+ml).coerceAtMost(50000);submit()} } };Gap(9)
-                }
-                Input("Edit total (ml)",value,true){value=it}
-                Wide("Set total",enabled=value.toIntOrNull() in 0..50000){d.water=value.toInt();submit()}
+                DrinkLog(date,d)
             }
         }
     }
 }
-fun MainActivity.recovery()=open("Muscle recovery map"){
+fun MainActivity.recovery()=open("Muscle workload"){
     Note("Color shows time since the last set. Main muscles count as one set and supporting muscles as half. Actual recovery varies.")
     MuscleMap(s.workload())
     Entry("HeartPulse","Energy & soreness","Update today’s check-in",first=true){log("sleep")}
@@ -171,6 +165,7 @@ fun MainActivity.recovery()=open("Muscle recovery map"){
         Round("ChevronRight"){if(date<today())c.foodDate=date.add(1) else c.msg("Today is the latest day")}
     }
     Panel("Food log"){
+        if(!c.s.prefs.quiet){
         Row(verticalAlignment=Alignment.CenterVertically){Txt(d.total(1).roundToInt().toString(),38,true,theme.accent,spacing=-1.9f);Space(8);Txt("kcal logged",14,color=Sub,modifier=Modifier.offset(y=9.dp))}
         Gap(12)
         Row(Modifier.fillMaxWidth().background(theme.chip,shape).padding(17.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
@@ -178,10 +173,23 @@ fun MainActivity.recovery()=open("Muscle recovery map"){
                 Column(Modifier.weight(1f)){Txt(d.total(i+2).fmt()+" g",19,true);Gap(3);Txt(name,13,color=Sub)}
             }
         }
-        Gap(12);Wide("Log food","Plus"){c.chooseFood()}
-        d.meals.forEachIndexed { i,meal->
-            Entry("Utensils",meal.food.title,"${meal.meal} · ${meal.g.fmt()} g · ${(meal.g*meal.food.n(1)/100).roundToInt()} kcal","Pencil",i==0){c.mealEditor(meal.food,i)}
+            FoodProgress(date,d)
         }
+        Gap(12);Wide("Log food","Plus"){c.chooseFood()}
+        Flex {
+            Link("Quick totals"){c.quickTotals()}
+            Link("Copy meals"){c.copyMeals()}
+            Link("Save meal"){c.saveMeal()}
+        }
+        for((label,rows) in d.meals.withIndex().groupBy {it.value.meal}){
+            Gap(12);H(label,size=17)
+            if(!c.s.prefs.quiet)Txt((1..4).map {i->rows.sumOf {it.value.g*it.value.food.n(i)/100}.fmt()+nutrientUnits[i-1]}.joinToString(" · "),13,color=Sub)
+            rows.forEach { (i,meal)->
+                val amount=if(meal.quick)"Quick entry" else "${meal.g.fmt()} g"
+                Entry("Utensils",meal.food.title,listOfNotNull(meal.time,amount).joinToString(" · "),"Pencil"){c.mealEditor(meal.food,i)}
+            }
+        }
+        if(d.meals.isNotEmpty())Tick("Food log complete for the day",d.foodComplete){d.foodComplete=it;c.save()}
         Note("Estimates only. Brands, portions and cooking methods vary. Use the pack label or save a custom recipe.")
     }
     Gap(15);Panel("Water"){
@@ -234,23 +242,47 @@ fun MainActivity.recipe(){
 fun MainActivity.chooseFood(r:Recipe?=null)=open(if(r==null)"Choose food" else "Add ingredient"){
     var q by remember { mutableStateOf("") }
     Input("",q,hint="Search rice, dal, roti…"){q=it}
-    val items=(foods+s.recipes).filter { it.title.contains(q,true) }
+    var tab by remember {mutableIntStateOf(0)}
+    Tabs(listOf("All","Recent","Favorites"),tab,true){tab=it}
+    val recent=s.days.toSortedMap().values.flatMap {it.meals}.asReversed().filterNot {it.quick}.map {it.food}.distinctBy {it.title}
+    val items=(if(tab==1)recent else foods+s.recipes).filter {it.title.contains(q,true) && (tab!=2 || it.title in s.favoriteFoods)}
     if(items.isEmpty())Empty("Try another food")
     items.forEachIndexed { i,f->Entry("Apple",f.title,"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){mealEditor(f,r=r)} }
 }
 fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null)=open(f.title){
     val meals=s.day(foodDate).meals
     val old=meals.getOrNull(index)
+    if(old?.quick==true){
+        Link("Edit quick totals"){back();quickTotals(index)}
+        Link("Remove entry",color=Red){removeMeal(index)}
+        return@open
+    }
+    var destination by remember {mutableStateOf(foodDate)}
+    var time by remember {mutableStateOf(old?.time?:clockNow())}
     var grams by remember { mutableStateOf(old?.g?.fmt()?:"100") }
     var meal by remember {mutableStateOf(old?.meal?:"Breakfast")}
     Input("Weight (g)",grams,true){grams=it}
-    if(r==null){Gap(13);Choice("Meal",meal,listOf("Breakfast","Lunch","Snack","Dinner")){meal=it}}
-    val g=grams.toDoubleOrNull()?:0.0
-    Note(listOf(" kcal"," g protein"," g carbs"," g fat").mapIndexed { i,suffix->(g*f.n(i+1)/100).fmt()+suffix }.joinToString(" · "))
-    Wide(if(r==null)"Save serving" else "Add ingredient",enabled=g in 1.0..10000.0){
-        val value=Meal(f,g,meal)
-        if(r!=null){r.ingredients+=value;r.recalculate();back();back()}
-        else{ if(index<0)meals+=value else meals[index]=value;save();close() }
+    if(r==null){
+        Gap(13);Choice("Meal",meal,mealNames){meal=it}
+        Input("Custom meal name",meal){meal=it.take(80)}
+        Input("Time (HH:mm)",time){time=it}
+        DateBox(destination,"Log on",max=today()){destination=it}
+        Tick("Favorite food",f.title in app.s.favoriteFoods){
+            if(it)s.favoriteFoods.add(f.title) else s.favoriteFoods.remove(f.title)
+            save()
+        }
     }
-    if(old!=null)Link("Remove entry",color=Red){meals.removeAt(index);save();close()}
+    val g=grams.toDoubleOrNull()?:0.0
+    if(!s.prefs.quiet)Note(nutrientUnits.mapIndexed { i,suffix->(g*f.n(i+1)/100).fmt()+suffix }.joinToString(" · "))
+    Wide(if(r==null)"Save serving" else "Add ingredient",enabled=g in 1.0..10000.0 && meal.isNotBlank() && validClock(time)){
+        val value=Meal(f,g,meal.trim(),time)
+        if(r!=null){r.ingredients+=value;r.recalculate();back();back()}
+        else{
+            if(index>=0)meals.removeAt(index)
+            val dst=s.day(destination)
+            if(destination==foodDate && index>=0)dst.meals.add(index,value) else dst.meals.add(value)
+            s.day(foodDate).foodComplete=false;dst.foodComplete=false;foodDate=destination;save();close()
+        }
+    }
+    if(old!=null)Link("Remove entry",color=Red){removeMeal(index)}
 }

@@ -6,6 +6,32 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun drinkEditsPreserveLegacyTotalsAndCaffeine(){
+        val d=Day(water=350)
+        assertTrue(d.replaceDrink(-1,Drink(250,"08:00","Coffee",80)))
+        assertEquals(600,d.water)
+        assertTrue(d.replaceDrink(0,Drink(300,"08:30","Coffee",85)))
+        assertFalse(d.replaceDrink(-1,Drink(300,"28:00","Coffee")))
+        assertEquals(650,d.water)
+        val s=Store()
+        s.days[today()]=d
+        val restored=backup(gson.toJson(s)).day()
+        assertEquals(85,restored.drinks.single().caffeine)
+        assertTrue(restored.replaceDrink(0,null))
+        assertEquals(350,restored.water)
+    }
+    @Test fun nutritionTargetsSwitchByDateAndMealsKeepTheirPortions(){
+        val s=Store()
+        s.targets=listOf(1,2,3,4)
+        s.trainingTargets=listOf(5,6,7,8)
+        s.day().meals+=Meal(listOf("Lunch",300.0,17.0,20.0,0.0),125.0,"Lunch","12:00")
+        s.savedMeals["Lunch"]=s.day().meals.toList()
+        val copy=backup(gson.toJson(s))
+        assertEquals(s.trainingTargets,copy.goalFor(today()))
+        assertEquals(s.targets,copy.goalFor(today().add(-1)))
+        assertEquals(375.0,copy.day().total(1),0.0)
+        assertEquals(copy.day().meals,copy.savedMeals["Lunch"])
+    }
     @Test fun selectiveRestorePreservesOccupiedDaysAndIsIdempotent(){
         val original=Store()
         original.day().water=500

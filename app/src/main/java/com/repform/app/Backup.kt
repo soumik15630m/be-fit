@@ -12,6 +12,9 @@ fun backup(text:String):Store{
     val s=gson.fromJson(obj,Store::class.java)
     require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
     require(s.walkMode in walkModes)
+    require(s.fluidGoal in 0..50000 && s.bottles.size in 1..6 && s.bottles.all {it in 1..5000})
+    require(s.targets.size==4 && s.trainingTargets.size in listOf(0,4) && (s.targets+s.trainingTargets).all {it in 0..50000})
+    s.lastDrink?.let {require(it.validDrink())}
     s.timedWalk?.let {require(it.timerOnly && it.id>0 && it.breaks>=0 && it.paused>=0 && LocalDate.parse(it.date).toString()==it.date)}
     require(s.myExercises.all { (id,e)->id==e.id && s.validExercise(e) })
     val library=s.catalogWithCustom()
@@ -83,11 +86,17 @@ fun backup(text:String):Store{
     }
     fun food(f:Food){require(f.size==5&&f.title.length<=100&&(1..4).all {f.n(it) in 0.0..1e9})}
     s.recipes.forEach(::food)
+    fun meal(it:Meal){
+        food(it.food)
+        require(it.g in 1.0..10000.0 && it.meal.length<=80 && (it.time==null || validClock(it.time)))
+    }
+    for((name,entries) in s.savedMeals){require(name.isNotBlank() && name.length<=100 && entries.isNotEmpty());entries.forEach(::meal)}
     s.days.forEach { (date,d)->
         checkDate(date)
         require(d.values().filterNotNull().all { it in 0.0..700.0 }&&d.water>=0&&(d.sleep?:0.0) in 0.0..24.0)
         require(d.quality in listOf("Good","Fair","Poor")&&d.energy in listOf(null,"Normal","Low","High")&&d.sore in listOf("None","Mild","Moderate","High"))
-        d.meals.forEach { food(it.food);require(it.g in 1.0..10000.0 && it.meal.length<=80) }
+        d.meals.forEach(::meal)
+        require(d.drinks.all {it.validDrink()} && d.drinks.sumOf {it.ml.toLong()}<=d.water.toLong())
         d.cardio.forEach {
             require((it.min>0 || it.activeMs>0) && it.min>=0 && it.activeMs>=0 && it.steps>=0 && it.kind.length<=80)
             require(it.distanceKm in 0.0..10000.0 && it.note.orEmpty().length<=2000)

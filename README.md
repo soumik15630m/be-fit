@@ -31,6 +31,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Today** has shortcuts for repeat workouts, weight, meals and drinks. Set a fluid goal and preferred bottle sizes. Each drink has an editable volume, time, type and optional caffeine amount. Previously recorded totals remain intact.
+- **Nutrition** supports training-day targets, meal subtotals, quick entries, saved meals and copying servings across dates. Only days marked complete enter weekly target comparisons. Quiet mode in personal settings hides progress photos, streaks, record alerts and nutrition totals.
+
 - **Backups** reports the latest export time, document provider, size and read-back status. Profile flags a portable backup after 30 days without a verified export. **Restore** can replace everything or merge selected categories after preview. Merging preserves the local plan and occupied dates. Imported planned workouts become extra sessions. The rollback slot holds the previous store.
 
 - **Workout alarm** previews the next routine, time and precision. Choose the alarm or notification sound, silent mode, vibration and a snooze limit. Test sound and vibration, skip one date or pause a week, then save. Follow the plan to skip rest days and completed workouts.

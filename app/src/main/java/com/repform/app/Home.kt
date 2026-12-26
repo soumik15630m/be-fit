@@ -164,6 +164,7 @@ import java.time.LocalDate
     }
     Gap(12)
     QuickWalk()
+    QuickEntries()
     Flex {
         Link("Empty workout","Plus"){c.freeWorkout()}
         Link("My routines","ListChecks"){c.savedList()}
@@ -174,7 +175,7 @@ import java.time.LocalDate
             Row(verticalAlignment=Alignment.CenterVertically){
                 H("30 workouts",size=if(width<=365)15 else 16);Space(10);Link("View plan"){c.go(1)}
             }
-            Gap(5);Txt("$count / 30 completed · ${s.streak()} planned in a row",13,color=Sub);Gap(10);Divider();Gap(8)
+            Gap(5);Txt("$count / 30 completed"+if(s.prefs.quiet)"" else " · ${s.streak()} planned in a row",13,color=Sub);Gap(10);Divider();Gap(8)
             val start=i-(i-base)%7
             Row(Modifier.fillMaxWidth().then(swipe),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 for(j in start until min(base+30,start+7)){
@@ -229,7 +230,7 @@ import java.time.LocalDate
         val d=s.day()
         Entry("HeartPulse",if(d.energy==null)"How do you feel?" else listOf("Feeling ready","Maintain your load","Keep it light")[d.level()],
             d.energy?.let { "$it energy · ${d.sore} soreness" }?:"Check in before training",first=true){c.log("sleep")}
-        Entry("Activity","Muscle recovery map","Last 72 hours"){c.recovery()}
+        Entry("Activity","Muscle workload","Last 72 hours"){c.recovery()}
     }
     Gap(18);Panel("Daily habits"){Habits()}
 }

@@ -115,7 +115,7 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
                 Entry("History","All sessions"){c.go(1,2)}
             }
         }
-        2->Photos()
+        2->if(s.prefs.quiet)Note("Progress photos are hidden by quiet mode.") else Photos()
         else->{
             val report=s.report()
             Panel("Last 30 days"){
@@ -149,7 +149,7 @@ fun Store.insights():String{
     val recent=dates.mapNotNull {days[it]}
     val diet=recent.filter {it.meals.isNotEmpty()}
     return "Last 7 days · ${sessions.count {it.date in dates}} workouts, ${diet.size} food log days and ${recent.sumOf {it.minutes()}} minutes of cardio."+
-        if(diet.isEmpty())"" else "\nRecorded protein averaged ${diet.map {it.total(2)}.mean("g")} on logged days. Partial food logs can understate intake."
+        if(diet.isEmpty() || prefs.quiet)"" else "\nRecorded protein averaged ${diet.map {it.total(2)}.mean("g")} on logged days. Partial food logs can understate intake."
 }
 @Composable fun Insights()=Note(app.s.insights())
 @Composable fun Heatmap(){
@@ -165,7 +165,7 @@ fun Store.insights():String{
                     c.open(date.date("EEEE, d MMMM")){
                         val day=app.s.day(date)
                         Detail("Logged sets",count);Detail("Cardio","${day.minutes()} min");Detail("Steps",day.steps())
-                        Detail("Water","${day.water} ml");Detail("Food","${day.total(1).roundToInt()} kcal")
+                        Detail("Water","${day.water} ml");if(!s.prefs.quiet)Detail("Food","${day.total(1).roundToInt()} kcal")
                         sessions.forEach {a->Entry("Dumbbell",a.label(s)){c.review(a)}}
                         Entry("Scale","Measurements"){c.log("weight",date)}
                         Entry("Moon","Sleep"){c.log("sleep",date)}
@@ -222,7 +222,13 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
         pics.chunked(2).forEach { row->PairRow {row.forEach { pic->
             Column(Modifier.weight(1f)){
                 Picture(pic,Modifier.fillMaxWidth().height(180.dp).clip(soft))
-                Flex {Txt(pic.date.date(),13,color=Sub);Round("Trash2",32){c.open("Delete photo?"){Wide("Delete photo",primary=false){pics.remove(pic);c.save();c.back()}}}}
+                Flex {Txt(pic.date.date(),13,color=Sub);Round("Trash2",32){c.open("Delete photo?"){
+                    Wide("Delete photo",primary=false){
+                        val index=pics.indexOfFirst {it===pic}
+                        pics.removeAt(index);c.save();c.back()
+                        c.undoRemoval("Photo"){pics.add(index,pic)}
+                    }
+                }}}
             }
         }} }
     }

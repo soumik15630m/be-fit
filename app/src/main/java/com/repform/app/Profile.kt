@@ -48,7 +48,7 @@ import android.os.Vibrator
         Entry("CalendarDays","Export daily CSV","Measurements, activity, sleep and nutrition"){c.dailyCSV()}
         Entry("BookOpen","Asset licenses"){c.open("Asset licenses"){Note(c.assets.open("licenses.txt").bufferedReader().use{it.readText()})}}
     }
-    Gap(15);Panel("Milestones"){
+    Gap(15);if(!p.quiet)Panel("Milestones"){
         val dates=s.trainingLog().filter {it.i!=-1}.map {it.date}.toSet()
         val log=s.trainingLog()
         val achieved=listOf(dates.isNotEmpty(),dates.any { it.add(-1) in dates&&it.add(-2) in dates },log.sumOf {it.logged().size}>=100,
@@ -80,6 +80,7 @@ fun MainActivity.diagnostics()=open("Device check"){
 fun MainActivity.settings()=open("Personal settings"){
     val p=s.prefs
     var name by remember {mutableStateOf(p.name)}
+    var quiet by remember {mutableStateOf(p.quiet)}
     var height by remember {mutableStateOf(p.height.toString())}
     var sex by remember {mutableStateOf(p.sex.ifBlank { "Off" })}
     var rest by remember {mutableStateOf(p.rest.toString())}
@@ -102,10 +103,12 @@ fun MainActivity.settings()=open("Personal settings"){
     H("Appearance",size=19);Gap(13)
     Choice("Accent",accent,accents.keys.toList()){accent=it}
     Tick("AMOLED black",flags[4]){flags[4]=it};Tick("Reduce motion and pause demos",flags[5]){flags[5]=it}
+    Tick("Quiet mode",quiet){quiet=it}
+    Note("Hide record alerts, milestones, streaks, food totals and progress photos. Existing data stays saved.")
     val valid=height.toIntOrNull() in 100..250 && rest.toIntOrNull() in 0..900 && tempo.indices.all { tempo[it].toIntOrNull() in (if(it==1)0 else 1)..10 }
     if(!valid)Note("Use a height of 100–250 cm, a rest of 0–900 seconds and phases of 1–10 seconds. Pause may be 0.")
     Wide("Save changes",enabled=valid){
-        s.prefs=p.copy(name=name.trim(),height=height.toInt(),sex=if(sex=="Off")"" else sex,rest=rest.toInt(),tempo=tempo.map{it.toInt()},
+        s.prefs=p.copy(name=name.trim(),quiet=quiet,height=height.toInt(),sex=if(sex=="Off")"" else sex,rest=rest.toInt(),tempo=tempo.map{it.toInt()},
             accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=flags[4],motion=flags[5])
         save();back()
     }
