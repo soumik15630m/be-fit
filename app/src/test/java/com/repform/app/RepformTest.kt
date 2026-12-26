@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun circuitOrderTransitionsAndSetGenerators(){
+        val m=Move("floor",3,6,12,load=10.0)
+        val stations=listOf(m,Move("row",2,6,10),Move("push",2,5,10))
+        val sequence=stations.circuit(0,2,2,10,45)!!
+        assertEquals(listOf(10,10,45,10,10,45),sequence.map {it.rest})
+        assertNull(stations.circuit(0,2,17,10,45))
+        val s=Store()
+        s.beginFree("Circuit",sequence)
+        val a=s.active!!
+        repeat(6){n->assertEquals(n,a.item.slot);a.record(false)}
+        assertEquals(-1,a.next())
+        assertEquals(listOf(8.0,9.0,10.0),m.sequence("Pyramid").values.map {it.kg})
+        assertEquals(listOf(12,3,3),m.sequence("Rest-pause").values.map {it.low})
+        assertEquals(listOf(15,15,null),m.sequence("Cluster").values.map {it.rest})
+        assertEquals(sequence,backup(gson.toJson(s)).active!!.moves())
+    }
     @Test fun unequalSidesDoNotDoubleWork(){
         val s=Store()
         val e=exercises.values.first {it.side && it.gear>0 && !it.sec}

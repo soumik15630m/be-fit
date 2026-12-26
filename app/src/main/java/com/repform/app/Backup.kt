@@ -181,6 +181,7 @@ fun backup(text:String):Store{
     s.custom.forEach { (id,kg)->require(id in library&&kg in .1..100.0) }
     s.timer?.let { require(it.kind in listOf("Hold","Rest","Countdown","Stopwatch") && it.side in 0..2 && it.start>0 && it.left>=0 && (it.kind!="Hold"||s.active!=null)) }
     s.migrateClocks()
+    require(s.rounds>=0)
     require(s.laps.all {it.isFinite() && it>=0})
     mapOf("Rest" to s.timer,"Hold" to s.hold,"Stopwatch" to s.stopwatch,"Countdown" to s.countdown,"Intervals" to s.intervalClock)
         .forEach {(kind,t)->if(t!=null)require(t.kind==kind && t.start>0 && t.side in 0..2 && t.left.isFinite() &&

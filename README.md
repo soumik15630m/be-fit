@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Build a circuit from at least three routine slots. The rounds expand into editable stations within the 48-slot limit. Use Set method → Generate for rest-pause, cluster or pyramid targets. Count completed rounds during a countdown in Timers.
+
 - For unilateral movements choose Log left and right separately. Enter zero for an unfinished second side. Corrections and CSV preserve both results. Total volume uses the actual work and separate sides do not drive automatic load increases.
 
 - Weekly split → Training blocks lets you preview a sequence of weekly percentages across unstarted dates, designate an optional final test and review sets, volume and records by week. Each date stays editable.
@@ -168,7 +170,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 - Open a lift in **Weights** to see the next target and its reasoning. The player and quick logs highlight new heaviest lifts and best set scores (load times count, or count alone for bodyweight). Save setup notes from the player or exercise details. They follow that exercise across routines.
 
 - **Train → Plan → Edit routines** changes a recurring Push, Pull, Legs or Light lineup across cycles. Open a day and use **Edit day** for an independent lineup or to switch that day to a different routine. Select **Follow** to return a customized day to its recurring routine.
-- Use the arrows to reorder moves. Tap a move to edit sets, rep or hold ranges and rest time, replace it or remove it. Apply edits to the draft, then save the routine or day. The editor supports 1–12 distinct exercises. Existing sessions retain their original targets.
+- Use the arrows to reorder moves. Tap a move to edit sets, rep or hold ranges and rest time, replace it or remove it. Apply edits to the draft, then save the routine or day. The editor supports 1–48 slots including repeats. Existing sessions retain their original targets.
 - Custom lineups keep their order and set counts from the first week. Bodyweight mode and low-readiness adjustments still apply. **Restore original routine** brings back the built-in order, introductory set limits and optional plate sorting.
 
 - **Train → Weights** lists loaded exercises. Tap a lift to see its last set, heaviest set and history. Choose **Automatic** for history-based progression or **Fixed** for one shared weight across routines. The current equipment limit and plate setup apply to planned loads.

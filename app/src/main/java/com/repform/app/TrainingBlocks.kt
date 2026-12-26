@@ -49,7 +49,7 @@ internal fun Store.applyBlock(b:TrainingBlock,targets:Map<Int,List<Move>>){
     dayRoutines.putAll(targets)
     blocks+=b
 }
-internal fun MainActivity.blockPlanner()=open("Training blocks"){
+internal fun MainActivity.blockPlanner():Unit=open("Training blocks"){
     val state=app.s
     for(b in state.blocks.asReversed()){
         val done=b.slots.keys.count {state.done(it)!=null}
@@ -90,7 +90,7 @@ internal fun MainActivity.blockPlanner()=open("Training blocks"){
     }
 }
 
-private fun MainActivity.blockReview(b:TrainingBlock)=open(b.name){
+private fun MainActivity.blockReview(b:TrainingBlock):Unit=open(b.name){
     val records=s.records()
     for((week,pct) in b.percentages.withIndex()){
         val indices=b.slots.filterValues {it==week}.keys

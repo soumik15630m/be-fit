@@ -99,11 +99,11 @@ data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int,val named
 const val MAX_MOVES=48
 internal val routineSections=listOf("Warm-up","Main work","Accessories","Cooldown")
 data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false,
-    val section:String?=null,val optional:Boolean=false,val load:Double?=null,val targets:Map<Int,SetGoal>?=null){
+    val section:String?=null,val optional:Boolean=false,val load:Double?=null,val targets:Map<Int,SetGoal>?=null,val method:String?=null){
     val exercise get()=exercises.getValue(id)
     fun valid(library:Map<String,Exercise> = exercises):Boolean{
         val max=library[id]?.maxValue?:return false
-        return (section==null || section in routineSections) && (load==null || (library.getValue(id).gear>0 && load in 0.0..100.0)) &&
+        return method.orEmpty().length<=100 && (section==null || section in routineSections) && (load==null || (library.getValue(id).gear>0 && load in 0.0..100.0)) &&
             targets.orEmpty().all {(n,g)->n in 0 until sets && g.valid(library.getValue(id),this)} &&
             sets in 1..20 && lo in 1..max && hi in lo..max && (rest==null || rest in 0..900)
     }
@@ -300,6 +300,7 @@ class Store {
     var timer:Timer?=null
     var hold:Timer?=null
     var countdown:Timer?=null
+    var rounds=0
     var stopwatch:Timer?=null
     val laps=mutableListOf<Double>()
     var intervalClock:Timer?=null

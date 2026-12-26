@@ -73,8 +73,9 @@ internal fun Store.runIntervals(program:Intervals){
     s.countdown?.let {TimerView(it)}?:run{
         var sec by remember {mutableStateOf("60")}
         Input("Countdown in seconds",sec,true,issue=sec.whole(1,7200)){sec=it}
-        Wide("Start countdown",enabled=sec.toIntOrNull() in 1..7200){s.countdown=Timer("Countdown",sec.toDouble());c.save()}
+        Wide("Start countdown",enabled=sec.toIntOrNull() in 1..7200){s.rounds=0;s.countdown=Timer("Countdown",sec.toDouble());c.save()}
     }
+    RoundCounter()
     s.intervalClock?.let {t->
         val phase=s.runningIntervals?.phase(t.seconds())
         if(phase!=null)H(phase.first+" · "+clock(phase.second),size=18)

@@ -133,6 +133,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
             else c.chooseExercises(moves.mapIndexed {i,m->c.s.guide(m.id,i,m)}){draft.change(moves+it)}
         }
     }
+    if(moves.size>=3)Link("Build a circuit"){c.circuitEditor(draft)}
     if(moves.isNotEmpty())Link("Export lineup","Download"){c.shareLineup(moves)}
     if(draft.previous!=null)Link("Undo last change","Undo2"){draft.undo()}
     if(moves.size<MAX_MOVES)Link("Copy from a routine or day"){c.copyInto(draft)}
@@ -201,6 +202,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
                 Txt("${move.sets} × $range $unit$side",13,color=Sub)
                 val detail=buildList {
                     move.section?.let {add(it)}
+                    move.method?.let {add(it)}
                     if(move.optional)add("Optional")
                     if(move.pair)add("Superset ↓")
                     if(e.gear>0)add(c.s.guide(e.id,move=move).weight())
@@ -265,6 +267,7 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
     var rest by mutableStateOf(original.rest?.toString().orEmpty())
     var pair by mutableStateOf(original.pair)
     var targets by mutableStateOf(original.targets.orEmpty())
+    var method by mutableStateOf(original.method)
     open(e.name){
         Choice("Section",section,routineSections){section=it}
         Tick("Optional · choose before starting",optional){optional=it}
@@ -286,8 +289,17 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
             if(pair)Note("Alternate sets. Rest after the second exercise in each round.")
         }
         val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull(),pair,section,optional,load.toDoubleOrNull(),
-            targets.filterKeys {it<(sets.toIntOrNull()?:0)}.ifEmpty {null})
-        if(updated.sets in 1..20)SetPlanner(updated){targets=it}
+            targets.filterKeys {it<(sets.toIntOrNull()?:0)}.ifEmpty {null},method)
+        if(updated.sets in 1..20){
+            Choice("Set method",method?:"Regular",setStyles){
+                method=it.takeUnless {label->label=="Regular"}
+            }
+            if(method in setStyles){
+                Note("Generate replaces individual targets. Rest-pause uses shorter follow-ups with 20 s breaks. Clusters repeat the minimum with 15 s breaks. Pyramids descend from max to min and ramp an explicit load from 80% to 100%. Edit the generated sets below.")
+                Link("Generate "+method+" sets"){targets=updated.sequence(requireNotNull(method))}
+            }else if(method==null && targets.isNotEmpty())Link("Clear set overrides"){targets=emptyMap()}
+            SetPlanner(updated){targets=it}
+        }
         val valid=updated.valid() && load.amount(0.0,100.0,true)==null && (rest.isBlank()||updated.rest!=null)
         if(!valid)Txt("Enter 1–20 sets, a range from 1 to ${e.maxValue} and rest from 0 to 900 seconds.",13,color=Red)
         Wide("Apply to draft","Check",enabled=valid){
