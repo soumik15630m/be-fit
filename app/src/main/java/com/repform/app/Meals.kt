@@ -26,7 +26,7 @@ internal fun MainActivity.quickTotals(index:Int=-1)=open("Quick totals"){
     val values=remember {nutrientUnits.indices.map {old?.food?.n(it+1)?.fmt().orEmpty()}.toMutableStateList()}
     Input("Name",title,hint="Quick entry"){title=it}
     Choice("Meal",label,mealNames){label=it}
-    Input("Time",time,issue=time.timeError()){time=it}
+    TimeEntry("Time",time){time=it}
     Note("Enter the serving total. Missing macros will count as zero.")
     nutrientUnits.forEachIndexed {i,u->Input(u.trim(),values[i],true,next=i<3,issue=values[i].amount(0.0,50000.0,true)){values[i]=it}}
     val numbers=values.map {it.ifBlank {"0"}.toDoubleOrNull()?:-1.0}

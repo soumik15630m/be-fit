@@ -102,14 +102,14 @@ internal fun Context.receiveReminder(intent:Intent){
 internal fun MainActivity.reminderList()=open("Named alarms & reminders"){
     val state=app.s
     state.reminders.forEachIndexed {i,r->
-        Entry("Timer",r.name,r.type+" · "+r.time+" · "+if(r.enabled)r.once?:r.days.map {weekLabels[it-'1']}.joinToString() else "Off","Pencil"){editReminder(i)}
+        Entry("Timer",r.name,r.type+" · "+clockText(r.time)+" · "+if(r.enabled)r.once?:r.days.map {weekLabels[it-'1']}.joinToString() else "Off","Pencil"){editReminder(i)}
     }
     Link("Add reminder","Plus"){editReminder(-1)}
     var from by remember {mutableStateOf(state.quietFrom)}
     var to by remember {mutableStateOf(state.quietTo)}
     Note("Quiet hours apply to these reminders only. Matching times turn quiet hours off. Reminders inside quiet hours are skipped. Android may delay non-workout reminders.")
-    Input("Quiet from",from,next=true,issue=from.timeError()){from=it}
-    Input("Until",to,issue=to.timeError()){to=it}
+    TimeEntry("Quiet from",from){from=it}
+    TimeEntry("Until",to){to=it}
     Wide("Save quiet hours",enabled=validClock(from) && validClock(to)){
         state.quietFrom=from;state.quietTo=to;save();back()
     }
@@ -121,7 +121,7 @@ internal fun MainActivity.sessionPreview(i:Int){
     val r=s.reminders.getOrNull(i)?:return
     val program=r.session?:return
     val moves=if(program in types)s.routine(types.indexOf(program)) else s.savedRoutines[program.removePrefix("My · ")]?:return
-    open(r.name+" · "+r.time){
+    open(r.name+" · "+clockText(r.time)){
         Note("Extra session · $program. Your regular program stays in place.")
         val skip=remember {mutableStateListOf<Int>()}
         moves.forEachIndexed {n,m->
@@ -153,7 +153,7 @@ internal fun MainActivity.editReminder(i:Int,date:String?=null):Unit=open("Remin
         Tick("One date only",single){single=it}
     }
     Input("Name",name,hint=session?:type,next=true){name=it}
-    Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
+    TimeEntry("Time",time){time=it}
     if(session!=null && single)DateBox(exact,"Workout date"){exact=it}
     else Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
         weekLabels.forEachIndexed {j,label->

@@ -73,7 +73,7 @@ internal fun MainActivity.removeDrink(d:Day,i:Int){
     Note("Each drink adds its volume once. All beverages count toward your fluid goal.")
     if(d.drinks.isNotEmpty())Link("Undo last drink","Undo2"){c.removeDrink(d,d.drinks.lastIndex)}
     d.drinks.withIndex().toList().asReversed().forEach {(i,x)->
-        Entry("Droplets",x.type+" · ${x.ml} ml",listOfNotNull(x.time,if(x.caffeine>0)"${x.caffeine} mg caffeine" else null).joinToString(" · "),"Pencil"){c.editDrink(d,i)}
+        Entry("Droplets",x.type+" · ${x.ml} ml",listOfNotNull(x.time?.let {c.clockText(it)},if(x.caffeine>0)"${x.caffeine} mg caffeine" else null).joinToString(" · "),"Pencil"){c.editDrink(d,i)}
     }
     val tracked=d.drinks.sumOf {it.ml}
     var total by remember(d.water){mutableStateOf(d.water.toString())}
@@ -91,7 +91,7 @@ private fun MainActivity.editDrink(d:Day,i:Int)=open(if(i<0)"Add drink" else "Ed
     var caffeine by remember {mutableStateOf(x?.caffeine?.toString().orEmpty())}
     Choice("Beverage",type,beverages){type=it}
     Input("Volume (ml)",ml,true,next=true,issue=ml.whole(1,50000)){ml=it}
-    Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
+    TimeEntry("Time",time){time=it}
     Input("Caffeine (mg) · optional",caffeine,true,issue=caffeine.whole(0,5000,true)){caffeine=it}
     val next=Drink(ml.toIntOrNull()?:0,time,type,caffeine.ifBlank {"0"}.toIntOrNull()?:-1)
     Wide("Save drink",enabled=next.validDrink()){

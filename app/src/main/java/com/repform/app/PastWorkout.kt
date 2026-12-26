@@ -29,7 +29,7 @@ internal fun MainActivity.checkLongGap(){
         var time by remember {mutableStateOf(stampTime(initial))}
         Note("No sets logged for at least three hours. Check the end time before counting the gap.")
         DateBox(day,"Ended on",max=today()){day=it}
-        Input("End time",time,issue=time.timeError()){time=it}
+        TimeEntry("End time",time){time=it}
         val end=timestamp(day,time)
         if(end==null || end !in last..now())Note("Choose a time after the last set and no later than now.")
         else Detail("Training time",clock(((end-a.start-a.breaks)/1000).toInt()))
@@ -67,7 +67,7 @@ internal fun MainActivity.pastWorkout()=chooseExercises(emptyList()){moves->
         var title by remember {mutableStateOf("")}
         Input("Workout name",title,hint="Free workout"){title=it}
         DateBox(date,max=today()){date=it}
-        Input("Actual start (HH:mm)",time,next=true,issue=time.timeError()){time=it}
+        TimeEntry("Actual start",time){time=it}
         Input("Duration in minutes",minutes,true,issue=minutes.whole(1,1440)){minutes=it}
         val start=timestamp(date,time)
         val duration=minutes.toIntOrNull()

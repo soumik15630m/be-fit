@@ -64,7 +64,8 @@ val LocalApp=staticCompositionLocalOf<MainActivity>{error("no activity")}
 val app @Composable get()=LocalApp.current.also { it.revision }
 @Composable fun Txt(s:String,size:Int=16,bold:Boolean=false,color:Color=Ink,modifier:Modifier=Modifier,
     spacing:Float=if(bold)-.02f*size else 0f,line:Float=size*1.45f,font:FontFamily=regular,align:TextAlign=TextAlign.Start){
-    BasicText(s,modifier,style=TextStyle(color=color,fontSize=size.sp,fontFamily=font,fontWeight=if(bold)FontWeight.Bold else FontWeight.Normal,
+    val decimal=remember(LocalConfiguration.current){separator()}
+    BasicText(s.regionalNumbers(decimal),modifier,style=TextStyle(color=color,fontSize=size.sp,fontFamily=font,fontWeight=if(bold)FontWeight.Bold else FontWeight.Normal,
         lineHeight=line.sp,letterSpacing=spacing.sp,textAlign=align,platformStyle=PlatformTextStyle(includeFontPadding=false),
         lineHeightStyle=LineHeightStyle(LineHeightStyle.Alignment.Center,LineHeightStyle.Trim.None)))
 }
@@ -245,7 +246,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
         }
     }
     BasicTextField(shown,{ input->
-        val it=input.text
+        val it=if(number)input.text.replace(separator(),'.') else input.text
         if(!number || it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,3})?"))){
             val accepted=if(number)it.replace(',','.') else it.take(if(multi)2000 else 100)
             field=input.copy(text=accepted)
@@ -261,7 +262,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
             }
             .background(theme.bg,soft).border(1.dp,if(issue!=null)Red else if(focused)theme.accent else if(theme.light || theme.contrast)Sub else Color(0xff3a4148),soft).padding(13.dp),
         textStyle=TextStyle(color=Ink,fontFamily=regular,fontSize=16.sp),singleLine=!multi,cursorBrush=SolidColor(theme.accent),
-        visualTransformation=if(password)androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        visualTransformation=if(password)androidx.compose.ui.text.input.PasswordVisualTransformation() else if(number)decimalField else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardActions=androidx.compose.foundation.text.KeyboardActions(
             onNext={
                 if(nextField!=null)nextField.requestFocus()
@@ -304,7 +305,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
         dialog.datePicker.maxDate=time(maxOf(max,min))
         dialog.show()
     }.padding(12.dp)){
-        Txt(if(value=="")"dd/mm/yyyy" else value.date("dd/MM/yyyy"));Icon("CalendarDays",18,Ink)
+        Txt(if(value=="")"Choose date" else value.date("dd/MM/yyyy"));Icon("CalendarDays",18,Ink)
     }
 }
 @Composable fun Tick(label:String,on:Boolean,change:(Boolean)->Unit){

@@ -113,7 +113,7 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 var another by remember {mutableStateOf(false)}
                 if(!selected && values[0].isNotBlank()){
                     Tick("Record another weigh-in even at the same weight",another){another=it}
-                    Input("Reading time (HH:mm)",time,issue=time.timeError()){time=it}
+                    TimeEntry("Reading time",time){time=it}
                     Input("Source · optional",source){source=it}
                     Input("Context · travel, after training…",context){context=it}
                     Input("Weigh-in note",note,multi=true){note=it}
@@ -158,8 +158,8 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 val times=SleepTimes(bed,wake,naps.toIntOrNull()?:-1)
                 if(clock){
                     Note("Log on the wake date. A later bedtime means the previous evening.")
-                    Input("Bedtime (HH:mm)",bed,issue=bed.timeError()){bed=it}
-                    Input("Wake time (HH:mm)",wake,issue=wake.timeError()){wake=it}
+                    TimeEntry("Bedtime",bed){bed=it}
+                    TimeEntry("Wake time",wake){wake=it}
                     Input("Additional nap minutes",naps,true,issue=naps.whole(0,1440)){naps=it}
                     Detail("Including naps",times.minutes()?.let {(it/60.0).fmt()+" h"}?:"Check times and nap length")
                 }
@@ -264,7 +264,7 @@ fun MainActivity.recovery()=open("Muscle workload"){
             if(!c.s.prefs.quiet)Txt((1..4).map {i->rows.sumOf {it.value.g*it.value.food.n(i)/100}.fmt()+nutrientUnits[i-1]}.joinToString(" · "),13,color=Sub)
             rows.forEach { (i,meal)->
                 val amount=if(meal.quick)"Quick entry" else "${meal.g.fmt()} g"
-                Entry("Utensils",c.s.foodTitle(meal.food),listOfNotNull(meal.time,amount).joinToString(" · "),"Pencil"){c.mealEditor(meal.food,i)}
+                Entry("Utensils",c.s.foodTitle(meal.food),listOfNotNull(meal.time?.let {c.clockText(it)},amount).joinToString(" · "),"Pencil"){c.mealEditor(meal.food,i)}
             }
         }
         if(d.meals.isNotEmpty())Tick("Food log complete for the day",d.foodComplete){d.foodComplete=it;c.save()}
@@ -354,7 +354,7 @@ fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?
     if(r==null){
         Gap(13);Choice("Meal",meal,mealNames){meal=it}
         Input("Custom meal name",meal,issue=if(meal.isBlank())"Enter a meal name" else null){meal=it.take(80)}
-        Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
+        TimeEntry("Time",time){time=it}
         if(!planning)DateBox(destination,"Log on",max=today()){destination=it}
         Tick("Favorite food",f.title in app.s.favoriteFoods){
             if(it)s.favoriteFoods.add(f.title) else s.favoriteFoods.remove(f.title)

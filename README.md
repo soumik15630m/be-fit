@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Dates, time pickers, alarm summaries, decimal entry and displayed measurements follow regional settings. The calendar can follow the system first weekday or use an override. Older history shows years. Machine-readable exports and saved numbers keep canonical formats.
+
 - Install the separately signed Repform-Wear APK on a paired Wear OS watch. Log individual sets, choose rest seconds and use wrist walk controls with a watch step counter. Allow notifications and motion first. Background rest cues may be delayed. Google Play services Wearable 20.0.1 queues transfers offline. After reconnecting open Profile → Wear OS on the phone, check records and import or skip. Phone OTA only selects the phone APK.
 
 - Nutrition → Scan barcode or nutrition label uses bundled Google ML Kit barcode 17.3.0 and Latin text recognition 16.0.1. Photograph the package or select an image. Link valid codes to your custom foods. Check all values and the gram serving before saving. No online product database is consulted.

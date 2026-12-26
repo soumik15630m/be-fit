@@ -25,7 +25,7 @@ internal fun Store.tapeHistory(label:String)=days.toSortedMap().mapNotNull {(dat
     if(d.readings.isNotEmpty()){
         Note("Tap any reading to use it in the weight trend, then save. Earlier readings are retained.")
         d.readings.asReversed().forEach {r->
-            Entry("Weight",r.kg.fmt()+" kg · "+r.time,listOf(r.source,r.context,r.note).filter {it.isNotEmpty()}.joinToString(" · ")){select(r.kg)}
+            Entry("Weight",r.kg.fmt()+" kg · "+app.clockText(r.time),listOf(r.source,r.context,r.note).filter {it.isNotEmpty()}.joinToString(" · ")){select(r.kg)}
         }
     }
 }

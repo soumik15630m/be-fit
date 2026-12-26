@@ -19,7 +19,7 @@ fun unit(k:String) = if(k=="weight") "kg" else "cm"
 fun now() = System.currentTimeMillis()
 fun today() = LocalDate.now().toString()
 fun String.add(n:Int) = LocalDate.parse(this).plusDays(n.toLong()).toString()
-fun String.date(pattern:String="d MMM") = LocalDate.parse(this).format(DateTimeFormatter.ofPattern(pattern,Locale.UK))
+fun String.date(pattern:String="d MMM") = localDateText(LocalDate.parse(this),pattern)
 fun Int.pad() = toString().padStart(2,'0')
 fun Number.fmt():String = (round(toDouble()*100)/100).toString().removeSuffix(".0")
 fun clock(sec:Int) = (if(sec>=3600) "${sec/3600}:" else "")+(sec/60%60).pad()+":"+(sec%60).pad()
@@ -239,7 +239,10 @@ class Store {
     val journalEntries=mutableMapOf<String,Map<String,String>>()
     var plan=cycle(today())
     var split:List<Int> = emptyList()
+    var followsWeek:Boolean?=null
     var weekStart=1
+        get()=if(followsWeek?: (field==1))firstDay() else field
+        set(value){field=value;followsWeek=false}
     val weekNames=mutableMapOf<Int,String>()
     var rotation:List<String> = emptyList()
     var rotationStart=""

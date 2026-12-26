@@ -101,8 +101,12 @@ fun MainActivity.calendar(){
     val offset=(month.atDay(1).dayOfWeek.value-state.weekStart+7)%7
 
     Tabs(listOf("Month","Week","Agenda"),view,true){view=it}
-    val labels=listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday")
-    Choice("Start of week",labels[state.weekStart-1],labels){state.weekStart=labels.indexOf(it)+1;save()}
+    val labels=java.time.DayOfWeek.values().map {it.getDisplayName(java.time.format.TextStyle.FULL,java.util.Locale.getDefault())}
+    val automatic="System · "+labels[firstDay()-1]
+    Choice("Start of week",if(state.followsWeek?: (state.weekStart==firstDay()))automatic else labels[state.weekStart-1],listOf(automatic)+labels){
+        if(it==automatic)state.followsWeek=true else state.weekStart=labels.indexOf(it)+1
+        save()
+    }
     DateBox(selection.toString(),"Jump to date"){selection=LocalDate.parse(it)}
     val scheduled=state.plan.indices.groupBy {state.plan[it].date}
     val completed=state.sessions.map {it.i}.toSet()
@@ -171,7 +175,7 @@ fun MainActivity.calendar(){
     H(day.date("EEEE, d MMM"),size=17)
     val planned=scheduled[day].orEmpty()
     val extra=state.extraSessions(day)
-    extra.forEach {(i,r)->Entry("Timer",r.time+" · "+r.name,r.session.orEmpty()){sessionPreview(i)}}
+    extra.forEach {(i,r)->Entry("Timer",clockText(r.time)+" · "+r.name,r.session.orEmpty()){sessionPreview(i)}}
     Link("Schedule another session","Plus"){editReminder(-1,day)}
     if(planned.isEmpty() && extra.isEmpty() && day !in logged)Note("No workout scheduled")
     for(i in planned){

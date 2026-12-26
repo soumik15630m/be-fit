@@ -6,6 +6,17 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun regionalWeekDatesAndDecimalsRespectTheDevice(){
+        val us=java.util.Locale.US
+        val fr=java.util.Locale.FRANCE
+        assertEquals(7,firstDay(us))
+        assertEquals(1,firstDay(fr))
+        assertEquals("10,5 kg · 1.8.0","10.5 kg · 1.8.0".regionalNumbers(separator(fr)))
+        assertTrue(localDateText(java.time.LocalDate.parse("2020-06-21"),"d MMM",fr).contains("2020"))
+        val s=Store()
+        s.weekStart=3
+        assertEquals(3,backup(gson.toJson(s)).weekStart)
+    }
     @Test fun repeatedWatchDeliveryIsIdempotentAcrossRestore(){
         val s=Store()
         val time=now()-120000

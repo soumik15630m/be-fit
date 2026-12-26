@@ -173,10 +173,10 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
     var holiday by remember {mutableStateOf(today())}
     val accent=LocalPalette.current.accent
     Flex {
-        Txt(time,34,true,accent)
+        Txt(clockText(time),34,true,accent)
         Chip("Change time"){
             val at=LocalTime.parse(time)
-            TimePickerDialog(this@alarmEditor,{_,h,m->time=h.pad()+":"+m.pad()},at.hour,at.minute,true).show()
+            TimePickerDialog(this@alarmEditor,{_,h,m->time=h.pad()+":"+m.pad()},at.hour,at.minute,android.text.format.DateFormat.is24HourFormat(this@alarmEditor)).show()
         }
     }
     Gap(14)
@@ -200,7 +200,7 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
     val next=if(follow)nextScheduledAlarm(time,s.alarmDates()-excluded,ZonedDateTime.now())
         else if(days.isEmpty())null else nextAlarm(time,days,ZonedDateTime.now(),excluded)
     val local=next?.let {java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault())}
-    Note(if(local==null)"No upcoming alarm" else "Next · "+local.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM, HH:mm"))+
+    Note(if(local==null)"No upcoming alarm" else "Next · "+local.toLocalDate().toString().date()+" · "+clockText(local.toLocalTime().toString().take(5))+
         " · "+(s.plan.firstOrNull {it.date==local.toLocalDate().toString()}?.label?:"No routine")+
         if(precise())" · Exact" else " · Approximate")
     if(local!=null)Link("Skip next reminder"){excluded=excluded+local.toLocalDate().toString()}

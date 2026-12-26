@@ -29,9 +29,9 @@ import android.os.Vibrator
         Entry("Settings","Personal settings","Appearance, training & cues"){c.settings()}
         Entry("Clock3","Workout alarm",when {
             p.alarm.isEmpty()->"Off · Set time and weekdays"
-            p.alarmDays.isEmpty()->p.alarm+" · While open only"
-            p.followPlan->p.alarm+" · Follows workout dates"
-            else->p.alarm+" · "+p.alarmDays.length.quantity("day")+" a week"
+            p.alarmDays.isEmpty()->c.clockText(p.alarm)+" · While open only"
+            p.followPlan->c.clockText(p.alarm)+" · Follows workout dates"
+            else->c.clockText(p.alarm)+" · "+p.alarmDays.length.quantity("day")+" a week"
         }){c.alarmEditor()}
         Entry("Dumbbell","Dumbbells & plates",s.locationName()+" · "+if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
         Entry("Timer","Timers & stopwatch"){c.tools()}
