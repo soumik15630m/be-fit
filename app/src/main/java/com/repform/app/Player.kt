@@ -41,7 +41,7 @@ internal fun Int.setCountLabel()=if(this==1)"1 set" else "$this sets"
     Column(Modifier.fillMaxWidth().background(theme.accent.copy(.09f),shape).padding(7.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(5.dp)){
             Ring((if(t.kind=="Stopwatch")t.seconds()%60/60 else t.seconds()/max(1.0,t.initial)).toFloat(),23)
-            Txt(t.kind+if(t.side==0)"" else " · Side ${t.side}",13,modifier=Modifier.widthIn(max=67.dp))
+            Txt(t.kind+if(t.side==0)"" else " · Side ${t.side}",13,modifier=Modifier.widthIn(max=if(rest)67.dp else 90.dp))
             Txt(t.display(),17,true,theme.accent,Modifier.weight(1f))
             Round(if(t.paused)"Play" else "Pause",32,label=if(t.paused)"Resume ${t.kind}" else "Pause ${t.kind}"){t.toggle();c.save()}
             if(rest)Chip("+15s",small=true){ t.left+=15;t.initial+=15;c.save() }
