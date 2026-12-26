@@ -15,7 +15,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 const val REPO="soumik15630m/be-fit"
-data class Release(val code:Int,val name:String,val url:String,val digest:String)
+data class Release(val code:Int,val name:String,val url:String,val digest:String,val bytes:Long,val notes:String)
 fun parseRelease(json:String):Release?{
     val root=JsonParser.parseString(json).asJsonObject
     if(root["draft"].asBoolean||root["prerelease"].asBoolean)return null
@@ -29,7 +29,10 @@ fun parseRelease(json:String):Release?{
     require(url=="https://github.com/$REPO/releases/download/$tag/$name")
     val digest=asset["digest"].asString
     require(Regex("sha256:[0-9a-f]{64}").matches(digest))
-    return Release(name.substringAfter('-').substringBefore('.').toInt(),tag.drop(1),url,digest.drop(7))
+    val size=asset["size"]?.asLong?:0L
+    require(size in 0..150_000_000L)
+    val notes=root["body"]?.takeUnless { it.isJsonNull }?.asString.orEmpty().trim().take(3000)
+    return Release(name.substringAfter('-').substringBefore('.').toInt(),tag.drop(1),url,digest.drop(7),size,notes)
 }
 
 class Updater(private val c:MainActivity){
@@ -38,9 +41,14 @@ class Updater(private val c:MainActivity){
     private var release by mutableStateOf<Release?>(null)
     private var ready by mutableStateOf(false)
     private var busy by mutableStateOf(false)
+    private var transfer by mutableStateOf<Job?>(null)
+    private var progress by mutableLongStateOf(0)
+    private var checked by mutableLongStateOf(0)
+    private var latest by mutableStateOf<Release?>(null)
     private val file get()=File(c.cacheDir,"updates/Repform.apk")
     fun automatic(){
-        if(prefs.getBoolean("auto",false)&&now()-prefs.getLong("checked",0)>86400000L)checkLatest()
+        checked=prefs.getLong("checked",0)
+        if(prefs.getBoolean("auto",false)&&now()-checked>86400000L)checkLatest()
     }
     fun show()=c.open("Offline & updates"){
         var enabled by remember { mutableStateOf(prefs.getBoolean("auto",false)) }
@@ -48,10 +56,30 @@ class Updater(private val c:MainActivity){
         Note("Workouts, exercise models and logs are available offline. Updates come from GitHub Releases for $REPO. No training data is sent.")
         Tick("Check on launch, at most once a day",enabled){ enabled=it;prefs.edit().putBoolean("auto",it).apply() }
         Note(summary)
+        if(checked>0)Detail("Last successful check",java.text.DateFormat.getDateTimeInstance().format(java.util.Date(checked)))
         Wide("Check for updates","RefreshCw",false,!busy){checkLatest()}
+        latest?.let { r->
+            Gap(10)
+            Detail("Latest release",r.name)
+            if(r.notes.isNotBlank())Note(r.notes)
+        }
         release?.let { r->
+            if(r.bytes>0){
+                Detail("Download space","${(r.bytes+1023)/1024} KB")
+                Detail("Available","${c.cacheDir.usableSpace/1048576} MB")
+                Note("Android needs additional space to install the update.")
+            }
+            if(transfer!=null){
+                Note(if(r.bytes>0)"${progress*100/r.bytes}% downloaded" else "${progress/1024} KB downloaded")
+                Wide("Cancel download",primary=false){transfer?.cancel()}
+            }
+            Link("Back up before updating","Download"){c.backups()}
             Wide(if(ready)"Install ${r.name}" else "Download ${r.name}","Download",enabled=!busy){
                 if(ready)install() else download(r)
+            }
+            if(!busy){
+                Link("Remind me later","Clock3"){c.back()}
+                Link("Skip automatic prompts for ${r.name}","X"){prefs.edit().putInt("skip",r.code).apply();c.back()}
             }
         }
         if(ready)Note("Android will ask for confirmation. If prompted to allow installs from Repform, return here and tap Install again.")
@@ -71,28 +99,37 @@ class Updater(private val c:MainActivity){
                         when(http.responseCode){
                             404->null
                             200->parseRelease(http.inputStream.bufferedReader().use{it.readText()})
-                            else->error("GitHub unavailable")
+                            403,429->error("GitHub limited this check. Try later.")
+                            else->error("GitHub unavailable. Try later.")
                         }
                     }finally {http.disconnect()}
                 }
-                prefs.edit().putLong("checked",now()).apply()
+                checked=now()
+                prefs.edit().putLong("checked",checked).apply()
+                latest=found
                 release=found?.takeIf {it.code>BuildConfig.VERSION_CODE}
                 ready=false
                 summary=when {found==null->"No compatible public release yet.";release==null->"Up to date · ${BuildConfig.VERSION_NAME}";else->"Update available · ${found.name}"}
-                if(release!=null && c.modals.isEmpty())show()
-            }catch(_:Exception){summary="Could not check for updates. Check your connection or try again later."}
+                if(release!=null && release?.code!=prefs.getInt("skip",0) && c.modals.isEmpty() &&
+                    c.s.active==null && c.s.timer==null && WalkService.current==null && c.s.timedWalk==null)show()
+            }catch(e:IllegalStateException){summary=e.message?:"Incompatible release"}
+            catch(_:java.io.IOException){summary="Could not reach GitHub. Check your connection and retry."}
+            catch(_:Exception){summary="Could not verify GitHub release details."}
             finally {busy=false}
         }
     }
     private fun download(r:Release){
         busy=true;summary="Downloading ${r.name}…"
-        c.lifecycleScope.launch {
+        progress=0
+        transfer=c.lifecycleScope.launch(start=CoroutineStart.LAZY) {
             try{
                 withContext(Dispatchers.IO){
+                    if(r.bytes>c.cacheDir.usableSpace)error("Free up space and retry this download.")
                     val http=connection(r.url)
                     file.parentFile!!.mkdirs()
                     try{
-                        require(http.responseCode==200 && http.url.protocol=="https")
+                        if(http.responseCode!=200)error("GitHub download failed (HTTP ${http.responseCode}). Retry later.")
+                        require(http.url.protocol=="https")
                         val hash=MessageDigest.getInstance("SHA-256")
                         http.inputStream.use { input->file.outputStream().use { output->
                             val buf=ByteArray(65536)
@@ -102,9 +139,12 @@ class Updater(private val c:MainActivity){
                                 val n=input.read(buf)
                                 if(n<0)break
                                 total+=n;require(total<=150_000_000)
+                                progress=total.toLong()
                                 hash.update(buf,0,n);output.write(buf,0,n)
                             }
                         }}
+                        ensureActive()
+                        require(r.bytes==0L || r.bytes==progress)
                         require(hash.digest().joinToString(""){"%02x".format(it)}==r.digest)
                         val pm=c.packageManager
                         val flags=PackageManager.GET_SIGNING_CERTIFICATES
@@ -117,13 +157,18 @@ class Updater(private val c:MainActivity){
                     }finally{http.disconnect()}
                 }
                 ready=true;summary="Verified ${r.name}. Ready to install."
-            }catch(_:Exception){ready=false;summary="Download or verification failed. The installed version is unchanged."}
-            finally{busy=false}
+            }catch(_:CancellationException){summary="Download cancelled. Tap Download to restart."}
+            catch(e:IllegalStateException){summary=e.message?:"Download unavailable."}
+            catch(_:java.io.IOException){summary="Transfer interrupted. Check your connection and free space, then retry."}
+            catch(_:Exception){summary="APK verification failed. The installed version is unchanged."}
+            finally{busy=false;transfer=null}
         }
+        transfer?.start()
     }
     private fun install(){
         runCatching {
             if(!c.packageManager.canRequestPackageInstalls()){
+                summary="Allow installs from Repform, then return here and tap Install."
                 c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${c.packageName}")))
             }else{
                 val uri=FileProvider.getUriForFile(c,c.packageName+".updates",file)

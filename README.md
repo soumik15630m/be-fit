@@ -95,6 +95,8 @@ Without signing variables the release build is unsigned. Use a stable private re
 
 The updater checks the GitHub asset SHA-256 digest, package ID, version code, version name and signing certificates before opening the Android installer. Android controls install permission and final confirmation.
 
+**Offline & updates** shows release notes, download size, free space and the last successful check. Cancel a download and tap Download to restart. Automatic prompts skip active workouts, timers, walks and versions you dismiss with **Skip automatic prompts**. Manual checks still show skipped versions.
+
 ## Reference assets
 
 The supplied Repform design provided the four WebP photos, fonts, Lucide paths, exercise instructions and food catalog. Embedded font and icon licenses are in `app/src/main/assets/licenses.txt`. The 31 pose files are app assets sampled from the supplied movement geometry. Each contains 101 positions per direction and form variant. The Kotlin renderer in `Figure.kt` projects and shades the 3D ellipsoids for the chosen camera angle. Runtime requires no browser, script engine or external model download.
