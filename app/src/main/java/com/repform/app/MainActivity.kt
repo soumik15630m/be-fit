@@ -62,6 +62,8 @@ class MainActivity:ComponentActivity() {
     var foodDate by mutableStateOf(today())
     var tick by mutableLongStateOf(now())
     val healthSteps=mutableStateMapOf<String,Pair<Long,Long>>()
+    internal var syncing by mutableStateOf(false)
+    internal var syncQueued=false
     var preferHealth by mutableStateOf(false)
     var fullscreen by mutableStateOf(false)
     val modals=mutableStateListOf<Modal>()
@@ -261,6 +263,7 @@ class MainActivity:ComponentActivity() {
                     if(!isDestroyed && saveNumber==number){
                         saving=false
                         failedWrite=false
+                        syncOn("save")
                     }
                 }
                 complete()
@@ -403,7 +406,7 @@ class MainActivity:ComponentActivity() {
                     if(appLocked)LockScreen() else Repform()
                 }
             }
-            if(s.startConfirmed)updates.automatic()
+            if(s.startConfirmed){updates.automatic();syncOn("open")}
         }
     }
     override fun onNewIntent(intent:Intent){

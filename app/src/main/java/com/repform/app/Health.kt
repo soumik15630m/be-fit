@@ -69,6 +69,7 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
     fun allowed(permission:String)=c.checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED
     fun finish(message:String){busy=false;status=message}
     fun perform(permission:String,action:()->Unit){
+        if(c.syncing)return
         if(!allowed(permission)){
             c.healthPermission.launch(permission)
             return
@@ -93,11 +94,12 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
         for((date,r) in c.healthSteps.toSortedMap().filterKeys {it in from..until})Detail(date,"${r.first} steps")
         Link("Clear readings"){c.healthSteps.clear();c.preferHealth=false}
     }
+    SyncStatus(busy)
     Note("Share the last 30 days on demand. Grant access, then tap Sync. Each record has a stable ID for repeat syncs.")
     for(walk in listOf(false,true)){
         val permission=if(walk)HealthPermissions.WRITE_STEPS else HealthPermissions.WRITE_EXERCISE
         val title=if(walk)"sensor walk" else "workout"
-        val samples=c.s.samples(walk)
+        val samples=c.activityChanges().fresh.filter {(it.steps>0)==walk}
         val checked=matches
         val reviewed=walk && checked?.keys==samples.toSet()
         if(walk && samples.isNotEmpty()){
@@ -107,6 +109,7 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
                     include.clear();matches=null
                     c.checkIntervals(samples,{result->
                         matches=result
+                        c.syncBook.edit().putStringSet("conflicts",result.filterValues {it>0}.keys.map {it.id}.toSet()).apply();c.revision++
                         finish("Checked ${samples.size.quantity("walk")}. Overlaps are excluded unless selected.")
                     },::finish)
                 }
@@ -123,7 +126,7 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
         }
         val selected=if(reviewed)samples.filter {checked?.get(it)==0L || it.id in include} else samples
         val label=if(allowed(permission))"Sync ${selected.size.quantity(title)}" else "Allow writing ${title}s"
-        Wide(label,"Upload",false,enabled=!busy && (selected.isNotEmpty() || !allowed(permission))){
+        Wide(label,"Upload",false,enabled=!c.syncing && !busy && (selected.isNotEmpty() || !allowed(permission))){
             if(walk && !reviewed && allowed(permission)){
                 c.open("Overlaps not checked"){
                     Note("Other apps or earlier syncs may already cover these steps. Check overlaps first to avoid duplicate entries.")
@@ -147,7 +150,7 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
 }
 
 @RequiresApi(34)
-private fun MainActivity.checkIntervals(samples:List<ActivitySample>,complete:(Map<ActivitySample,Long>)->Unit,fail:(String)->Unit){
+internal fun MainActivity.checkIntervals(samples:List<ActivitySample>,complete:(Map<ActivitySample,Long>)->Unit,fail:(String)->Unit){
     val results=linkedMapOf<ActivitySample,Long>()
     fun read(i:Int){
         if(isDestroyed)return
@@ -192,14 +195,18 @@ private fun MainActivity.readSteps(date:String,until:String,finish:(String)->Uni
 }
 
 @RequiresApi(34)
-private fun MainActivity.sendSamples(samples:List<ActivitySample>,finish:(String)->Unit){
+internal fun MainActivity.sendSamples(samples:List<ActivitySample>,finish:(String)->Unit){
     val manager=getSystemService(HealthConnectManager::class.java)
+    fun failure(start:Int){
+        val message="Synced $start records. Check access and retry."
+        recordSync(message,samples.drop(start).map {it.id}.toSet());finish(message)
+    }
     fun batch(start:Int){
         if(start==samples.size){finish("Synced ${start.quantity("record")} with Health Connect.");return}
         val end=minOf(start+100,samples.size)
         runCatching {
             val records=samples.subList(start,end).map<ActivitySample,Record> {x->
-                val metadata=Metadata.Builder().setClientRecordId(x.id).setClientRecordVersion(1)
+                val metadata=Metadata.Builder().setClientRecordId(x.id).setClientRecordVersion(if(syncBook.contains(x.id))maxOf(now(),syncBook.getLong("version/"+x.id,1)+1) else 1L)
                     .setDevice(Device.Builder().setType(Device.DEVICE_TYPE_PHONE).build())
                     .setRecordingMethod(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED).build()
                 val from=Instant.ofEpochMilli(x.start)
@@ -212,10 +219,18 @@ private fun MainActivity.sendSamples(samples:List<ActivitySample>,finish:(String
                 }
             }
             manager.insertRecords(records,mainExecutor,object:OutcomeReceiver<InsertRecordsResponse,HealthConnectException>{
-                override fun onResult(result:InsertRecordsResponse){batch(end)}
-                override fun onError(error:HealthConnectException){finish("Synced $start records. Check access and retry.")}
+                override fun onResult(result:InsertRecordsResponse){
+                    val sent=samples.subList(start,end)
+                    val editor=syncBook.edit()
+                    for((i,x) in sent.withIndex()){
+                        editor.putString(x.id,x.signature()).putLong("version/"+x.id,records[i].metadata.clientRecordVersion)
+                    }
+                    editor.putStringSet("failed",syncBook.getStringSet("failed",null).orEmpty()-sent.map {it.id}.toSet()).apply()
+                    recordSync();batch(end)
+                }
+                override fun onError(error:HealthConnectException){failure(start)}
             })
-        }.onFailure {finish("Sync stopped after $start records. Check Health Connect and retry.")}
+        }.onFailure {failure(start)}
     }
     batch(0)
 }

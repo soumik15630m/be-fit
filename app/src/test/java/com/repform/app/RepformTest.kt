@@ -6,6 +6,17 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun healthChangesOnlyRemoveKnownIdsInsideWindow(){
+        val t=1800000000000L
+        val x=ActivitySample("walk-${t-1000}",t-1000,t,steps=10)
+        val y=x.copy(id="walk-${t-500}",start=t-500)
+        val old=mapOf(x.id to x.signature(),"session-${t-1500}" to "old","walk-100" to "outside")
+        val diff=changes(listOf(x,y),old,t)
+        assertEquals(listOf(y),diff.fresh)
+        assertEquals(setOf("session-${t-1500}"),diff.removed)
+        assertEquals(1,diff.same)
+        assertEquals(1,changes(listOf(x.copy(steps=11)),old,t).edited.size)
+    }
     @Test fun phoneStepsUseOnlyNewDeltasAndNeverStackSources(){
         assertEquals(0,phoneDelta(-1,4700,false))
         assertEquals(3,phoneDelta(4700,4703,false))

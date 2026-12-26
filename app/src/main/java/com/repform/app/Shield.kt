@@ -47,6 +47,7 @@ internal fun MainActivity.authenticated(ok:Boolean){
         appLocked=false
         callback?.invoke()
         widgetAction(intent)
+        if(syncQueued)syncOn(if(syncBook.getBoolean("open",false))"open" else "save")
         revision++
     }
 }

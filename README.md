@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Health Connect keeps a local activity write history from 1.8. Choose workouts or non-overlapping walks for quick sync, optionally on opening or saving. The 30-day review shows pending, failed and unchanged records. Confirm changes and removals individually. It does not infer ownership from other apps or earlier installations.
+
 - Walking & cardio → Start all-day counting runs an independent foreground pedometer. Pick phone steps, logged walks or an available Health Connect reading for the Today goal. They are never summed. Restart after reboot. Stop and forget phone totals separately from walk history.
 
 - Privacy can lock progress photos separately or blur previews until tapped. Photo details → Crop and export saves one selected image as a new PNG. Review the manual face crop first. The original stays unchanged.
