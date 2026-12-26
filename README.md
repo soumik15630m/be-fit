@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Privacy → Erase records previews matching sessions, photos and daily entries. Type ERASE for a selected range or RESET for Android to remove the entire local app store. External exports and Health Connect records survive both operations. Private backup copies survive selective deletion.
+
 - Choose Dark, AMOLED, Light, System or High contrast under Settings → Appearance. Light mode uses deeper shades of each accent for readability. Photos and movement demos keep dark backdrops.
 
 - Training stays on the local date you started, including sessions spanning midnight. Live workouts, rests, holds, countdowns, intervals and stopwatches correct wall-clock jumps using Android elapsed time on the same boot. After a reboot or backup import the previous clock offset is unavailable.

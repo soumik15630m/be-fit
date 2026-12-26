@@ -36,6 +36,7 @@ internal fun MainActivity.privacy()=open("Privacy & permissions"){
     Link("Update preferences"){updates.show()}
     Note("Exports · Android sends only the document you select to the file provider you choose. That provider may sync it. Plain backups include health data, photos and notes. Use a protected backup for sensitive data. Removing the app leaves exported files and existing Health Connect writes in place.")
     Link("Backup controls"){backups()}
+    Link("Erase records or reset",color=Red){eraseRecords()}
     Link("Preview diagnostic report"){diagnosticReport()}
 }
 

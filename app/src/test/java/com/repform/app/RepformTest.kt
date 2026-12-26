@@ -6,6 +6,25 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun eraseIsInclusiveSelectiveAndPreviewIsReadOnly(){
+        val s=Store()
+        val d="2026-09-02"
+        s.days[d]=Day(weight=61.0,water=250)
+        s.days[d.add(1)]=Day(weight=62.0)
+        s.pics+=Pic(d,"dummy")
+        s.sessions+=Session(0,mutableListOf(),date=d)
+        val kinds=setOf("Workouts","Measurements")
+        val before=gson.toJson(s)
+        val preview=s.eraseRange(d,d,kinds)
+        assertEquals(before,gson.toJson(s))
+        assertEquals(kinds,preview.keys)
+        assertEquals(preview,s.eraseRange(d,d,kinds,true))
+        assertNull(s.day(d).weight)
+        assertEquals(250,s.day(d).water)
+        assertEquals(62.0,s.day(d.add(1)).weight!!,.001)
+        assertTrue(s.sessions.isEmpty())
+        assertEquals(1,s.pics.size)
+    }
     @Test fun appearanceFollowsDeviceOnlyInSystemMode(){
         val p=Prefs(appearance="System")
         assertTrue(p.useLight(false))
