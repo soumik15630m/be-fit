@@ -40,6 +40,24 @@ fun MainActivity.widgetAction(intent:Intent){
     if(page!=5)go(0)
     when(target){
         "water","cardio","weight"->log(target)
+        "food"->go(3)
+        "weekly"->weeklyReview()
+        "photos"->go(2,2)
+        "train","shift","restday","workoutOptions"->{
+            val due=s.plan.indices.firstOrNull {s.pending(it) && s.plan[it].date==today()}
+            fun begin(){
+                if(s.active!=null)resumeWorkout() else if(s.trackOnly)freeWorkout() else start(due?:s.current())
+            }
+            if(target=="train")begin()
+            else if(target=="shift" && !s.trackOnly)schedule(due?:s.current())
+            else open("Today’s workout"){
+                Wide("Start or resume"){back();begin()}
+                if(!s.trackOnly)Link("Reschedule"){back();schedule(due?:s.current())}
+                if(due!=null)Link("Mark today as rest · skip "+s.plan[due].label){
+                    s.retired.add(due);save();go(0)
+                }else Note("No unstarted workout scheduled today.")
+            }
+        }
         "workout"->if(s.active!=null)resumeWorkout() else if(s.trackOnly)freeWorkout() else start(s.current())
     }
 }

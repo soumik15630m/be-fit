@@ -68,6 +68,7 @@ private fun Context.scheduleAlarm(){
 }
 
 fun MainActivity.syncAlarm(restart:Boolean=false){
+    syncReminders(restart)
     val p=s.prefs
     val time=if(p.alarmDays.isEmpty())"" else p.alarm
     val plan=if(time.isNotBlank() && p.followPlan)s.alarmDates() else null
@@ -90,7 +91,8 @@ fun MainActivity.syncAlarm(restart:Boolean=false){
 
 class WorkoutAlarm:BroadcastReceiver(){
     override fun onReceive(context:Context,intent:Intent)=with(context){
-        if(alarmStore.getString("time","").isNullOrEmpty())return
+        if(intent.action !in listOf(RING,LATER,DISMISS))receiveReminder(intent)
+        if(intent.action==REMIND || alarmStore.getString("time","").isNullOrEmpty())return
         when(intent.action){
             RING->{
                 if(!alarmStore.getBoolean("isLater",false))alarmStore.edit().putInt("count",0).apply()
@@ -124,7 +126,7 @@ private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getStri
     val message=Notification.Builder(this,id).setSmallIcon(R.drawable.steps)
         .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(true)
         .setContentTitle(if(test)"Repform · Test alarm" else "Time to train").setContentText("Open Repform for your workout")
-        .setContentIntent(openWorkout())
+        .setContentIntent(if(test)openWorkout() else reminderTarget("workoutOptions"))
         .apply {
             if(test)setTimeoutAfter(15000L) else {
                 if(alarmStore.getInt("count",0)<alarmStore.getInt("limit",3))
@@ -144,6 +146,7 @@ fun Store.alarmDates():Set<String>{
 }
 
 fun MainActivity.alarmEditor()=open("Workout alarm"){
+    Link("Named alarms & reminders","Timer"){reminderList()}
     app.revision
     val p=s.prefs
     var time by remember {mutableStateOf(p.alarm.ifBlank {"07:00"})}

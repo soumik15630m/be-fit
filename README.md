@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Workout alarm → Named alarms & reminders lets you schedule different days and times for workouts, walks, meals, water, weigh-ins, photos and weekly reviews. Matching quiet-hour endpoints disable suppression. Named workout notifications offer Start, Reschedule and Rest day. Confirm rest before the scheduled day is skipped.
+
 - Train → History → Log a past workout accepts date, actual start, duration and each set. Set timestamps are evenly estimated. After a three-hour gap in a running workout, choose an end time, resume without counting the gap, or keep the elapsed time.
 
 - Body → Photos supports albums, dates, pose labels, a system-camera preview and alignment guides after capture. Compare two photos with synchronized crop and zoom, measurements or the original swipe view. Normal saves snapshot photo references and reuse encoded photos on the writer thread. Full local files still include photos.

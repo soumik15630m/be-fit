@@ -1,0 +1,139 @@
+package com.repform.app
+
+import android.Manifest
+import android.app.*
+import android.content.*
+import android.os.Build
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import java.time.*
+
+internal const val REMIND="com.repform.app.REMIND"
+internal val reminderTypes=linkedMapOf("Workout" to "train","Walking" to "cardio","Water" to "water",
+    "Meal" to "food","Weigh-in" to "weight","Progress photos" to "photos","Weekly review" to "weekly")
+
+data class Reminder(val name:String,val type:String,val time:String,val days:String,val enabled:Boolean=true){
+    fun valid()=name.isNotBlank() && name.length<=100 && type in reminderTypes && validClock(time) &&
+        days.isNotEmpty() && days.length<=7 && days.all {it in '1'..'7'}
+}
+internal fun quietAt(time:String,from:String,to:String)=when {
+    from==to->false
+    from<to->time>=from && time<to
+    else->time>=from || time<to
+}
+internal fun Context.reminderTarget(action:String)=PendingIntent.getActivity(this,0,
+    Intent(this,MainActivity::class.java).setAction("com.repform.app.widget.$action")
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE)
+internal fun Notification.Builder.workoutActions(context:Context)=apply {
+    addAction(Notification.Action.Builder(null,"Start",context.reminderTarget("train")).build())
+    addAction(Notification.Action.Builder(null,"Reschedule",context.reminderTarget("shift")).build())
+    addAction(Notification.Action.Builder(null,"Rest day",context.reminderTarget("restday")).build())
+}
+
+private val Context.reminderData get()=getSharedPreferences("reminders",Context.MODE_PRIVATE)
+private fun Context.operation(index:Int)=PendingIntent.getBroadcast(this,index,
+    Intent(this,WorkoutAlarm::class.java).setAction(REMIND).putExtra("index",index),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+private fun Context.scheduleOne(i:Int,r:Reminder){
+    val manager=getSystemService(AlarmManager::class.java)
+    val op=operation(i)
+    if(!r.enabled || quietAt(r.time,reminderData.getString("from","")!!,reminderData.getString("to","")!!)){
+        manager.cancel(op);return
+    }
+    val excluded=if(r.type=="Workout")reminderData.getStringSet("exclude",null).orEmpty() else emptySet()
+    val stamp=nextAlarm(r.time,r.days,ZonedDateTime.now(),excluded)
+    reminderData.edit().putLong("at$i",stamp).apply()
+    if(r.type=="Workout" && (Build.VERSION.SDK_INT<31 || manager.canScheduleExactAlarms())){
+        try {
+            manager.setAlarmClock(AlarmManager.AlarmClockInfo(stamp,reminderTarget("train")),op)
+            return
+        }catch(_:SecurityException){ /* Permission revoked. */ }
+    }
+    manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,stamp,op)
+}
+internal fun MainActivity.syncReminders(restart:Boolean){
+    val json=gson.toJson(s.reminders)
+    val prefs=reminderData
+    val changed=prefs.getString("items","")!=json || prefs.getString("from","")!=s.quietFrom ||
+        prefs.getString("to","")!=s.quietTo || prefs.getStringSet("exclude",null).orEmpty()!=s.prefs.excludedDates
+    if(!changed && !restart)return
+    if(changed)repeat(prefs.getInt("count",0)){i->
+        getSystemService(AlarmManager::class.java).cancel(operation(i))
+        getSystemService(NotificationManager::class.java).cancel("reminder",i)
+    }
+    prefs.edit().putString("items",json).putString("from",s.quietFrom).putString("to",s.quietTo)
+        .putStringSet("exclude",s.prefs.excludedDates).putInt("count",s.reminders.size).apply()
+    s.reminders.forEachIndexed {i,r->scheduleOne(i,r)}
+}
+internal fun Context.receiveReminder(intent:Intent){
+    val entries=gson.fromJson(reminderData.getString("items","[]"),Array<Reminder>::class.java)
+    if(intent.action!=REMIND){entries.forEachIndexed {i,r->scheduleOne(i,r)};return}
+    val i=intent.getIntExtra("index",-1)
+    val r=entries.getOrNull(i)?:return
+    if(!r.enabled || reminderData.getLong("at$i",Long.MAX_VALUE)>now())return
+    scheduleOne(i,r)
+    val time=clockNow()
+    if(quietAt(time,reminderData.getString("from","")!!,reminderData.getString("to","")!!))return
+    if(r.type=="Workout" && today() in reminderData.getStringSet("exclude",null).orEmpty())return
+    val manager=getSystemService(NotificationManager::class.java)
+    if(!manager.areNotificationsEnabled())return
+    val workout=r.type=="Workout"
+    val channel=if(workout)"named_workouts" else "daily_reminders"
+    manager.createNotificationChannel(NotificationChannel(channel,if(workout)"Named workouts" else "Daily reminders",
+        if(workout)NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT))
+    val message=Notification.Builder(this,channel).setSmallIcon(R.drawable.steps).setAutoCancel(true)
+        .setVisibility(Notification.VISIBILITY_PRIVATE).setContentTitle(r.name).setContentText(r.type)
+        .setContentIntent(reminderTarget(reminderTypes.getValue(r.type)))
+    if(workout)message.workoutActions(this)
+    if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)
+        manager.notify("reminder",i,message.build())
+}
+
+internal fun MainActivity.reminderList()=open("Named alarms & reminders"){
+    val state=app.s
+    state.reminders.forEachIndexed {i,r->
+        Entry("Timer",r.name,r.type+" · "+r.time+" · "+if(r.enabled)r.days.map {weekLabels[it-'1']}.joinToString() else "Off","Pencil"){editReminder(i)}
+    }
+    Link("Add reminder","Plus"){editReminder(-1)}
+    var from by remember {mutableStateOf(state.quietFrom)}
+    var to by remember {mutableStateOf(state.quietTo)}
+    Note("Quiet hours apply to these reminders only. Matching times turn quiet hours off. Reminders inside quiet hours are skipped. Android may delay non-workout reminders.")
+    Input("Quiet from",from,next=true,issue=from.timeError()){from=it}
+    Input("Until",to,issue=to.timeError()){to=it}
+    Wide("Save quiet hours",enabled=validClock(from) && validClock(to)){
+        state.quietFrom=from;state.quietTo=to;save();back()
+    }
+    if(!getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+        Link("Notifications blocked · settings"){systemSettings()}
+}
+private fun MainActivity.editReminder(i:Int)=open("Reminder"){
+    val old=s.reminders.getOrNull(i)
+    var name by remember {mutableStateOf(old?.name.orEmpty())}
+    var type by remember {mutableStateOf(old?.type?:"Workout")}
+    var enabled by remember {mutableStateOf(old?.enabled?:true)}
+    var time by remember {mutableStateOf(old?.time?:"07:00")}
+    var days by remember {mutableStateOf(old?.days?:"12345")}
+    Tick("Enabled",enabled){enabled=it}
+    Choice("For",type,reminderTypes.keys.toList()){type=it}
+    Input("Name",name,hint=type,next=true){name=it}
+    Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
+    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+        weekLabels.forEachIndexed {j,label->
+            val day='1'+j
+            Chip(label,day in days){days=if(day in days)days.replace(day.toString(),"") else (days+day).toList().sorted().joinToString("")}
+        }
+    }
+    if(days.isEmpty())Note("Select a weekday.")
+    if(quietAt(time,s.quietFrom,s.quietTo))Note("This time is inside quiet hours.")
+    val entry=Reminder(name.trim().ifEmpty {type},type,time,days,enabled)
+    Wide("Save reminder",enabled=entry.valid()){
+        if(i<0)s.reminders.add(entry) else s.reminders[i]=entry
+        save();back()
+        if(enabled && Build.VERSION.SDK_INT>=33 && !getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+            alarmPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if(i>=0)Link("Remove reminder"){s.reminders.removeAt(i);save();back();undoRemoval("Reminder"){s.reminders.add(i,requireNotNull(old))}}
+}

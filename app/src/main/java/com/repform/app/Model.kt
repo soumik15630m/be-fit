@@ -208,6 +208,9 @@ class Store {
     var version=1
     var startConfirmed=false
     var trackOnly=false
+    val reminders=mutableListOf<Reminder>()
+    var quietFrom="00:00"
+    var quietTo="00:00"
     var cardOrder:List<String> = emptyList()
     var hiddenCards:Set<String> = emptySet()
     var keepKeypad=false

@@ -12,6 +12,7 @@ fun backup(text:String):Store{
     val s=gson.fromJson(obj,Store::class.java)
     require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
     require(s.walkMode in walkModes)
+    require(s.reminders.all {it.valid()} && validClock(s.quietFrom) && validClock(s.quietTo))
     for(h in s.personalHabits){
         require(h.name.isNotBlank() && h.name.length<=100 && h.days.isNotEmpty() && h.days.all {it in 0..6})
         require(h.target in 1..999999 && h.amounts.keys==h.targets.keys)

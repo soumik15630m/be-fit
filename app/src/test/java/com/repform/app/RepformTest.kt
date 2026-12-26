@@ -6,6 +6,23 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun separateReminderSchedulesAndOvernightQuietHours(){
+        val s=Store()
+        s.reminders+=Reminder("Weekday","Workout","07:00","12345")
+        s.reminders+=Reminder("Weekend","Workout","10:00","67")
+        s.quietFrom="22:00";s.quietTo="06:00"
+        val saved=backup(gson.toJson(s))
+        val friday=java.time.ZonedDateTime.parse("2026-01-02T08:00:00+05:30")
+        assertEquals(listOf(3L,1L),saved.reminders.map {
+            val millis=nextAlarm(it.time,it.days,friday)
+            java.time.Instant.ofEpochMilli(millis).atZone(friday.zone).toLocalDate().toEpochDay()-friday.toLocalDate().toEpochDay()
+        })
+        assertTrue(quietAt("22:00",saved.quietFrom,saved.quietTo))
+        assertTrue(quietAt("05:59",saved.quietFrom,saved.quietTo))
+        assertFalse(quietAt("06:00",saved.quietFrom,saved.quietTo))
+        assertFalse(quietAt("06:00","00:00","00:00"))
+        assertFalse(saved.reminders.first().copy(days="").valid())
+    }
     @Test fun backdatedSetsGetBoundedTimestampsAndLongGapsCanBeCorrected(){
         val s=Store()
         val date=today().add(-1)
