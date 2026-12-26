@@ -3,6 +3,12 @@ package com.repform.app
 import androidx.compose.runtime.*
 
 data class Batch(val ingredients:List<Meal>,val grams:Double,val portions:Int,val baseline:Double)
+internal var sourcedFoods:List<Food> = emptyList()
+internal fun Food.origin():String{
+    val code=sourcedFoods.firstOrNull {it.take(5)==this}?.last()?.toString()?:return "Original Repform estimate"
+    return if(code.startsWith("INDB"))"Indian Nutrient Databank · Anuvaad 2024.11 · $code"
+        else "USDA FoodData Central · SR Legacy · $code"
+}
 data class Portion(val name:String,val grams:Double)
 internal val preparations=listOf("Unspecified","Raw","Dry","Soaked","Cooked","Drained","As packaged")
 data class FoodLabel(val grams:Double,val values:List<Double>,val state:String,val extra:Map<String,Double>?=null){
@@ -16,6 +22,8 @@ internal fun Store.foodTitle(f:Food):String{
 private val names=listOf("Rice bhat chawal bhaat ভাত चावल","Roti chapati chapathi phulka রুটি रोटी",
     "Dal daal lentil ডাল दाल","Chickpeas chhole chole kabuli","Curd yogurt yoghurt dahi doi দই",
     "Banana kela kola কলা","Milk doodh dudh দুধ","Egg anda dim ডিম","Rohu rui রুই","Potato aloo alu আলু",
+    "Aloo potato আলু आलू","Methi fenugreek মেথি मेथी","Palak spinach পালং पालक","Naan nan नान নান",
+    "Masala dosa ধোসা डोसा","Mango aam আম आम","Matar peas মটর मटर","Dhokla ঢোকলা ढोकला",
     "Paneer panir cottage","Soya soy nutrela","Khichdi khichuri kichadi","Chana gram","Rajma kidney","Peanuts groundnut badam")
 private fun String.searchKey()=lowercase().replace(Regex("[ ,._-]"),"")
 internal fun Food.matchesFood(q:String):Boolean{

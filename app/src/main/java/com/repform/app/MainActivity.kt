@@ -381,7 +381,8 @@ class MainActivity:ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         fun asset(name:String)=assets.open("$name.json").bufferedReader().use { it.readText() }
         exercises=readExercises(asset("exercises"))+gymCatalog().associateBy {it.id}
-        foods=catalog(asset("foods"))
+        sourcedFoods=catalog(asset("food-sources"))
+        foods=catalog(asset("foods"))+sourcedFoods.map {it.take(5)}
         @Suppress("UNCHECKED_CAST")
         icons=gson.fromJson(asset("icons"),Map::class.java) as Map<String,String>
         voice=TextToSpeech(this){ status->if(status==TextToSpeech.SUCCESS){

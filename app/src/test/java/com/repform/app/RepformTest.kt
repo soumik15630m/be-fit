@@ -6,6 +6,14 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun sourcedCatalogExtendsOriginalWithoutChangingMealFormat(){
+        val extra=catalog(File(assets,"food-sources.json").readText())
+        val all=foods+extra.map {it.take(5)}
+        assertEquals(130,all.size)
+        assertEquals(all.size,all.distinctBy {it.title.lowercase()}.size)
+        assertTrue(extra.all {it.size==6 && (1..4).all {n->it.n(n) in 0.0..900.0} && it.last().toString().contains(" ")})
+        assertTrue(extra.any {it.matchesFood("पालक")})
+    }
     @Test fun gpxRoundTripKeepsGapsAndHidesRepeatVisits(){
         val points=listOf(0,1,2,3,4,0,6,7,8,9).mapIndexed {i,n->Fix(10000L+i*5000,0.0,n*.001,20.0,i==0)}
         val safe=points.hidePlaces(100,points[2])

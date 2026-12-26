@@ -318,15 +318,18 @@ fun MainActivity.chooseFood(r:Recipe?=null,planning:Boolean=false)=open(if(r==nu
     val catalog=when(tab){
         1->recent.distinctBy {it.food.title}.map {row->s.recipes.firstOrNull {it.title==row.food.title}?:row.food}
         3->s.suggestions(selected)
-        else->foods+s.recipes
+        else->foods.filterNot {base->s.recipes.any {it.title.equals(base.title,true)}}+s.recipes
     }
+    var limit by remember(q,tab){mutableIntStateOf(25)}
     val items=catalog.filter {(it.matchesFood(q) || s.foodTitle(it).contains(q,true)) && (tab!=2 || it.title in s.favoriteFoods)}
     if(items.isEmpty())Empty(if(tab==3)"Log this meal first to get suggestions" else "Try another food")
-    items.forEachIndexed { i,f->Entry("Apple",s.foodTitle(f),"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){
+    items.take(limit).forEachIndexed { i,f->Entry("Apple",s.foodTitle(f),"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){
         mealEditor(f,r=r,planning=planning,suggested=selected.takeIf {tab==3})
     } }
+    if(items.size>limit)Link("Show more · ${items.size-limit} remaining"){limit+=25}
 }
 fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?=null,planning:Boolean=false)=open(f.title){
+    if(f in foods && f !in s.recipes)Note(f.origin()+" · estimated per 100 g. Prefer your current package or restaurant label.")
     val meals=s.day(foodDate).meals
     val old=meals.getOrNull(index)
     if(old?.quick==true){
