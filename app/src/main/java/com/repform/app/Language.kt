@@ -149,6 +149,27 @@ Inhale toward wall|दीवार की ओर जाते समय सा�
 Exhale away|दूर जाते समय साँस छोड़ें|সরে আসতে শ্বাস ছাড়ুন
 Keep breathing freely|सहज साँस लेते रहें|স্বাভাবিক শ্বাস নিন
 Short, relaxed breaths|हल्की और सहज साँसें लें|হালকা স্বাভাবিক শ্বাস নিন
+Audio workout|आवाज़ से अभ्यास|কথায় ব্যায়াম
+Use the microphone for short on-device set entries. Audio is not saved. No cloud recognition fallback.|सेट बोलकर दर्ज करने के लिए माइक्रोफ़ोन का उपयोग करें। आवाज़ न सहेजी जाती है न क्लाउड पर भेजी जाती है।|সেট বলতে মাইক্রোফোন ব্যবহার করুন। অডিও রাখা হয় না বা ক্লাউডে পাঠানো হয় না।
+This feature needs Android 12 or newer with on-device speech recognition. Use the manual set controls on this phone.|इसके लिए एंड्रॉयड 12 या नया संस्करण और फ़ोन पर आवाज़ पहचान चाहिए। अभी सेट खुद दर्ज करें।|অ্যান্ড্রয়েড ১২ বা পরের সংস্করণ ও ফোনে কথার স্বীকৃতি প্রয়োজন। আপাতত নিজে সেট লিখুন।
+Allow voice input|आवाज़ की अनुमति दें|কথা বলার অনুমতি দিন
+Install the selected offline voice and set cue volume above zero.|चुनी हुई भाषा की ऑफ़लाइन आवाज़ इंस्टॉल करें और संकेत की आवाज़ बढ़ाएँ।|বাছা ভাষার অফলাইন ভয়েস ইনস্টল করে সংকেতের আওয়াজ বাড়ান।
+Start guided sets|निर्देशित सेट शुरू करें|নির্দেশসহ সেট শুরু করুন
+Seconds before each entry|हर प्रविष्टि से पहले सेकंड|প্রতি সেট লেখার আগে সেকেন্ড
+All sets logged. Review the workout.|सभी सेट दर्ज हुए। कसरत की समीक्षा करें।|সব সেট লেখা হয়েছে। ব্যায়াম দেখে নিন।
+Recognition failed. Check offline language support.|बोली समझ नहीं आई। ऑफ़लाइन भाषा जाँचें।|কথা বোঝা যায়নি। অফলাইন ভাষা পরীক্ষা করুন।
+Stop audio|आवाज़ रोकें|অডিও থামান
+Waiting for rest|आराम पूरा होने की प्रतीक्षा|বিশ্রাম শেষ হওয়ার অপেক্ষা
+Set in progress|सेट चल रहा है|সেট চলছে
+Listening|सुन रहे हैं|শুনছি
+Speaking|बोल रहे हैं|বলছি
+Idle|तैयार|প্রস্তুত
+Stopped|रुका हुआ|থেমেছে
+Checking|जाँच जारी है|পরীক্ষা চলছে
+Audio|आवाज़|অডিও
+Confirmation unclear. Set not saved.|पुष्टि स्पष्ट नहीं। सेट नहीं सहेजा।|নিশ্চিত করা হয়নি। সেট রাখা হয়নি।
+Could not parse that set. Try again.|सेट समझ नहीं आया। फिर कोशिश करें।|সেট বোঝা যায়নি। আবার বলুন।
+Readback failed|दोहरा नहीं सके|পড়ে শোনানো যায়নি
 Today|आज|আজ
 Train|अभ्यास|ব্যায়াম
 Body|शरीर|শরীর

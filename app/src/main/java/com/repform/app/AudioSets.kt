@@ -14,7 +14,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 
 internal fun spokenSet(text:String,limit:Int,load:Double,weighted:Boolean,seconds:Boolean):Pair<Int,Double>?{
-    val normalized=text.trim().lowercase().trimEnd('.').replace(" point ",".")
+    val normalized=normalizeSpeech(text)
     val unit=if(seconds)"seconds?" else "reps?"
     val pattern=Regex("""(\d+)\s*(?:$unit)?(?:\s+(?:at\s+)?(\d+(?:\.\d+)?)\s*(?:kg|kilos?|kilograms?)?)?""")
     val match=pattern.matchEntire(normalized)?:return null
@@ -26,14 +26,13 @@ internal fun spokenSet(text:String,limit:Int,load:Double,weighted:Boolean,second
 
 internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
     app.revision
-    if(s.prefs.language!=0)Note("For English voice entry choose English under Profile → Language.")
-    else if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
+    if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
         Note("This feature needs Android 12 or newer with on-device speech recognition. Use the manual set controls on this phone.")
     }else if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
-        Note("Use the microphone for short on-device English set entries. Audio is not saved. No cloud recognition fallback.")
+        Note("Use the microphone for short on-device set entries. Audio is not saved. No cloud recognition fallback.")
         Wide("Allow voice input"){microphone.launch(Manifest.permission.RECORD_AUDIO)}
-    }else if(voice?.voice?.isNetworkConnectionRequired!=false || voice?.voice?.locale?.language!="en" || s.prefs.cueLevel==0){
-        Note("Install an offline English voice and set cue volume above zero.")
+    }else if(voice?.offlineVoice(s.prefs.language)==null || s.prefs.cueLevel==0){
+        Note("Install the selected offline voice and set cue volume above zero.")
     }else if(s.active===a && a.next()>=0)SpokenRounds(a) else Note("Review your finished sets.")
 }
 
@@ -42,8 +41,8 @@ internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
     val c=app
     val x=a.item
     val e=x.e
-    val unit=if(e.sec)"seconds" else "reps"
-    fun label(n:Int,kg:Double)="$n $unit"+if(e.gear>0)" at ${kg.fmt()} kilograms" else ""
+    val language=c.s.prefs.language
+    val guide=SetVoice(language,e.sec,e.gear>0)
     val tts=c.voice?:return
     val main=remember {Handler(Looper.getMainLooper())}
     var state by remember {mutableStateOf("Idle")}
@@ -52,7 +51,7 @@ internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
     var prompt by remember {mutableStateOf("")}
     var round by remember {mutableIntStateOf(0)}
     var wait by remember {mutableIntStateOf(30)}
-    Note("Keep Repform open. After the spoken prompt say a number, for example 10 reps at 8 kilos. Say confirm only after the readback, or retry. Say stop to leave audio mode. No set is saved on silence.")
+    Note(guide.help())
     Choice("Seconds before each entry",wait.toString(),listOf("0","15","30","45","60","90","120")){wait=it.toInt()}
     Detail("Audio",state)
     if(prompt.isNotBlank())Note(prompt)
@@ -64,7 +63,7 @@ internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
     fun stop(reason:String){running=false;state=reason}
     fun result(words:String){
         if(!running || c.s.active!==a || a.item!==x)return
-        val answer=words.lowercase().trim().trimEnd('.')
+        val answer=speechCommand(words,language)
         val pair=pending
         when{
             answer=="stop"->stop("Stopped")
@@ -77,7 +76,7 @@ internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
             pair!=null && answer=="retry"->{pending=null;round++}
             pair!=null->stop("Confirmation unclear. Set not saved.")
             else->{
-                pending=spokenSet(answer,e.maxValue,x.kg,e.gear>0,e.sec)
+                pending=spokenSet(words,e.maxValue,x.kg,e.gear>0,e.sec)
                 if(pending==null)stop("Could not parse that set. Try again.") else round++
             }
         }
@@ -94,7 +93,7 @@ internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
             override fun onRmsChanged(rmsdB:Float){}
             override fun onBufferReceived(buffer:ByteArray?){}
             override fun onEndOfSpeech(){state="Checking"}
-            override fun onError(error:Int){stop("Recognition failed ($error). Check offline English support.")}
+            override fun onError(error:Int){stop("Recognition failed. Check offline language support.")}
             override fun onResults(results:Bundle?){answer(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty())}
             override fun onPartialResults(partialResults:Bundle?){}
             override fun onEvent(eventType:Int,params:Bundle?){}
@@ -110,14 +109,14 @@ internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
             state="Waiting for rest"
             while(c.s.timer!=null){if(c.s.timer?.paused==true){stop("Resume rest first");return@LaunchedEffect};delay(300)}
             state="Set in progress"
-            c.speakCue(e.name+". Set ${a.sets(x).size+1}. Target "+label(x.value,x.kg)+". Start now.")
+            c.speakCue(guide.start(e.name,a.sets(x).size+1,x.value,x.kg))
             delay(900)
             while(tts.isSpeaking)delay(150)
             delay(wait*1000L)
         }
         if(!running)return@LaunchedEffect
         val token="readback-$round"
-        prompt=pending?.let {"${e.name}. "+label(it.first,it.second)+". Say confirm or retry."}?:"Say your completed $unit now."
+        prompt=guide.prompt(e.name,pending)
         state="Speaking"
         tts.setOnUtteranceProgressListener(object:UtteranceProgressListener(){
             override fun onStart(id:String?){}
@@ -127,13 +126,15 @@ internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
                 main.post {
                     if(!running || !RestAlerts.foreground || c.appLocked || "readback-$round"!=id)return@post
                     runCatching {recognizer.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US")
+                        .putExtra(RecognizerIntent.EXTRA_LANGUAGE,speechLocales[language])
                         .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))}
                         .onFailure {stop("Cannot listen")}
                 }
             }
         })
         val settings=Bundle().apply {putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,c.s.prefs.cueLevel/100f)}
+        val local=tts.offlineVoice(language)
+        if(local==null || (tts.voice!=local && tts.setVoice(local)==TextToSpeech.ERROR)){stop("Readback failed");return@LaunchedEffect}
         if(tts.speak(prompt,TextToSpeech.QUEUE_FLUSH,settings,token)==TextToSpeech.ERROR)stop("Could not read back")
         delay(20000)
         if(state=="Speaking")stop("Audio interrupted")

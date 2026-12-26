@@ -6,6 +6,21 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun regionalVoiceEntriesNeedAnExplicitConfirmationInTheSelectedLanguage(){
+        assertEquals(12 to 8.5,spokenSet("बारह बार आठ दशमलव पाँच किलो",300,0.0,true,false))
+        assertEquals(12 to 8.5,spokenSet("১২ বার, ৮.৫ কেজি",300,0.0,true,false))
+        assertEquals(30 to 0.0,spokenSet("ত্রিশ সেকেন্ড",3600,0.0,false,true))
+        assertNull(spokenSet("१२ बार ८ किलो",300,0.0,false,false))
+        assertNull(spokenSet("১২ বার ১০১ কেজি",300,0.0,true,false))
+        assertEquals("confirm",speechCommand("पक्का।",1))
+        assertEquals("confirm",speechCommand("নিশ্চিত",2))
+        assertEquals("retry",speechCommand("फिर से",1))
+        assertEquals("stop",speechCommand("থামুন",2))
+        assertNotEquals("confirm",speechCommand("পक्का",2))
+        assertNotEquals("confirm",speechCommand("नहीं पक्का",1))
+        assertTrue(SetVoice(1,false,true).start("Biceps curl",1,12,8.5).contains("8.5 किलो"))
+        assertTrue(SetVoice(2,false,true).prompt("Biceps curl",12 to 8.5).contains("নিশ্চিত"))
+    }
     @Test fun bothScriptsFindEveryBundledFoodAndExerciseWithoutLosingEnglish(){
         val all=exercises.values+gymCatalog()
         val menu=foods+catalog(File(assets,"food-sources.json").readText())

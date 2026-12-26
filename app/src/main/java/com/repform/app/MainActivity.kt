@@ -324,10 +324,8 @@ class MainActivity:ComponentActivity() {
         val args=Bundle().apply {putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,s.prefs.cueLevel/100f)}
         val engine=voice?:return
         val lang=s.prefs.language
-        val code=languageCodes[lang]
-        val local=engine.voices?.firstOrNull {!it.isNetworkConnectionRequired && it.locale.language==code}
-        val english=engine.voices?.firstOrNull {!it.isNetworkConnectionRequired && it.locale.language=="en"}
-        val chosen=local?:english?:return
+        val local=engine.offlineVoice(lang)
+        val chosen=local?:engine.offlineVoice(0)?:return
         if(engine.voice!=chosen)engine.voice=chosen
         engine.takeIf {it.voice?.isNetworkConnectionRequired==false}
             ?.speak(if(local!=null)text.localLabel(lang) else text,TextToSpeech.QUEUE_FLUSH,args,"cue")
