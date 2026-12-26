@@ -104,7 +104,8 @@ internal val LocalPack=staticCompositionLocalOf<LanguagePack?> {null}
                 Row(Modifier.fillMaxWidth().background(Color.White)
                     .clickable {pack.originals=!pack.originals}.padding(8.dp),
                     verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceEvenly){
-                    Image(painterResource(R.drawable.translation_badge),"Powered by Google Translate")
+                    Image(painterResource(R.drawable.translation_badge),"Powered by Google Translate",
+                        Modifier.widthIn(max=176.dp).height(13.dp))
                     BasicText((if(pack.originals)"Translate" else "Show original").localLabel(language),style=TextStyle(fontSize=13.sp,color=Color.Black))
                 }
             }
