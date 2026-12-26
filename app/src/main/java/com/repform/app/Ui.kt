@@ -30,21 +30,33 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.*
 import java.time.LocalDate
 
-val Ink=Color(0xfff5f6f7)
-val Sub=Color(0xffa4aab1)
-val Red=Color(0xffff967c)
-val Dark=Color(0xff11170b)
+val Ink @Composable get()=if(theme.light)Color(0xff101721) else if(theme.contrast)Color.White else Color(0xfff5f6f7)
+val Sub @Composable get()=if(theme.light)Color(0xff445263) else if(theme.contrast)Color.White else Color(0xffa4aab1)
+val Red @Composable get()=if(theme.light)Color(0xffa3230e) else Color(0xffff967c)
+val Dark @Composable get()=if(theme.light)Color.White else Color(0xff11170b)
 val shape=RoundedCornerShape(16.dp)
 val soft=RoundedCornerShape(12.dp)
 val regular=FontFamily(Font(R.font.inter),Font(R.font.inter_bold,FontWeight.Bold))
 val display=FontFamily(Font(R.font.cond,FontWeight.Bold))
 val mark=FontFamily(Font(R.font.mark,FontWeight.Bold))
-class Palette(p:Prefs){
-    val accent=Color(android.graphics.Color.parseColor(p.accent))
-    val bg=if(p.black)Color.Black else Color(0xff0d0f11)
-    val panel=if(p.black)Color(0xff101113) else Color(0xff181b1e)
-    val line=if(p.black)Color(0xff252628) else Color(0xff2d3136)
-    val chip=if(p.black)Color(0xff1c1d20) else Color(0xff25292e)
+internal fun Prefs.useLight(systemDark:Boolean)=!black && (appearance=="Light" || appearance=="System" && !systemDark)
+@Composable fun DarkSurface(body:@Composable ()->Unit){
+    val p=app.s.prefs
+    CompositionLocalProvider(LocalPalette provides if(theme.light)Palette(p.copy(appearance="Dark")) else theme,content=body)
+}
+class Palette(p:Prefs,systemDark:Boolean=true){
+    val light=p.useLight(systemDark)
+    val contrast=p.appearance=="High contrast"
+    val accent=if(light)when(p.accent){
+        "#72d9ff"->Color(0xff005e86)
+        "#fdb375"->Color(0xff923c00)
+        "#c3adff"->Color(0xff613495)
+        else->Color(0xff326400)
+    }else if(contrast)Color.Yellow else Color(android.graphics.Color.parseColor(p.accent))
+    val bg=if(light)Color(0xfff4f6f8) else if(p.black || contrast)Color.Black else Color(0xff0d0f11)
+    val panel=if(light)Color.White else if(p.black || contrast)Color(0xff101113) else Color(0xff181b1e)
+    val line=if(light)Color(0xffbcc6ce) else if(contrast)Color.White else if(p.black)Color(0xff252628) else Color(0xff2d3136)
+    val chip=if(light)Color(0xffe0e7ec) else if(p.black || contrast)Color(0xff1c1d20) else Color(0xff25292e)
 }
 val LocalPalette=compositionLocalOf<Palette>{error("no theme")}
 val theme @Composable get()=LocalPalette.current
@@ -247,7 +259,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
                 if(!focused && it.isFocused && number)field=shown.copy(selection=TextRange(0,value.length))
                 focused=it.isFocused
             }
-            .background(Color(0xff101215),soft).border(1.dp,if(issue!=null)Red else if(focused)theme.accent else Color(0xff3a4148),soft).padding(13.dp),
+            .background(theme.bg,soft).border(1.dp,if(issue!=null)Red else if(focused)theme.accent else if(theme.light || theme.contrast)Sub else Color(0xff3a4148),soft).padding(13.dp),
         textStyle=TextStyle(color=Ink,fontFamily=regular,fontSize=16.sp),singleLine=!multi,cursorBrush=SolidColor(theme.accent),
         visualTransformation=if(password)androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardActions=androidx.compose.foundation.text.KeyboardActions(
@@ -270,7 +282,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
     val sheet=LocalSheet.current
     FieldLabel(label)
     Box {
-        Flex(Modifier.heightIn(min=47.dp).background(Color(0xff101215),soft).border(1.dp,Color(0xff3a4148),soft).clickable {open=true}.padding(12.dp)){
+        Flex(Modifier.heightIn(min=47.dp).background(theme.bg,soft).border(1.dp,if(theme.light || theme.contrast)Sub else Color(0xff3a4148),soft).clickable {open=true}.padding(12.dp)){
             Txt(value,modifier=Modifier.weight(1f));Icon("ChevronDown",17)
         }
         if(open)Popup(alignment=Alignment.Center,onDismissRequest={open=false},properties=PopupProperties(focusable=true)){
@@ -284,7 +296,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
     val ctx=LocalContext.current
     val sheet=LocalSheet.current
     FieldLabel(label)
-    Flex(Modifier.heightIn(min=47.dp).background(Color(0xff101215),soft).border(1.dp,Color(0xff3a4148),soft).clickable {
+    Flex(Modifier.heightIn(min=47.dp).background(theme.bg,soft).border(1.dp,if(theme.light || theme.contrast)Sub else Color(0xff3a4148),soft).clickable {
         val d=LocalDate.parse(value.ifEmpty { today() })
         val dialog=DatePickerDialog(ctx,{_,y,month,day->sheet?.edited=true;change(LocalDate.of(y,month+1,day).toString())},d.year,d.monthValue-1,d.dayOfMonth)
         fun time(s:String)=LocalDate.parse(s).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()

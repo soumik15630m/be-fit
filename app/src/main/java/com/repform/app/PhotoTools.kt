@@ -92,7 +92,7 @@ internal fun MainActivity.photoDetails(pic:Pic,edit:Boolean=false)=open("Photo d
                 translationY=size.height*zoom*(1-vertical*2)
             },crop=side || zoom>0f)
             if(guides)GridLines()
-            if(overlay)Column(Modifier.align(Alignment.BottomStart).background(Color.Black.copy(.72f)).padding(5.dp)){
+            if(overlay)Column(Modifier.align(Alignment.BottomStart).background(theme.panel.copy(.9f)).padding(5.dp)){
                 Txt(p.date.date("d MMM yy"),12)
                 day?.weight?.let {Txt(it.fmt()+" kg",12)}
                 day?.waist?.let {Txt("Waist "+it.fmt()+" cm",12)}

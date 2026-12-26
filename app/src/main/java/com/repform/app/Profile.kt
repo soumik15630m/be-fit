@@ -94,7 +94,8 @@ fun MainActivity.settings()=open("Personal settings"){
     var volume by remember {mutableStateOf(p.cueLevel.toString())}
     var pattern by remember {mutableStateOf(p.buzzStyle)}
     var spoken by remember {mutableStateOf(p.speakCountdown)}
-    val flags=remember {mutableStateListOf(p.sound,p.vibrate,p.voice,p.wake,p.black,p.motion)}
+    val flags=remember {mutableStateListOf(p.sound,p.vibrate,p.voice,p.wake,p.motion)}
+    var appearance by remember {mutableStateOf(if(p.black)"AMOLED" else p.appearance)}
     val accents=mapOf("Volt" to "#c0fa55","Ice" to "#72d9ff","Sunset" to "#fdb375","Lilac" to "#c3adff")
     var accent by remember {mutableStateOf(accents.entries.find {it.value==p.accent}?.key?:"Volt")}
     Input("First name",name){name=it.take(24)};Gap(13)
@@ -114,7 +115,8 @@ fun MainActivity.settings()=open("Personal settings"){
     Tick("Speak final three seconds in app",spoken){spoken=it}
     H("Appearance",size=19);Gap(13)
     Choice("Accent",accent,accents.keys.toList()){accent=it}
-    Tick("AMOLED black",flags[4]){flags[4]=it};Tick("Reduce motion and pause demos",flags[5]){flags[5]=it}
+    Choice("Theme",appearance,listOf("Dark","AMOLED","Light","System","High contrast")){appearance=it}
+    Tick("Reduce motion and pause demos",flags[4]){flags[4]=it}
     Tick("Quiet mode",quiet){quiet=it}
     Note("Hide record alerts, milestones, streaks, food totals and progress photos. Existing data stays saved.")
     val valid=volume.toIntOrNull() in 0..100 && height.toIntOrNull() in 100..250 && rest.toIntOrNull() in 0..900 && tempo.indices.all { tempo[it].toIntOrNull() in (if(it==1)0 else 1)..10 }
@@ -122,7 +124,7 @@ fun MainActivity.settings()=open("Personal settings"){
     Wide("Save changes",enabled=valid){
         s.prefs=p.copy(name=name.trim(),quiet=quiet,height=height.toInt(),sex=if(sex=="Off")"" else sex,rest=rest.toInt(),tempo=tempo.map{it.toInt()},
             cueLevel=volume.toInt(),buzzStyle=pattern,speakCountdown=spoken,
-            accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=flags[4],motion=flags[5])
+            accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=appearance=="AMOLED",appearance=appearance,motion=flags[5])
         save();back()
     }
 }
@@ -235,7 +237,7 @@ fun MainActivity.plates(handles:Int,w:Double):Unit=open("Plate calculator"){
         }
         val side=counts.flatMapIndexed { i,count->List(count){p.plates[i][0]} }.sortedDescending()
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=18.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically){
-            @Composable fun Plate(k:Double){Box(Modifier.height((40+min(55.0,k*10)).dp).widthIn(min=25.dp).background(Color(0xff494f57),soft),contentAlignment=Alignment.Center){Txt(k.fmt(),13)}}
+            @Composable fun Plate(k:Double){Box(Modifier.height((40+min(55.0,k*10)).dp).widthIn(min=25.dp).background(LocalPalette.current.chip,soft),contentAlignment=Alignment.Center){Txt(k.fmt(),13)}}
             side.reversed().forEach { Plate(it) }
             Txt(p.rod.fmt()+" kg",13,true,Dark,modifier=Modifier.background(LocalPalette.current.accent).padding(horizontal=13.dp))
             side.forEach { Plate(it) }

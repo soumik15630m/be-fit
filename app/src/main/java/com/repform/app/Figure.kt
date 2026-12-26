@@ -133,11 +133,12 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
     }
 }
 @Composable fun Scrubber(v:Float,modifier:Modifier=Modifier,onChange:(Float)->Unit){
+    val track=Sub
     val color=theme.accent
     Canvas(modifier.height(36.dp).pointerInput(Unit){detectTapGestures { onChange((it.x/size.width).coerceIn(0f,1f)) }}
         .pointerInput(Unit){detectDragGestures { c,_->c.consume();onChange((c.position.x/size.width).coerceIn(0f,1f)) }}){
         val y=size.height/2;val end=size.width*v
-        drawLine(Sub,Offset(0f,y),Offset(size.width,y),4.dp.toPx())
+        drawLine(track,Offset(0f,y),Offset(size.width,y),4.dp.toPx())
         drawLine(color,Offset(0f,y),Offset(end,y),4.dp.toPx())
         drawCircle(color,7.dp.toPx(),Offset(end,y))
     }
@@ -184,6 +185,7 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
     }
     val screen=LocalConfiguration.current.screenHeightDp
     val h=when { full->max(155,screen-255);compact->(screen*.22).toInt().coerceIn(136,220);else->(screen*.30).toInt() }
+    DarkSurface {
     Column(Modifier.fillMaxWidth().clip(shape).background(Brush.radialGradient(listOf(Color(0xff353d46),Color(0xff161a20)))).border(1.dp,theme.line,shape)){
         Box {
             Column {
@@ -239,6 +241,7 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
             Round("StepForward",32,flat=true){scrub(frame.roundToInt()+1f)}
             Txt(speed.fmt()+"×",13,modifier=Modifier.clip(CircleShape).background(theme.chip).clickable {speed=if(speed==1f).5f else if(speed==.5f).25f else 1f;prefs.demoSpeed=speed;c.save()}.padding(10.dp,6.dp))
         }
+    }
     }
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
         Dot(Color(0xffbef566));Txt(e.muscles.first(),12,color=Sub);Space(7);Dot(Color(0xff72afa9))

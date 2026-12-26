@@ -391,7 +391,8 @@ class MainActivity:ComponentActivity() {
             recoverInterruptedWalk()
             setContent {
                 revision
-                CompositionLocalProvider(LocalApp provides this@MainActivity,LocalPalette provides remember(revision){Palette(s.prefs)}){
+                val dark=androidx.compose.foundation.isSystemInDarkTheme()
+                CompositionLocalProvider(LocalApp provides this@MainActivity,LocalPalette provides remember(revision,dark){Palette(s.prefs,dark)}){
                     Repform()
                 }
             }
@@ -440,10 +441,13 @@ class MainActivity:ComponentActivity() {
             delay(350)
         }
     }
+    val light=theme.light
     val view=LocalView.current
     SideEffect {
         view.keepScreenOn=c.page==5 && s.prefs.wake
         val insets=WindowInsetsControllerCompat(c.window,view)
+        insets.isAppearanceLightStatusBars=light
+        insets.isAppearanceLightNavigationBars=light
         if(c.fullscreen)insets.hide(WindowInsetsCompat.Type.systemBars()) else insets.show(WindowInsetsCompat.Type.systemBars())
     }
     BackHandler(c.calendarReturn!=null||c.page!=0||c.modals.isNotEmpty()||c.idx!=s.current()){

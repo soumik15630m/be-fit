@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Choose Dark, AMOLED, Light, System or High contrast under Settings → Appearance. Light mode uses deeper shades of each accent for readability. Photos and movement demos keep dark backdrops.
+
 - Training stays on the local date you started, including sessions spanning midnight. Live workouts, rests, holds, countdowns, intervals and stopwatches correct wall-clock jumps using Android elapsed time on the same boot. After a reboot or backup import the previous clock offset is unavailable.
 
 - Turn on lock-screen workout controls alongside rest alerts. Pause, resume, next, skip rest and undo require a second tap within ten seconds. Commands only work while the workout is loaded and editors are closed. Android controls lock-screen visibility.

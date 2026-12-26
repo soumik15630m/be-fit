@@ -49,7 +49,7 @@ import java.time.LocalDate
 }
 @Composable fun Navigation(){
     val c=app
-    Column(Modifier.fillMaxWidth().background(Color(0xfa121416))){
+    Column(Modifier.fillMaxWidth().background(if(theme.light || theme.contrast)theme.bg else Color(0xfa121416))){
         Divider()
         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=7.dp)){
             listOf("Today","Train","Body","Nutrition","Profile").forEachIndexed { i,label->
@@ -83,11 +83,13 @@ import java.time.LocalDate
     val size=(LocalConfiguration.current.screenWidthDp*.085).roundToInt().coerceIn(32,43)
     Gap(10)
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))){
+        DarkSurface {
         Photo(0,true,Modifier.matchParentSize())
         Column(Modifier.padding(21.dp)){
             Eyebrow("REPFORM · 30 WORKOUTS");Gap(7)
             Txt("YOUR PROGRAM",size,true,font=display,line=size*1.05f,spacing=-size*.025f)
             Gap(7);Txt("Push, pull, legs & mobility",14,line=22f)
+        }
         }
     }
     Gap(18);DateBox(date,"Start date"){date=it};Gap(13)
@@ -160,6 +162,7 @@ import java.time.LocalDate
             "Workout"->{
                 val size=(width*.14f).roundToInt().coerceIn(52,68)
                 Box(Modifier.fillMaxWidth().heightIn(min=254.dp).clip(shape).border(1.dp,theme.line,shape).then(swipe),contentAlignment=Alignment.CenterStart){
+                    DarkSurface {
                     Photo(n,modifier=Modifier.matchParentSize())
                     Column(Modifier.padding(horizontal=19.dp,vertical=22.dp)){
                         Row(verticalAlignment=Alignment.CenterVertically){
@@ -185,6 +188,7 @@ import java.time.LocalDate
                             if(plan.date==today() && s.day().level()>0)"Readiness adjustment" else null).joinToString(" · "),13,color=gray)
                         Gap(10)
                         Btn(if(i in s.retired)"Reopen skipped day" else if(done!=null)"Review workout" else if(active!=null)"Resume workout" else if(restDay)"Start early" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
+                    }
                     }
                 }
                 Gap(12)
@@ -224,7 +228,7 @@ import java.time.LocalDate
                                         contentDescription="${s.plan[j].date} · ${s.plan[j].label} · $status"
                                         this.selected=selected
                                     }.clickable { c.idx=j }.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                                    Txt(s.plan[j].date.date("EEE"),12,color=if(selected)Color(0xff2f4025) else Sub,line=18f)
+                                    Txt(s.plan[j].date.date("EEE"),12,color=if(selected)Dark else Sub,line=18f)
                                     Gap(1);if(logged)Icon("Check",19,color) else Txt(s.plan[j].date.date("d"),15,true,color)
                                 }
                             }

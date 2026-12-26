@@ -6,6 +6,14 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun appearanceFollowsDeviceOnlyInSystemMode(){
+        val p=Prefs(appearance="System")
+        assertTrue(p.useLight(false))
+        assertFalse(p.useLight(true))
+        assertTrue(p.copy(appearance="Light").useLight(true))
+        assertFalse(p.copy(black=true).useLight(false))
+        assertFalse(p.copy(appearance="High contrast").useLight(false))
+    }
     @Test fun jumpsMoveOnlyLiveTimelinesAndKeepWorkoutDay(){
         val s=Store()
         val a=Session(0,mutableListOf(),start=90000000,paused=90030000,date="2026-10-31")
