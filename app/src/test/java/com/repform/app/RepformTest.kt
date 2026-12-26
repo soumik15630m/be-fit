@@ -6,6 +6,23 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun partnerTurnsKeepLoadsClocksAndUndoIndependent(){
+        val turns=Turns()
+        val a=PartnerSet(today(),"Curl",12.5,8,false)
+        turns.add(a,90,1000)
+        turns.add(a.copy(kg=5.0),40,5000)
+        assertEquals(0,turns.turn)
+        assertEquals(91000L,turns.ends[0])
+        assertEquals(45000L,turns.ends[1])
+        assertEquals(5.0,turns.sets[1].single().kg,.001)
+        turns.undo()
+        assertEquals(1,turns.turn)
+        assertTrue(turns.sets[1].isEmpty())
+        assertEquals(a,turns.sets[0].single())
+        val s=Store()
+        s.partnerBooks["A"]="Repform-locked-1.example"
+        assertTrue(backup(portable(gson.toJson(s),false,false)).partnerBooks.isEmpty())
+    }
     @Test fun sourcedCatalogExtendsOriginalWithoutChangingMealFormat(){
         val extra=catalog(File(assets,"food-sources.json").readText())
         val all=foods+extra.map {it.take(5)}

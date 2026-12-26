@@ -436,6 +436,7 @@ class MainActivity:ComponentActivity() {
         }
     }
     override fun onStop(){
+        if(modals.lastOrNull()?.title?.startsWith("Private history · ")==true)back()
         photosUnlocked=false
         if(shielded("lock") && shielded("auto"))appLocked=true
         super.onStop()

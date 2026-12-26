@@ -40,7 +40,7 @@ internal fun Store.eraseRange(from:String,to:String,selected:Set<String>,applyCh
 }
 
 internal fun MainActivity.eraseRecords()=open("Erase local data"){
-    Note("Export a verified backup first. Selective erasure changes current records only. The all-day counter is cleared separately from Walking. Saved templates, goals, daily backups, rollback copies, exported files and Health Connect records remain.")
+    Note("Export a verified backup first. Selective erasure changes current records only. The all-day counter is cleared separately from Walking. Partner histories, saved templates, goals, daily backups, rollback copies, exported files and Health Connect records remain.")
     Link("Back up first","Download"){backups()}
     if(s.active!=null || WalkService.current!=null || s.timedWalk!=null){
         Note("Finish your workout and walk before erasing data.")

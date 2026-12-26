@@ -202,6 +202,7 @@ import java.time.LocalDate
             }
             "Quick actions"->{
                 QuickEntries()
+                Link("Partner training","Dumbbell"){c.partners()}
                 Flex {
                     Link("Empty workout","Plus"){c.freeWorkout()}
                     Link("My routines","ListChecks"){c.savedList()}

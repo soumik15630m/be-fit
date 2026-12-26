@@ -107,6 +107,7 @@ fun MainActivity.saveAsRoutine(a:Session)=open("Save as routine"){
 
 fun MainActivity.savedList()=open("My routines"){
     val state=app.s
+    Link("Partner training"){partners()}
     Link("Desktop editor & print sheets"){desktop()}
     Link("Create a routine","Plus"){editNamed(null)}
     Link("Flexible rotation","CalendarRange"){rotationEditor()}

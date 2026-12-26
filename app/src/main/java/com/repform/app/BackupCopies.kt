@@ -36,10 +36,11 @@ internal fun unlock(text:String,password:String):String {
     return cipher(password,b.copyOfRange(0,16),b.copyOfRange(16,28),Cipher.DECRYPT_MODE)
         .doFinal(b,28,b.size-28).decodeToString()
 }
-internal fun portable(json:String,photos:Boolean,notes:Boolean,journal:Boolean=false,sensors:Boolean=false):String {
+internal fun portable(json:String,photos:Boolean,notes:Boolean,journal:Boolean=false,sensors:Boolean=false,partners:Boolean=false):String {
     val copy=backup(json)
     if(!photos)copy.pics.clear()
     if(!journal)copy.journalEntries.clear()
+    if(!partners)copy.partnerBooks.clear()
     if(!sensors)for(day in copy.days.values)day.cardio.replaceAll {it.copy(track=null,pulses=null)}
     if(!notes){
         copy.cues.clear()
@@ -111,6 +112,8 @@ fun MainActivity.backups()=open("Backups"){
     Link("Choose a workout spreadsheet","Upload"){restore()}
     H("Move to another phone")
     Note("Keep the file somewhere safe. Test it with Restore backup and cancel at the preview. Forgotten passwords cannot be recovered.")
+    var partners by remember {mutableStateOf(false)}
+    if(s.partnerBooks.isNotEmpty())Tick("Include encrypted partner histories",partners){partners=it}
     var sensors by remember {mutableStateOf(false)}
     Tick("Include precise routes and heart-rate samples",sensors){sensors=it}
     var photos by remember {mutableStateOf(false)}
@@ -134,6 +137,7 @@ fun MainActivity.backups()=open("Backups"){
         enabled=!busy && (!locked || (password.length>=12 && password==repeat))){
         busy=true
         val key=if(locked)password else null
+        val withPartners=partners
         val withSensors=sensors
         val withPhotos=photos && allowed
         val withNotes=notes
@@ -142,7 +146,7 @@ fun MainActivity.backups()=open("Backups"){
         val owner=modals.last()
         lifecycleScope.launch {
             val result=withContext(Dispatchers.Default){runCatching {
-                val text=portable(json,withPhotos,withNotes,withJournal,withSensors)
+                val text=portable(json,withPhotos,withNotes,withJournal,withSensors,withPartners)
                 if(key==null)text else protect(text,key)
             }.getOrNull()}
             busy=false

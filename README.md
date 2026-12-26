@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Today → Partner training alternates turns with separate weights, rest timers and password-protected A/B histories. Current entries are shared on screen. Finish and save before leaving. Partner books stay separate from solo history and require explicit inclusion in portable exports. Keep both passwords safe.
+
 - Food search now has 130 entries. Added estimates are per 100 g, rounded to two decimals where needed, with record IDs from the [Indian Nutrient Databank, November 2024](https://www.anuvaad.org.in/indian-nutrient-databank/) and [USDA FoodData Central SR Legacy, April 2018](https://fdc.nal.usda.gov/download-datasets/). Use the current pack or restaurant label when available. Your existing foods take priority on name collisions.
 
 - Walk history accepts timestamped GPX tracks. In route review, export a GPX copy after previewing privacy zones around both ends and an optional third point. Return visits inside these zones are removed too. Remaining timestamps and coordinates are precise.
