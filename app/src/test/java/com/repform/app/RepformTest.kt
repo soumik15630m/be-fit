@@ -6,6 +6,24 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun routesRejectJumpsOmitPausesAndStayOutOfDefaultExports(){
+        val a=Fix(1000,0.0,0.0)
+        val w=Walk(1000,42,gps=true,heart=true,pulses=listOf(Pulse(1010,110))).withFix(a,4f)
+        assertEquals(w,w.withFix(a.copy(at=5000,lon=1.0),3f))
+        assertEquals(w,w.withFix(a.copy(at=6000,lon=.0001),72f))
+        val path=(0..100).map {a.copy(at=1000L+it*5000,lon=.0001*it)}
+        assertEquals(1.112,path.trackKm(),.001)
+        assertEquals(449661.0,path.splits().single().toDouble(),10.0)
+        val entry=w.copy(track=path+a.copy(at=600000,lon=10.0,gap=true)).entry(601000)
+        assertEquals(path.trackKm(),entry.distanceKm,.001)
+        val s=Store()
+        s.day().cardio+=entry
+        val json=gson.toJson(s)
+        val redacted=backup(portable(json,true,true)).day().cardio.single()
+        assertNull(redacted.track)
+        assertNull(redacted.pulses)
+        assertEquals(entry,backup(portable(json,true,true,true,true)).day().cardio.single())
+    }
     @Test fun videoPairClampsOffsetsAndMapsDifferentFrameRates(){
         assertEquals(0,compareFrame(-250,60,2000))
         assertEquals(30,compareFrame(1000,60,2000))

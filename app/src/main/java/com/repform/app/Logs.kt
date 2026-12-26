@@ -60,6 +60,8 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
     if(w!=null){
         c.tick
         w.goalText()?.let {Note(it)}
+        if(w.gps)Detail("GPS",if(w.track.isNullOrEmpty())"Waiting for signal" else w.track.trackKm().fmt()+" km")
+        if(w.heart)Detail("Device heart rate",w.pulses?.lastOrNull()?.takeIf {now()-it.at<15000}?.let {"${it.bpm} bpm"}?:"No signal")
         Detail(w.status(),clock((w.activeMs()/1000).toInt()))
         if(w.reading>0)Txt("Last reading · "+java.time.Instant.ofEpochMilli(w.reading).atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString().take(8),13,color=Sub)
         PairRow {
@@ -74,6 +76,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
         Detail("Repform steps today",steps)
         if(c.stepSensor()!=null){
             Wide("Start walk","Footprints",false){c.track()}
+            Link("Walk with GPS or heart rate"){c.sensorChoices()}
             Note("Tracking continues with the screen locked. Allow notifications to stop and save without reopening Repform.")
         }else Note("No step sensor detected. Time your walk or add minutes and steps manually.")
         Link("Start a timer-only walk","Timer"){c.timerWalk()}

@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Start a standard walk without location, or open Walking & cardio → Walk with GPS or heart rate. Opt in separately each time. Walk history shows route shape, pace, kilometre splits, altitude estimates and device heart readings with gaps. Private copies include samples. Portable backups exclude samples by default.
+
 - Exercise setup → Compare two local set videos opens a silent synchronized slow review. Scrub, advance by one reference frame, adjust alignment and mark frame pairs. Export annotations before closing. Uses average frame rates and requires locally decodable clips with frame metadata.
 
 - Audio workout guides successive sets with spoken targets, timed prompts, local English recognition, readback and an explicit spoken confirm. Requires Android 12+, compatible on-device speech, microphone permission and an offline voice. Keep the player open. Separate-side and running hold entries use the manual controls.

@@ -35,6 +35,7 @@ class WalkService:Service(),SensorEventListener2 {
         const val DISCARD="com.repform.app.DISCARD_WALK"
         const val CHANNEL="walking"
     }
+    private val optional=WalkSensors(this){if(stoppingAt==0L)update(it)}
     private val storage by lazy { getSharedPreferences("walk",MODE_PRIVATE) }
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
     private var lastWidget=0L
@@ -107,6 +108,7 @@ class WalkService:Service(),SensorEventListener2 {
         finish(w.copy(uncertain=timeoutExpired || w.reading==0L || stop-w.reading>60000),stop)
     }
     private fun finish(w:Walk?,end:Long){
+        optional.stop()
         getSystemService(SensorManager::class.java).unregisterListener(this)
         releaseCpu()
         val edit=storage.edit().remove("active")
@@ -151,7 +153,8 @@ class WalkService:Service(),SensorEventListener2 {
         val w=when {
             existing==null->Walk(now(),0,environment=intent?.getStringExtra("mode"),
                 goal=intent?.getStringExtra("goal")?.let {gson.fromJson(it,WalkGoal::class.java)}?.takeIf {it.valid()},
-                autoPause=intent?.getBooleanExtra("auto",false)==true,movingAt=now())
+                autoPause=intent?.getBooleanExtra("auto",false)==true,movingAt=now(),
+                gps=intent?.getBooleanExtra("gps",false)==true,heart=intent?.getBooleanExtra("heart",false)==true)
             action==TOGGLE->existing.toggle()
             existing.paused>0->existing
             else->existing.recover()
@@ -160,7 +163,7 @@ class WalkService:Service(),SensorEventListener2 {
         val started=runCatching {
             require(canTrack()&&sensor!=null)
             notifications.createNotificationChannel(NotificationChannel(CHANNEL,"Walk tracking",NotificationManager.IMPORTANCE_LOW))
-            startForeground(17,notification(w))
+            error=optional.start(w,notification(w))
             if(w.paused>0){
                 getSystemService(SensorManager::class.java).unregisterListener(this)
                 releaseCpu()
@@ -179,7 +182,7 @@ class WalkService:Service(),SensorEventListener2 {
             stopSelf()
             return START_NOT_STICKY
         }
-        error=""
+
         update(w)
         handler.removeCallbacks(goalTick)
         if(w.goal?.unit=="Minutes" && w.paused==0L)handler.postDelayed(goalTick,1000)
@@ -216,6 +219,7 @@ class WalkService:Service(),SensorEventListener2 {
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int)=Unit
     override fun onBind(intent:Intent?)=null
     override fun onDestroy(){
+        optional.stop()
         handler.removeCallbacks(timeout)
         releaseCpu()
         getSystemService(SensorManager::class.java).unregisterListener(this)

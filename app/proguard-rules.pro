@@ -24,6 +24,8 @@
             com.repform.app.SleepTimes,
             com.repform.app.MetricGoal,
             com.repform.app.Cardio,
+            com.repform.app.Fix,
+            com.repform.app.Pulse,
             com.repform.app.Meal,
             com.repform.app.Batch,
             com.repform.app.FoodLabel,

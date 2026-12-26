@@ -42,7 +42,7 @@ internal fun Walk.parts(stop:Long):List<Pair<String,Cardio>> {
     fun emit(key:String,until:Long,total:Long,count:Int){
         val ms=(total-used).coerceAtLeast(0)
         if(ms>0 || count>counted)result.add(key to full.copy(min=(ms/60000).toInt(),walkId=start,
-            end=until.coerceAtLeast(start+1),activeMs=ms.coerceAtLeast(1),steps=(count-counted).coerceAtLeast(0)))
+            end=until.coerceAtLeast(start+1),activeMs=ms.coerceAtLeast(1),steps=(count-counted).coerceAtLeast(0)).segment(start,if(until==end)until+1 else until))
         used=total;counted=count;start=until
     }
     for((day,ms) in w.dayTimes.toSortedMap()){

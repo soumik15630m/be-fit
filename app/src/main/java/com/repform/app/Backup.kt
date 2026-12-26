@@ -174,6 +174,8 @@ fun backup(text:String):Store{
         require(d.drinks.all {it.validDrink()} && d.drinks.sumOf {it.ml.toLong()}<=d.water.toLong())
         d.cardio.forEach {
             require((it.min>0 || it.activeMs>0) && it.min>=0 && it.activeMs>=0 && it.steps>=0 && it.kind.length<=80)
+            require(it.track.orEmpty().all {p->p.valid()} && it.track.orEmpty().zipWithNext().all {(a,b)->b.at>a.at})
+            require(it.pulses.orEmpty().all {p->p.at>0 && p.bpm in 1..300})
             require(it.distanceKm in 0.0..10000.0 && it.note.orEmpty().length<=2000)
             require(it.details.orEmpty().all {(k,v)->k in cardioLabels && v.length<=100})
             require(it.environment==null || it.environment in walkModes)

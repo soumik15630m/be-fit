@@ -192,9 +192,10 @@ class MainActivity:ComponentActivity() {
             Link("App settings"){systemSettings()}
         }
     }
-    private fun startWalk(){
+    internal val sensorPermission=registerForActivityResult(RequestMultiplePermissions()){revision++}
+    internal fun startWalk(gps:Boolean=false,heart:Boolean=false){
         runCatching { startForegroundService(Intent(this,WalkService::class.java).putExtra("goal",gson.toJson(s.walkGoal?.copy(stride=if(s.strideCm>0)s.strideCm else s.walkGoal?.stride?:0,
-            level=if(s.prefs.sound)s.prefs.cueLevel else 0))).putExtra("mode",s.walkMode).putExtra("auto",s.autoPause)) }.onFailure {msg("Unable to start walk tracking")}
+            level=if(s.prefs.sound)s.prefs.cueLevel else 0))).putExtra("gps",gps).putExtra("heart",heart).putExtra("mode",s.walkMode).putExtra("auto",s.autoPause)) }.onFailure {msg("Unable to start walk tracking")}
     }
     fun walkCommand(action:String){
         val w=s.timedWalk

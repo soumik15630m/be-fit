@@ -75,6 +75,7 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
             x.note?.let {add(it)}
         }
         Entry("Footprints",x.kind+" · "+date.date("d MMM yyyy"),detail.joinToString("\n"),"Pencil"){editActivity(d,i)}
+        if(!x.track.isNullOrEmpty() || !x.pulses.isNullOrEmpty())Link("Route, splits & sensor readings"){trackReview(x)}
     }
 }
 
