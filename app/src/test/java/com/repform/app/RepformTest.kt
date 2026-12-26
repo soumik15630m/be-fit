@@ -165,7 +165,10 @@ class RepformTest {
     }
     @Test fun legacyBackupWithPausedDropAndPhotoKeepsItsData(){
         val s=Store()
-        s.pics+=Pic(today(),"data:image/jpeg;base64,/9j/")
+        s.startConfirmed=true
+        // Synthetic 160 x 200 JPEG with a green rectangle and no personal metadata.
+        val photo="/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCADIAKADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8/KKKK7TiCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKAP3Wooor+Aj4wKKKKACiiigAooooAKKKKACiiigD8KaKKK/v0+zCiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/2Q=="
+        s.pics+=Pic(today(),"data:image/jpeg;base64,$photo")
         s.cues["floor"]="seat 4"
         s.dayRoutines[0]=listOf(exercises.getValue("floor").move())
         val a=Session(0,mutableListOf(s.guide("floor").copy(kg=6.0)),paused=now())
@@ -177,7 +180,12 @@ class RepformTest {
         for(k in listOf("items","log"))legacy["active"].asJsonObject[k].asJsonArray.forEach {
             it.asJsonObject.remove("plannedKg");it.asJsonObject.remove("plannedValue")
         }
-        val copy=backup(gson.toJson(backup(legacy.toString())))
+        val fixture=legacy.toString()
+        java.io.File("build/tmp/Repform-migration.json").apply {parentFile.mkdirs();writeText(fixture)}
+        val plain=gson.toJson(backup(fixture))
+        val copy=backup(unlock(protect(plain,"migration fixture"),"migration fixture"))
+        assertEquals(plain,gson.toJson(copy))
+        assertTrue(photo.startsWith("/9j/"))
         assertTrue(copy.active!!.paused>0 && copy.active!!.log.last().drop && copy.timer!!.paused)
         assertNull(copy.active!!.item.planned())
         assertEquals(s.pics,copy.pics);assertEquals(s.cues,copy.cues);assertEquals(s.dayRoutines,copy.dayRoutines)

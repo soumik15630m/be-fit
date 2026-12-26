@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- For upgrade testing, the debug unit tests generate a synthetic legacy backup in `app/build/tmp/Repform-migration.json`. Restore it in 1.5.0 with notifications and motion access off, update in place and check the green test image, paused workout, drop, rest, custom routine and seat note.
+
 - Rest alert settings link directly to precise alarm access. Returning from Android settings refreshes a running countdown. Interrupted step tracking stays paused at its last reading until you resume, save or discard. Old notification actions cannot resume a recovered walk.
 
 - Custom foods keep the original label values and gram amount alongside the normalized per-100-g values. Choose a preparation such as raw, dry, soaked, cooked or drained. Give separate entries distinct names for different preparations.
