@@ -159,7 +159,7 @@ import kotlin.math.*
 }
 fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
     val c=app
-    val x=entry?.let { c.s.lineup(idx).find { it.id==e.id } }?:c.s.guide(e.id)
+    val x=entry?.let { c.s.lineup(idx).find { it.slot==entry.slot } }?:c.s.guide(e.id)
     Scene(e);Cues(e)
     LibraryActions(e)
     Link("Exclusions & preferred substitute"){avoidance(e)}
@@ -237,7 +237,15 @@ fun MainActivity.start(i:Int){
         }
         var practice by remember {mutableStateOf(false)}
         Tick("Technique practice · no records or progression",practice){practice=it}
-        val full=state.lineup(i,adjust)
+        val all=state.lineup(i,adjust)
+        val omitted=remember {mutableStateListOf<Int>()}
+        for(x in all.filter {it.prescription?.optional==true}){
+            Tick("Include optional · ${x.slot+1} ${x.e.name}",x.slot !in omitted){on->
+                if(on)omitted.remove(x.slot) else omitted.add(x.slot)
+            }
+        }
+        val full=all.filterNot {it.slot in omitted}
+        full.forEachIndexed {j,x->if(x.pair && full.getOrNull(j+1)?.slot!=x.slot+1)x.pair=false}
         val skipped=state.scheduledMoves(i).filter {state.avoiding(it.id)}
         if(skipped.isNotEmpty())Note("Exclusions · "+skipped.joinToString {it.exercise.name})
         val chosen=budget(full)

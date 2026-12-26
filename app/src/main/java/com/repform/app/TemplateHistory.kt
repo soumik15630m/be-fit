@@ -23,7 +23,7 @@ internal fun List<Move>.sheet()=mapIndexed {i,m->
     val e=m.exercise
     val target=if(m.lo==m.hi)m.lo.toString() else "${m.lo}–${m.hi}"
     val rest=m.rest?.let {"$it s rest"}?:"default rest"
-    "${i+1}. ${e.name} · ${e.equipmentName}\n${m.sets} × $target "+(if(e.sec)"seconds" else "reps")+
+    "${i+1}. "+m.section?.let {"$it · "}.orEmpty()+(if(m.optional)"Optional · " else "")+"${e.name} · ${e.equipmentName}\n${m.sets} × $target "+(if(e.sec)"seconds" else "reps")+
         (if(e.side)" per side" else "")+" · $rest"+(if(m.pair)" · paired with next" else "")
 }.joinToString("\n\n")
 

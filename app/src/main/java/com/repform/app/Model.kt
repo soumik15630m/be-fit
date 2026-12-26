@@ -95,11 +95,15 @@ data class Kit(val body:Boolean=false,val order:Boolean=false,val rod:Double=0.0
 data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int,val named:String?=null){
     val label get()=named?:types[type]
 }
-data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false){
+const val MAX_MOVES=48
+internal val routineSections=listOf("Warm-up","Main work","Accessories","Cooldown")
+data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false,
+    val section:String?=null,val optional:Boolean=false,val load:Double?=null){
     val exercise get()=exercises.getValue(id)
     fun valid(library:Map<String,Exercise> = exercises):Boolean{
         val max=library[id]?.maxValue?:return false
-        return sets in 1..20 && lo in 1..max && hi in lo..max && (rest==null || rest in 0..900)
+        return (section==null || section in routineSections) && (load==null || (library.getValue(id).gear>0 && load in 0.0..100.0)) &&
+            sets in 1..20 && lo in 1..max && hi in lo..max && (rest==null || rest in 0..900)
     }
 }
 fun Exercise.move()=Move(id,sets,lo,hi)
@@ -110,8 +114,8 @@ fun stockRoutine(type:Int)=templates[type].map { id->
         else -> exercises.getValue(id).move()
     }
 }
-fun validRoutine(moves:List<Move>,library:Map<String,Exercise> = exercises)=moves.size in 1..12 && moves.all {it.valid(library)} &&
-    moves.distinctBy { it.id }.size==moves.size &&
+fun validRoutine(moves:List<Move>,library:Map<String,Exercise> = exercises)=moves.size in 1..MAX_MOVES && moves.all {it.valid(library)} &&
+    // Repeated movement IDs have distinct position slots.
     moves.indices.all { !moves[it].pair || moves.getOrNull(it+1)?.pair==false }
 fun cycle(start:String,c:Int=0)=MutableList(30){ Plan(listOf(0,1,2,0,1,2,3)[(it+c%3*2)%7],start.add(it),it+1,c) }
 data class Exercise(val id:String,val name:String,val muscles:List<String>,val sets:Int,val lo:Int,val hi:Int,
@@ -132,7 +136,7 @@ fun readExercises(text:String)=catalog(text).map { r->
 data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
     var skip:Boolean=false,var rir:Int=-1,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false,
     var warmup:Boolean=false,var note:String?=null,var metres:Double=0.0,var restoreKg:Double?=null,
-    val plannedKg:Double?=null,val plannedValue:Int?=null,var finish:String?=null) {
+    val plannedKg:Double?=null,val plannedValue:Int?=null,var finish:String?=null,val prescription:Move?=null) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
@@ -169,7 +173,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         item.finish=null
         second=false
         rir=-1
-        item.warmup=false
+        item.warmup=item.prescription?.section=="Warm-up"
         val other=partner()
         if(other!=null && sets(other).size<other.sets){
             val first=item.pair
@@ -347,8 +351,8 @@ class Store {
             ?:work.lastOrNull {it.first.i!=-1}?:work.lastOrNull())?.second.orEmpty()
         val prev=last.groupBy {it.kg}.maxWithOrNull(compareBy({it.value.size},{it.key}))?.value?.last()
         val low=adjust && day().readiness(e)>0
-        val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom && !e.assisted
-        val goal=custom[id]?:prev?.kg?:e.kg
+        val up=target.load==null && prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom && !e.assisted
+        val goal=target.load?:custom[id]?:prev?.kg?:e.kg
         val limit=e.limit(prefs)
         var kg=goal.coerceAtMost(limit)
         var value=prev?.let { (it.value+if(!low&&it.rir>=2){ if(e.sec)5 else 1 }else 0).coerceIn(target.lo,target.hi) }?:target.lo
@@ -374,7 +378,9 @@ class Store {
         if(up && kg>goal)why="All sets reached ${target.hi} with 2+ left. Try ${kg.fmt()} kg, up from ${goal.fmt()} kg."
         if(id in custom && kg!=goal)why="Requested ${goal.fmt()} kg · available ${kg.fmt()} kg with this equipment."
         if(e.assisted)why="Log assistance supplied by the machine. Less support for the same reps is progress."
-        return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest,plannedKg=kg,plannedValue=value)
+        if(target.load!=null)why=if(kg==target.load)"Programmed for this slot." else "Programmed ${target.load.fmt()} kg · adjusted to your equipment."
+        return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest,plannedKg=kg,plannedValue=value,
+            prescription=target,warmup=target.section=="Warm-up")
     }
     fun setDefault(e:Exercise,kg:Double?) {
         require(e.gear>0)
@@ -384,7 +390,7 @@ class Store {
         }
         active?.let { a->
             for(x in a.items) if(x.id==e.id && a.sets(x).size<x.sets) {
-                val target=guide(e.id,move=Move(x.id,x.sets,x.lo,x.hi,x.rest))
+                val target=guide(e.id,move=x.prescription?:Move(x.id,x.sets,x.lo,x.hi,x.rest))
                 x.kg=target.kg
                 x.why=target.why
             }
@@ -420,23 +426,24 @@ class Store {
         val customOrder=i in dayRoutines || p.type in routines || p.named!=null
         val moves=scheduledMoves(i)
         val ids=moves.map { it.id }
+        val substitutes=mutableSetOf<String>()
         val list=moves.mapIndexedNotNull { slot,move->
             val blocked=avoiding(move.id)
             val sub=if(blocked)preferredMoves[move.id]?.takeIf {available(exercises.getValue(it))}
                 ?:return@mapIndexedNotNull null else if(prefs.body)swaps[move.id] else null
             if(sub!=null && avoiding(sub))return@mapIndexedNotNull null
-            if(sub in ids)return@mapIndexedNotNull null
+            if(sub!=null && (sub in ids || !substitutes.add(sub)))return@mapIndexedNotNull null
             // A substitute may use seconds instead of reps. Use its own range.
             val target=if(sub==null)move else {
                 val e=exercises.getValue(sub)
-                if(blocked && e.sec==move.exercise.sec && e.side==move.exercise.side)move.copy(id=sub)
-                else e.move().copy(rest=move.rest)
+                if(blocked && e.sec==move.exercise.sec && e.side==move.exercise.side)move.copy(id=sub,load=null)
+                else e.move().copy(rest=move.rest,section=move.section,optional=move.optional)
             }
             guide(target.id,slot,target,adjust).apply {
                 if(!customOrder && p.num<=7 && e.gear>0)sets=min(2,sets)
                 if(adjust && day().readiness(e)==2)sets=1
             }
-        }.distinctBy { it.id }
+        }
         list.zipWithNext { a,b->a.pair=moves[a.slot].pair && b.slot==a.slot+1 }
         return (if(prefs.order && !customOrder)order(list) else list).toMutableList()
     }

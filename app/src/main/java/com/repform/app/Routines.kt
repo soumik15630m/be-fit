@@ -47,7 +47,7 @@ internal class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
         moves.forEachIndexed {i,m->
             if(moves.getOrNull(i-1)?.pair==true)groups.last().add(m) else groups.add(mutableListOf(m))
         }
-        val start=groups.indexOfFirst {moves[index] in it}
+        val start=index-moves.take(index).count {it.pair}
         val to=(start+delta).coerceIn(groups.indices)
         if(start!=to){groups.add(to,groups.removeAt(start));change(groups.flatten())}
     }
@@ -64,7 +64,7 @@ internal class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
         previousFollow=follow
         // Reordering or removing a partner must never pair two unrelated moves.
         moves=updated.mapIndexed { i,m->
-            val old=moves.indexOfFirst {it.id==m.id}
+            val old=moves.indexOfFirst {it===m}
             if(m.pair && moves.getOrNull(old)?.pair==true && moves[old+1].id!=updated.getOrNull(i+1)?.id)m.copy(pair=false) else m
         }
         follow=false
@@ -129,13 +129,13 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
     Flex {
         Eyebrow(moves.size.quantity("move")+" · "+moves.sumOf {it.sets}.quantity("set"))
         Link("Add exercise","Plus"){
-            if(moves.size==12)c.msg("Up to 12 exercises per routine")
+            if(moves.size==MAX_MOVES)c.msg("Up to $MAX_MOVES exercises per routine")
             else c.chooseExercises(moves.mapIndexed {i,m->c.s.guide(m.id,i,m)}){draft.change(moves+it)}
         }
     }
     if(moves.isNotEmpty())Link("Export lineup","Download"){c.shareLineup(moves)}
     if(draft.previous!=null)Link("Undo last change","Undo2"){draft.undo()}
-    if(moves.size<12)Link("Copy from a routine or day"){c.copyInto(draft)}
+    if(moves.size<MAX_MOVES)Link("Copy from a routine or day"){c.copyInto(draft)}
     if(day==null && (!named || original!=null)){
         val key=if(named)"named/$original" else "type/${draft.type}"
         val revisions=c.s.versions[key].orEmpty()
@@ -178,7 +178,11 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
         Note("Week of "+start.date()+" · Primary sets\n"+weekly.groupBy {it.exercise.muscles.first()}.map {(muscle,ms)->muscle+" "+ms.sumOf {it.sets}}.joinToString(" · "))
         Note("About ${(seconds+59)/60} min at your tempo, excluding setup. Long-press a number and drag to move a block.")
     }
+    var filter by remember {mutableStateOf("")}
+    if(moves.size>8)Input("",filter,hint="Find a section, slot number or movement"){filter=it}
     moves.forEachIndexed { index,move->
+        if(moves.size>8 && filter.isNotBlank() && !(move.section?:"Main work").contains(filter,true) &&
+            !move.exercise.matches(filter) && filter!=(index+1).toString())return@forEachIndexed
         val e=move.exercise
         Divider()
         Row(Modifier.fillMaxWidth().clickable {c.editMove(draft,index)}.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
@@ -196,6 +200,8 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
                 val side=if(e.side)" / side" else ""
                 Txt("${move.sets} × $range $unit$side",13,color=Sub)
                 val detail=buildList {
+                    move.section?.let {add(it)}
+                    if(move.optional)add("Optional")
                     if(move.pair)add("Superset ↓")
                     if(e.gear>0)add(c.s.guide(e.id,move=move).weight())
                     move.rest?.let {add(if(it==0)"No rest" else "$it s rest")}
@@ -213,7 +219,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
     if(c.s.day().level()==2)Note("Today’s check-in reduces the workout to one set per exercise.")
     if(!draft.follow)Txt("Custom routines use your set counts and exercise order from day one.",13,color=Sub)
     if(named)Wide("Save routine","Check",enabled=available && validRoutine(moves)){onSave?.invoke()}
-    else Wide(if(day==null)"Save routine" else "Save day","Check"){
+    else Wide(if(day==null)"Save routine" else "Save day","Check",enabled=validRoutine(moves)){
         draft.apply()
         c.save();c.back()
         c.msg(if(day==null)"Routine saved" else "Day saved")
@@ -226,13 +232,13 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
     }
 }
 
-private fun MainActivity.pickMove(moves:List<Move>,select:(Move)->Unit)=open("Choose exercise"){
+private fun MainActivity.pickMove(select:(Move)->Unit)=open("Choose exercise"){
     var query by remember {mutableStateOf("")}
     Input("",query,hint="Find an exercise or muscle"){query=it}
     val items=exercises.values.filter { e->
-        moves.none { it.id==e.id } && e.id !in s.archived && e.matches(query)
+        e.id !in s.archived && e.matches(query)
     }
-    if(items.isEmpty())Empty("No matches outside this routine")
+    if(items.isEmpty())Empty("No matches")
     items.forEachIndexed { i,e->
         if(i>0)Divider()
         Row(Modifier.fillMaxWidth().clickable {back();select(e.move())}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
@@ -251,6 +257,12 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
     val original=moves[index]
     val e=original.exercise
     open(e.name){
+        var section by remember {mutableStateOf(original.section?:"Main work")}
+        var optional by remember {mutableStateOf(original.optional)}
+        var load by remember {mutableStateOf(original.load?.fmt().orEmpty())}
+        Choice("Section",section,routineSections){section=it}
+        Tick("Optional · choose before starting",optional){optional=it}
+        if(e.gear>0)Input(e.loadUnit+" · blank follows default",load,true,issue=load.amount(0.0,100.0,true)){load=it}
         var sets by remember {mutableStateOf(original.sets.toString())}
         var lo by remember {mutableStateOf(original.lo.toString())}
         var hi by remember {mutableStateOf(original.hi.toString())}
@@ -271,16 +283,17 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
             Tick("Superset with "+moves[index+1].exercise.name,pair){pair=it}
             if(pair)Note("Alternate sets. Rest after the second exercise in each round.")
         }
-        val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull(),pair)
-        val valid=updated.valid() && (rest.isBlank()||updated.rest!=null)
+        val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull(),pair,section,optional,load.toDoubleOrNull())
+        val valid=updated.valid() && load.amount(0.0,100.0,true)==null && (rest.isBlank()||updated.rest!=null)
         if(!valid)Txt("Enter 1–20 sets, a range from 1 to ${e.maxValue} and rest from 0 to 900 seconds.",13,color=Red)
         Wide("Apply to draft","Check",enabled=valid){
             if(updated!=original)draft.change(moves.toMutableList().apply {this[index]=updated})
             back()
         }
         Wide("Replace exercise","Repeat2",false){
-            pickMove(moves){move->draft.change(moves.toMutableList().apply {this[index]=move});back()}
+            pickMove{move->draft.change(moves.toMutableList().apply {this[index]=move});back()}
         }
-        if(moves.size>1)Link("Remove exercise","Trash2",Red){draft.change(moves-original);back()}
+        if(moves.size<MAX_MOVES)Link("Duplicate at end","Plus"){draft.change(moves+original.copy(pair=false));back()}
+        if(moves.size>1)Link("Remove exercise","Trash2",Red){draft.change(moves.toMutableList().apply {removeAt(index)});back()}
     }
 }

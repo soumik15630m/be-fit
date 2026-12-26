@@ -13,7 +13,9 @@ fun Session.label(s:Store)=title?.takeIf {it.isNotBlank()}?:s.plan.getOrNull(i)?
     it.label+" · Day "+it.num
 }?:if(i==-1)item.e.name else "Free workout"
 
-fun Session.moves()=items.map {Move(it.id,it.sets,it.lo,it.hi,it.rest,it.pair)}
+fun Session.moves()=items.map {x->
+    x.prescription?.copy(sets=x.sets,pair=x.pair)?:Move(x.id,x.sets,x.lo,x.hi,x.rest,x.pair)
+}
 
 fun Store.beginFree(name:String,moves:List<Move>,source:Session?=null){
     require(active==null && name.length<=100 && validRoutine(moves))
@@ -50,7 +52,7 @@ fun MainActivity.repeatWorkout(a:Session)=open("Repeat workout"){
     if(validRoutine(a.moves())){
         Wide("Use latest suggestions"){freeWorkout(a.label(s),a.moves())}
         Wide("Use first working weights",primary=false){freeWorkout(a.label(s),a.moves(),a)}
-    }else Note("Replace duplicate exercises before repeating.")
+    }else Note("Check the routine targets before repeating.")
 }
 
 internal fun MainActivity.chooseExercises(existing:List<Item>,accept:(List<Move>)->Unit){
@@ -60,7 +62,7 @@ internal fun MainActivity.chooseExercises(existing:List<Item>,accept:(List<Move>
         Input("",query,hint="Search exercises or equipment"){query=it}
         Flex {
             Link("New exercise","Plus"){
-                customExercise {if(existing.size+selected.size<12)selected+=it.id}
+                customExercise {if(existing.size+selected.size<MAX_MOVES)selected+=it.id}
             }
             Chip("Add ${selected.size}",selected.isNotEmpty()){
                 if(selected.isEmpty())msg("Choose at least one exercise") else {
@@ -69,11 +71,11 @@ internal fun MainActivity.chooseExercises(existing:List<Item>,accept:(List<Move>
             }
         }
         val state=app.s
-        val options=exercises.values.filter {e->e.matches(query) && e.id !in state.archived && existing.none {it.id==e.id}}
+        val options=exercises.values.filter {e->e.matches(query) && e.id !in state.archived}
             .sortedBy {it.id !in state.favorites}
         for(e in options)Tick(e.name,e.id in selected){on->
             if(!on)selected.remove(e.id)
-            else if(existing.size+selected.size<12)selected+=e.id else msg("Exercise limit reached")
+            else if(existing.size+selected.size<MAX_MOVES)selected+=e.id else msg("Exercise limit reached")
         }
     }
 }
@@ -96,7 +98,7 @@ fun MainActivity.saveAsRoutine(a:Session)=open("Save as routine"){
             Link("Keep this workout only"){back();back()}
         }}
     }
-    if(!validRoutine(moves))Note("Remove duplicate exercises before saving a routine.")
+    if(!validRoutine(moves))Note("Check the targets before saving a routine.")
     if(key in s.savedRoutines)Note("Choose a different name to keep both routines.")
     Wide("Save routine","Check",enabled=key.isNotBlank() && key !in s.savedRoutines && validRoutine(moves)){
         s.savedRoutines[key]=moves;saveWithMessage("Routine saved");back()
@@ -139,10 +141,10 @@ fun Session.moveItem(index:Int,to:Int){
 
 fun MainActivity.manageLineup(a:Session)=open("Manage exercises"){
     val state=app.s
-    if(a.items.size<12)Link("Add exercises","Plus"){
+    if(a.items.size<MAX_MOVES)Link("Add exercises","Plus"){
         chooseExercises(a.items){moves->
             for(m in moves){
-                val slot=(0..11).first {n->a.items.none {it.slot==n}}
+                val slot=(0 until MAX_MOVES).first {n->a.items.none {it.slot==n}}
                 a.items+=state.guide(m.id,slot,m)
             }
             if(a.sets(a.item).size>=a.item.sets)a.pos=a.next()

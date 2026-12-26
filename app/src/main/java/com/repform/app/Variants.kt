@@ -78,7 +78,7 @@ internal fun Store.mergeExercises(from:Exercise,to:Exercise){
     dayRoutines.replaceAll {_,ms->remap(ms)}
     savedRoutines.replaceAll {_,ms->remap(ms)}
     for(a in sessions+quickLogs)for(rows in listOf(a.items,a.log))
-        rows.replaceAll {if(it.id==from.id)it.copy(id=to.id) else it}
+        rows.replaceAll {if(it.id==from.id)it.copy(id=to.id,prescription=it.prescription?.copy(id=to.id)) else it}
     if(favorites.remove(from.id))favorites.add(to.id)
     custom[from.id]?.let {custom.putIfAbsent(to.id,it)}
     cues[from.id]?.let {cues.putIfAbsent(to.id,it)}

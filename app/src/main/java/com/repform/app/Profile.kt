@@ -121,7 +121,7 @@ fun MainActivity.settings()=open("Personal settings"){
 fun MainActivity.syncGear(){
     val a=s.active
     if(a!=null)for(x in a.items)if(x.e.gear>0&&a.sets(x).size<x.sets){
-        val g=s.guide(x.id,move=Move(x.id,x.sets,x.lo,x.hi,x.rest));x.kg=g.kg;x.why=g.why
+        val g=s.guide(x.id,move=x.prescription?:Move(x.id,x.sets,x.lo,x.hi,x.rest));x.kg=g.kg;x.why=g.why
     }
     save();back()
 }

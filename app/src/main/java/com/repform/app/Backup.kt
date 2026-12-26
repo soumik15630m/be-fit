@@ -106,7 +106,7 @@ fun backup(text:String):Store{
             require(a.log.isNotEmpty() && a.log.size==a.items.single().sets && a.log.none {it.skip})
         }else require(a.i in s.plan.indices && seen.add(a.i))
         require((a.restMs?:0)>=0 && a.restFrom>=0 && a.restUntil>=0)
-        require(a.items.size in 1..12 && a.rir in -1..4 && a.title.orEmpty().length<=100 && a.ended>=0)
+        require(a.items.size in 1..MAX_MOVES && a.rir in -1..4 && a.title.orEmpty().length<=100 && a.ended>=0)
         require(a.outcome in listOf(null,"Complete","Partial","Early") && (a.location==null || a.location in s.locations()))
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
@@ -118,9 +118,10 @@ fun backup(text:String):Store{
         for(x in a.items+a.log){
             require((x.plannedKg?:0.0) in 0.0..100.0 && (x.plannedValue?:1) in 1..3600 && (x.finish==null || x.finish in setResults))
             require(x.metres in 0.0..999999.0 && (x.restoreKg?:0.0) in 0.0..100.0)
+            x.prescription?.let {require(it.id==x.id && it.valid(library))}
             require(x.rest==null || x.rest in 0..900)
             require(x.note.orEmpty().length<=2000 && !(x.warmup && x.drop))
-            require(x.id in library && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0..11)
+            require(x.id in library && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0 until MAX_MOVES)
             require(x.lo in 1..3600&&x.hi in x.lo..3600 && x.why.length<=600)
         }
         require(a.log.all {l->l.rir in -1..4&&l.at>0&&a.items.any { it.id==l.id&&it.slot==l.slot }})

@@ -48,7 +48,7 @@ internal fun Store.pastSession(name:String,start:Long,minutes:Int,rows:List<Item
     val end=start+minutes*60000L
     require(start>0 && minutes>0 && end<=now() && rows.isNotEmpty() && name.length<=100)
     val sets=rows.groupBy {it.slot}
-    require(sets.size<=12 && sets.all {(slot,group)->slot in 0..11 && group.size<=20 && group.all {
+    require(sets.size<=MAX_MOVES && sets.all {(slot,group)->slot in 0 until MAX_MOVES && group.size<=20 && group.all {
         it.id==group.first().id && it.kg in 0.0..100.0 && it.value in 1..it.e.maxValue
     }})
     val items=sets.values.map {it.first().copy(sets=it.size)}.toMutableList()

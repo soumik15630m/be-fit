@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Routines support 48 slots. Repeat a movement for different loads, search long lists, label sections and choose optional slots before starting. Warm-up sections stay out of working records.
+
 - Form sheets use Next between editable fields and Done at the end. Primary save actions stay above the keyboard. The activity keeps in-memory drafts across rotation, app switching and permission dialogs. Process death still clears uncommitted edits.
 
 - On the first save after 1.6, progress JPEGs move into separate app-private files. New files are synced and checked before committing their references. Regular saves write the small index. Portable backups, daily snapshots and rollback copies retain embedded photos.

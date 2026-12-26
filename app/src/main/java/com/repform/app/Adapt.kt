@@ -45,6 +45,7 @@ internal fun MainActivity.avoidance(e:Exercise)=open("Movement preferences"){
 }
 
 internal fun Store.secondsFor(items:List<Item>)=estimate(items.map {Move(it.id,it.sets,it.lo,it.hi,it.rest)})
+private fun Item.pinned(pins:Set<String>)=id in pins || "slot/$slot" in pins
 internal fun Store.shortened(items:List<Item>,minutes:Int,pins:Set<String>):List<Item>{
     if(minutes<=0)return items
     val groups=mutableListOf<List<Item>>()
@@ -55,9 +56,9 @@ internal fun Store.shortened(items:List<Item>,minutes:Int,pins:Set<String>):List
     }
     val keep=mutableSetOf<Int>()
     var left=minutes*60
-    for(group in groups.sortedByDescending {g->g.any {it.id in pins}}){
+    for(group in groups.sortedByDescending {g->g.any {it.pinned(pins)}}){
         val duration=secondsFor(group)
-        if(group.any {it.id in pins} || duration<=left){
+        if(group.any {it.pinned(pins)} || duration<=left){
             left-=duration;keep.addAll(group.map {it.slot})
         }
     }
@@ -72,13 +73,13 @@ internal fun Store.shortened(items:List<Item>,minutes:Int,pins:Set<String>):List
     if(!enabled)return items
     Input("Minutes available",limit,true,issue=limit.whole(1,1440)){limit=it}
     Note("Pin must-do exercises. Pairs stay together. Setup time is extra.")
-    for(x in items)Tick(x.e.name,x.id in pins){pins=if(it)pins+x.id else pins-x.id}
+    for(x in items)Tick("${x.slot+1}. ${x.e.name}",x.pinned(pins)){pins=if(it)pins+"slot/${x.slot}" else pins-"slot/${x.slot}"}
     val minutes=limit.toIntOrNull()?.takeIf {it in 1..1440}?:return emptyList()
     val unavailable=items.filterNot {s.available(it.e)}.map {it.slot}.toMutableSet()
     items.zipWithNext().filter {it.first.pair}.forEach {(a,b)->
         if(a.slot in unavailable || b.slot in unavailable)unavailable.addAll(listOf(a.slot,b.slot))
     }
-    if(items.any {it.slot in unavailable && it.id in pins}){
+    if(items.any {it.slot in unavailable && it.pinned(pins)}){
         Note("A pinned move or its partner is unavailable. Check equipment or unpin it.")
         return emptyList()
     }

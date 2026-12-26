@@ -70,7 +70,7 @@ internal fun MainActivity.profiles()=open("Equipment profiles"){
                 val active=s.active
                 if(active!=null){
                     for(x in active.items.filter {it.e.gear>0 && active.sets(it).size<it.sets}){
-                        val next=preview.guide(x.id,move=Move(x.id,x.sets,x.lo,x.hi,x.rest))
+                        val next=preview.guide(x.id,move=x.prescription?:Move(x.id,x.sets,x.lo,x.hi,x.rest))
                         Detail(x.e.name,"${x.kg.fmt()} → ${next.kg.fmt()} kg")
                     }
                     Note("Saved sets stay unchanged. Bodyweight swaps start with the next workout.")
@@ -101,7 +101,7 @@ internal fun Store.swapPreview(i:Int):List<String>{
     return buildList {
         moves.forEachIndexed {index,m->
             val id=swaps[m.id]?:m.id
-            if((id!=m.id && id in original) || !seen.add(id)){
+            if(id!=m.id && (id in original || !seen.add(id))){
                 removed+=index
                 add("${m.exercise.name} · ${m.sets.quantity("set")} removed (duplicate ${exercises.getValue(id).name})")
             }else if(id!=m.id){

@@ -15,7 +15,7 @@ internal fun MainActivity.copyInto(draft:RoutineDraft)=open("Copy exercises"){
         }
         val added=chosen.sorted().map {i->moves[i].copy(pair=moves[i].pair && i+1 in chosen)}
         val valid=added.isNotEmpty() && validRoutine(draft.moves+added)
-        if(!valid && added.isNotEmpty())Note("Keep up to 12 distinct exercises per routine.")
+        if(!valid && added.isNotEmpty())Note("Keep up to $MAX_MOVES slots per routine.")
         Wide("Add to draft",enabled=valid){draft.change(draft.moves+added);back();back()}
     }
     var date by remember {mutableStateOf(today())}

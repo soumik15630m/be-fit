@@ -257,7 +257,8 @@ import java.time.LocalDate
                             Thumb(x.id);Space(11)
                             Column(Modifier.weight(1f)){
                                 Txt(x.e.name,15,true);Gap(1)
-                                Txt("${x.sets} ${if(x.sets==1)"set" else "sets"} × ${x.range()}",13,color=Sub,line=19f)
+                                x.prescription?.let {m->if(m.section!=null || m.optional)Txt((m.section?:"Main work")+if(m.optional)" · Optional" else "",12,color=Sub)}
+                            Txt("${x.sets} ${if(x.sets==1)"set" else "sets"} × ${x.range()}",13,color=Sub,line=19f)
                                 Txt(if(logged>0)"$logged/${x.sets} logged" else x.weight(),13,color=Sub,line=18.6f)
                             }
                             Space(11);Icon("ChevronRight",18)

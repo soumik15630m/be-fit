@@ -60,7 +60,7 @@ private fun Session.missed()=items.sumOf {m->(m.sets-sets(m).count {!it.skip}).c
     Link("Next exercise targets"){c.open("Next targets"){
         Note("Current suggestions using the selected equipment and regular working sets.")
         a.items.forEach {x->
-            val next=s.guide(x.id,move=Move(x.id,x.sets,x.lo,x.hi,x.rest),adjust=false)
+            val next=s.guide(x.id,move=x.prescription?:Move(x.id,x.sets,x.lo,x.hi,x.rest),adjust=false)
             Detail(x.e.name,next.result())
             Note(next.why)
         }

@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun repeatSlotsRetainTargets(){
+        val s=Store()
+        val main=Move("row",1,8,10,load=5.0)
+        val warm=main.copy(section="Warm-up",optional=true,load=2.0)
+        s.saveRoutine(0,null,listOf(warm,main))
+        val a=Session(0,s.lineup(0,false))
+        s.active=a
+        assertEquals(listOf(2.0,5.0),a.items.map {it.kg})
+        assertEquals(listOf(1),s.shortened(a.items,1,setOf("slot/1")).map {it.slot}.filter {it==1})
+        a.record(false)
+        assertFalse(a.log.single().working())
+        assertEquals(1,a.item.slot)
+        s.setDefault(main.exercise,3.0)
+        assertEquals(5.0,a.item.kg,0.0)
+        assertEquals(listOf(warm,main),backup(gson.toJson(s)).active!!.moves())
+    }
     @Test fun keyboardDockSelectsSubmissionInsteadOfSecondaryActions(){
         assertTrue(submitLabel("Save routine"))
         assertTrue(submitLabel("Log sets"))
@@ -1045,7 +1061,9 @@ class RepformTest {
         val s=Store()
         val carry=Move("carry",2,30,45,90)
         assertFalse(validRoutine(emptyList()))
-        assertFalse(validRoutine(listOf(carry,carry)))
+        assertTrue(validRoutine(listOf(carry,carry)))
+        assertTrue(validRoutine(List(48){carry}))
+        assertFalse(validRoutine(List(49){carry}))
         assertFalse(validRoutine(listOf(carry.copy(hi=20))))
         assertFalse(validRoutine(listOf(carry.copy(rest=901))))
         s.saveRoutine(1,null,listOf(carry,Move("hammer",3,8,10)))
