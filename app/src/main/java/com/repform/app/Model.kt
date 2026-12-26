@@ -37,7 +37,7 @@ data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0,
     fun millis()=if(activeMs>0)activeMs else min*60000L
     fun durationLabel()=if(activeMs>0)clock((activeMs/1000).toInt()) else "$min min"
 }
-data class Pic(val date:String,val data:String)
+data class Pic(val date:String,val data:String,val pose:String?=null,val album:String?=null)
 data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=null,var arms:Double?=null,
     var thighs:Double?=null,var hips:Double?=null,var water:Int=0,var sleep:Double?=null,
     var quality:String="Unrated",var energy:String?=null,var sore:String="None",

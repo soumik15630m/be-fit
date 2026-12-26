@@ -238,49 +238,47 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
         decoder.setTargetSize((info.size.width*ratio).roundToInt(),(info.size.height*ratio).roundToInt())
         decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
     }
-    val bytes=ByteArrayOutputStream()
-    image.compress(android.graphics.Bitmap.CompressFormat.JPEG,82,bytes)
-    return Pic(today(),"data:image/jpeg;base64,"+Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP))
+    return image.photo()
 }
-@Composable fun Picture(pic:Pic,modifier:Modifier){
+@Composable fun Picture(pic:Pic,modifier:Modifier,crop:Boolean=false){
     val img=remember(pic){
         val bytes=Base64.decode(pic.data.substringAfter(','),Base64.DEFAULT)
         BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap()
     }
-    img?.let { Image(it,pic.date,modifier.background(Color(0xff0d0e0f)),contentScale=ContentScale.Fit) }
+    img?.let { Image(it,pic.date,modifier.background(Color(0xff0d0e0f)),contentScale=if(crop)ContentScale.Crop else ContentScale.Fit) }
 }
 @Composable fun Photos(){
     val c=app
-    val pics=c.s.pics
+    val all=c.s.pics
+    var album by remember {mutableStateOf("")}
+    val pics=all.filter {album.isEmpty() || it.album==album}.sortedBy {it.date}
     Panel("Progress photos"){
         Note("Stored on this device. Anyone with access to your full backup can see these photos.")
         Wide("Add a photo","ImagePlus",false){c.addPhoto()}
-        if(pics.size>=2)key(pics.size){
+        Link("Capture camera preview"){c.cameraPreview()}
+        Note("The system camera supplies a small preview. Repform saves it only after confirmation and does not add it to the gallery.")
+        val albums=all.mapNotNull {it.album?.takeIf {a->a.isNotBlank()}}.distinct()
+        if(albums.isNotEmpty() || album.isNotEmpty())Choice("Album",album.ifBlank {"All photos"},listOf("All photos")+albums){album=if(it=="All photos")"" else it}
+        if(pics.size>=2)key(pics.size,album){
             var before by remember {mutableIntStateOf(0)}
             var after by remember {mutableIntStateOf(pics.lastIndex)}
-            var fraction by remember {mutableFloatStateOf(.5f)}
-            val names=pics.mapIndexed { i,p->p.date.date()+" · "+(i+1) }
+            val names=pics.mapIndexed { i,p->p.date.date()+" · "+p.pose.orEmpty()+" · "+(i+1) }
             PairRow {
                 Column(Modifier.weight(1f)){Choice("Before",names[before],names){before=names.indexOf(it)}}
                 Column(Modifier.weight(1f)){Choice("After",names[after],names){after=names.indexOf(it)}}
             }
             Gap(14)
-            Box(Modifier.fillMaxWidth().aspectRatio(1.3f).clip(soft)){
-                Picture(pics[before],Modifier.fillMaxSize())
-                Picture(pics[after],Modifier.fillMaxSize().drawWithContent {
-                    clipRect(left=size.width*fraction){ this@drawWithContent.drawContent() }
-                })
-            }
-            Scrubber(fraction,Modifier.fillMaxWidth()){fraction=it}
+            ComparePhotos(pics[before],pics[after])
         }
         pics.chunked(2).forEach { row->PairRow {row.forEach { pic->
             Column(Modifier.weight(1f)){
                 Picture(pic,Modifier.fillMaxWidth().height(180.dp).clip(soft))
+                Link(pic.pose?.ifBlank {null}?:"Edit details"){c.photoDetails(pic,true)}
                 Flex {Txt(pic.date.date(),13,color=Sub);Round("Trash2",32,label="Delete photo from ${pic.date}"){c.open("Delete photo?"){
                     Wide("Delete photo",primary=false){
-                        val index=pics.indexOfFirst {it===pic}
-                        pics.removeAt(index);c.save();c.back()
-                        c.undoRemoval("Photo"){pics.add(index,pic)}
+                        val index=all.indexOfFirst {it===pic}
+                        all.removeAt(index);c.save();c.back()
+                        c.undoRemoval("Photo"){all.add(index,pic)}
                     }
                 }}}
             }

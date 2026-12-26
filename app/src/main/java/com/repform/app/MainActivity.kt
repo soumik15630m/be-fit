@@ -129,9 +129,16 @@ class MainActivity:ComponentActivity() {
         }.getOrNull()}
         if(text==null)msg("Cannot read this file. Choose another copy.") else previewFile(text)
     }}
+    private val photoWriter=PhotoWriter()
+    private val camera=registerForActivityResult(TakePicturePreview()){image->
+        if(image!=null && ::s.isInitialized)photoDetails(image.photo())
+    }
+    internal fun cameraPreview(){
+        runCatching {camera.launch(null)}.onFailure {msg("Camera unavailable. Choose an image instead.")}
+    }
     private val photo=registerForActivityResult(GetContent()){ uri->if(uri!=null)lifecycleScope.launch {
         val pic=withContext(Dispatchers.IO){ runCatching { readPhoto(uri) }.getOrNull() }
-        if(pic!=null){s.pics+=pic;save()}else msg("Choose a JPG, PNG or WebP image.")
+        if(pic!=null)photoDetails(pic) else msg("Choose a JPG, PNG or WebP image.")
     }}
     private val permissions=registerForActivityResult(RequestMultiplePermissions()){
         if(canTrack())startWalk() else if(::s.isInitialized)permissionHelp("Allow physical activity to count steps. Use a timer-only walk or log minutes manually without this permission.")
@@ -208,10 +215,11 @@ class MainActivity:ComponentActivity() {
         revision++
         syncAlarm()
         syncRest()
-        val json=gson.toJson(s)
+        val pending=SaveSnapshot(s)
         val snapshot=s.snapshot(widgetWalks())
         writer.execute {
             runCatching {
+                val json=photoWriter.json(pending)
                 val stream=data.startWrite()
                 val bytes=json.toByteArray()
                 try {
@@ -220,7 +228,8 @@ class MainActivity:ComponentActivity() {
                     data.finishWrite(stream)
                 }catch(t:Throwable){data.failWrite(stream);throw t}
                 check(data.baseFile.length()==bytes.size.toLong())
-            }.onSuccess {
+                json
+            }.onSuccess {json->
                 runOnUiThread {
                     if(!isDestroyed && saveNumber==number){
                         saving=false

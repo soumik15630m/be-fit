@@ -161,7 +161,7 @@ fun backup(text:String):Store{
             require(it.environment==null || it.environment in walkModes)
         }
     }
-    s.pics.forEach { checkDate(it.date);require(it.data.startsWith("data:image/jpeg;base64,/9j/")) }
+    s.pics.forEach { checkDate(it.date);require(it.pose.orEmpty().length<=100 && it.album.orEmpty().length<=100);require(it.data.startsWith("data:image/jpeg;base64,/9j/")) }
     s.custom.forEach { (id,kg)->require(id in library&&kg in .1..100.0) }
     s.timer?.let { require(it.kind in listOf("Hold","Rest","Countdown","Stopwatch") && it.side in 0..2 && it.start>0 && it.left>=0 && (it.kind!="Hold"||s.active!=null)) }
     return s

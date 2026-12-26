@@ -6,6 +6,17 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun snapshotsFreezePhotosAndExcludeTheirPayloadFromForegroundEncoding(){
+        val s=Store()
+        val writer=PhotoWriter()
+        val photo=Pic(today(),"data:image/jpeg;base64,/9j/","Front","Summer")
+        s.pics+=photo
+        val pending=SaveSnapshot(s)
+        s.pics.clear()
+        assertFalse(pending.state.contains("base64"))
+        assertEquals(photo,backup(writer.json(pending)).pics.single())
+        assertTrue(backup(writer.json(SaveSnapshot(s))).pics.isEmpty())
+    }
     @Test fun plannedMealsDontAffectIntakeAndUnknownNutrientsStayUnknown(){
         val s=Store()
         val food=listOf("Bowl",200.0,10.0,20.0,5.0)
