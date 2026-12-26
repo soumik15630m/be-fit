@@ -40,6 +40,8 @@ import java.util.concurrent.Executors
 class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit){
     var edited=false
     val scroll=ScrollState(0)
+    internal val fields=mutableStateListOf<androidx.compose.ui.focus.FocusRequester>()
+    internal val submits=mutableStateListOf<State<FormSubmit>>()
 }
 val LocalSheet=compositionLocalOf<Modal?> {null}
 internal val writer=Executors.newSingleThreadExecutor()
@@ -434,6 +436,7 @@ fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.cu
                     if(modal==null)Setup() else modal.body()
                 }
             }
+            SubmitDock(modal)
         }
     }
 }

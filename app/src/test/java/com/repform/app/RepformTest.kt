@@ -6,6 +6,13 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun keyboardDockSelectsSubmissionInsteadOfSecondaryActions(){
+        assertTrue(submitLabel("Save routine"))
+        assertTrue(submitLabel("Log sets"))
+        assertTrue(submitLabel("Apply setup"))
+        assertFalse(submitLabel("Cancel"))
+        assertFalse(submitLabel("Delete workout"))
+    }
     @Test fun cameraPreviewAccountsForScreenAndFrontMirror(){
         assertEquals(90,cameraRotation(90,0,false))
         assertEquals(0,cameraRotation(90,90,false))

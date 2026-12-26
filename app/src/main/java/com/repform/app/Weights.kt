@@ -91,7 +91,7 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
         }
     }else Note("Use the last logged weight and adjust it as you progress.")
     Note("Applies to unfinished sets and all routines that use this exercise. Logged sets stay unchanged.")
-    Btn("Save default",icon="Check",enabled=valid){
+    Wide("Save default",icon="Check",enabled=valid){
         state.setDefault(e,if(manual)kg else null)
         save();back()
     }

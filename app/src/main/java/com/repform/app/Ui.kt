@@ -113,7 +113,28 @@ internal fun actionName(name:String)=when(name){
         Txt(s,if(start)14 else 15,true,color,align=TextAlign.Center)
     }
 }
+internal data class FormSubmit(val label:String,val icon:String,val enabled:Boolean,val action:()->Unit)
+internal fun submitLabel(label:String)=label.substringBefore(' ') in
+    setOf("Save","Log","Apply","Verify","Update","Confirm","Create","Set","Use","Plan","Add","Start","Duplicate","Finish")
+@Composable internal fun keyboardUp()=WindowInsets.ime.getBottom(LocalDensity.current)>0
+@Composable internal fun SubmitDock(modal:Modal?){
+    val selected=modal?.submits?.lastOrNull()?:return
+    if(keyboardUp()){
+        val button=selected.value
+        Btn(button.label,icon=button.icon,enabled=button.enabled,action=button.action)
+        Gap(6)
+    }
+}
 @Composable fun Wide(s:String,icon:String="",primary:Boolean=true,enabled:Boolean=true,action:()->Unit){
+    val modal=LocalSheet.current
+    if(modal!=null && primary && submitLabel(s)){
+        val submit=rememberUpdatedState(FormSubmit(s,icon,enabled,action))
+        DisposableEffect(modal){
+            modal.submits.add(submit)
+            onDispose {modal.submits.remove(submit)}
+        }
+        if(keyboardUp() && modal.submits.lastOrNull()===submit)return
+    }
     Gap(12);Btn(s,icon=icon,primary=primary,enabled=enabled,action=action);Gap(4)
 }
 @Composable fun Chip(s:String,on:Boolean=false,small:Boolean=false,action:()->Unit){
@@ -199,7 +220,18 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
     val shown=if(field.text==value)field else field.copy(text=value,selection=TextRange(value.length),composition=null)
     val focus=LocalFocusManager.current
     val requester=remember {androidx.compose.ui.focus.FocusRequester()}
+    DisposableEffect(sheet){
+        sheet?.fields?.add(requester)
+        onDispose {sheet?.fields?.remove(requester)}
+    }
+    val nextField=sheet?.fields?.let {fields->fields.indexOf(requester).takeIf {it>=0}?.let {fields.getOrNull(it+1)}}
     if(focusOnLoad)LaunchedEffect(Unit){requester.requestFocus()}
+    LaunchedEffect(focused){
+        if(focused && number && value.isNotEmpty()){
+            withFrameNanos {}
+            if(focused && field.text==value)field=field.copy(selection=TextRange(0,value.length))
+        }
+    }
     BasicTextField(shown,{ input->
         val it=input.text
         if(!number || it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,3})?"))){
@@ -219,10 +251,17 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
         textStyle=TextStyle(color=Ink,fontFamily=regular,fontSize=16.sp),singleLine=!multi,cursorBrush=SolidColor(theme.accent),
         visualTransformation=if(password)androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardActions=androidx.compose.foundation.text.KeyboardActions(
-            onNext={if(!focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next))focus.clearFocus()},
+            onNext={
+                if(nextField!=null)nextField.requestFocus()
+                else if(!focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Next))focus.clearFocus()
+            },
             onDone={focus.clearFocus()}),
         keyboardOptions=KeyboardOptions(keyboardType=if(password)KeyboardType.Password else if(number)KeyboardType.Decimal else KeyboardType.Text,
-            imeAction=when {next->androidx.compose.ui.text.input.ImeAction.Next;multi->androidx.compose.ui.text.input.ImeAction.Default;else->androidx.compose.ui.text.input.ImeAction.Done}),
+            imeAction=when {
+                multi->androidx.compose.ui.text.input.ImeAction.Default
+                nextField!=null || (sheet==null && next)->androidx.compose.ui.text.input.ImeAction.Next
+                else->androidx.compose.ui.text.input.ImeAction.Done
+            }),
         decorationBox={ inner->Box {if(value.isEmpty())Txt(hint,16,color=Sub,line=21f);inner()} })
     if(issue!=null)Txt(issue,13,color=Red)
 }

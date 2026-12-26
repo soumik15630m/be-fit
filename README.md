@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Form sheets use Next between editable fields and Done at the end. Primary save actions stay above the keyboard. The activity keeps in-memory drafts across rotation, app switching and permission dialogs. Process death still clears uncommitted edits.
+
 - On the first save after 1.6, progress JPEGs move into separate app-private files. New files are synced and checked before committing their references. Regular saves write the small index. Portable backups, daily snapshots and rollback copies retain embedded photos.
 
 - Rest countdowns reschedule after reboot, app replacement and precise alarm grants when the deadline is still ahead. An interrupted walk can honor a queued Stop at the last reading. A queued Pause cannot resume it.
