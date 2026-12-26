@@ -38,7 +38,7 @@ internal fun MainActivity.checkLongGap(){
             finishWorkout(if(a.next()<0)"Complete" else "Partial",requireNotNull(end))
         }
         Wide("Resume without inactive time",primary=false){
-            a.confirmedAt=now();a.breaks+=a.confirmedAt-last;s.timer=null;save();go(5)
+            a.confirmedAt=now();a.breaks+=a.confirmedAt-last;s.timer=null;s.hold=null;save();go(5)
         }
         Link("Keep elapsed time and continue"){a.confirmedAt=now();save();back()}
     }

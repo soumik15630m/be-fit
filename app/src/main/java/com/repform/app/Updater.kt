@@ -163,7 +163,7 @@ class Updater(private val c:MainActivity){
                     withContext(Dispatchers.IO){runCatching {verify(found)}.isSuccess}
                 summary=when {found==null->"No compatible public release yet.";release==null->"Up to date · ${BuildConfig.VERSION_NAME}";else->"Update available · ${found.name}"}
                 if(release!=null && release?.code!=prefs.getInt("skip",0) && c.modals.isEmpty() &&
-                    c.s.active==null && c.s.timer==null && WalkService.current==null && c.s.timedWalk==null)show()
+                    c.s.active==null && !c.s.hasClocks() && WalkService.current==null && c.s.timedWalk==null)show()
             }catch(e:IllegalStateException){summary=e.message?:"Incompatible release"}
             catch(_:java.io.IOException){summary="Could not reach GitHub. Check your connection and retry."}
             catch(_:Exception){summary="Could not verify GitHub release details."}

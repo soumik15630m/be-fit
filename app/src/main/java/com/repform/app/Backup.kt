@@ -175,6 +175,13 @@ fun backup(text:String):Store{
     s.pics.forEach { checkDate(it.date);require(it.pose.orEmpty().length<=100 && it.album.orEmpty().length<=100);require(it.data.startsWith("data:image/jpeg;base64,/9j/")) }
     s.custom.forEach { (id,kg)->require(id in library&&kg in .1..100.0) }
     s.timer?.let { require(it.kind in listOf("Hold","Rest","Countdown","Stopwatch") && it.side in 0..2 && it.start>0 && it.left>=0 && (it.kind!="Hold"||s.active!=null)) }
+    s.migrateClocks()
+    require(s.laps.all {it.isFinite() && it>=0})
+    mapOf("Rest" to s.timer,"Hold" to s.hold,"Stopwatch" to s.stopwatch,"Countdown" to s.countdown,"Intervals" to s.intervalClock)
+        .forEach {(kind,t)->if(t!=null)require(t.kind==kind && t.start>0 && t.side in 0..2 && t.left.isFinite() &&
+            t.initial.isFinite() && t.initial>=0 && t.left>=0 && (kind!="Hold" || s.active!=null))}
+    require(s.intervalPresets.all {(name,p)->p.name==name && p.valid()})
+    require((s.runningIntervals==null)==(s.intervalClock==null) && s.runningIntervals?.valid()!=false)
     return s
 }
 

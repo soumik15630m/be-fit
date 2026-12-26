@@ -166,7 +166,7 @@ fun MainActivity.manageLineup(a:Session)=open("Manage exercises"){
                 if(i>0)a.items[i-1].pair=false
                 a.items.removeAt(i)
                 a.pos=a.items.indexOfFirst {it===selected}.takeIf {it>=0}?:a.next().coerceAtLeast(0)
-                if(selected===x){state.timer=null;a.second=false}
+                if(selected===x){state.timer=null;state.hold=null;a.second=false}
                 save()
             }
         }
@@ -200,6 +200,7 @@ fun MainActivity.extraSet(a:Session,x:Item){
     ExerciseNote(e)
     Panel(pad=12){
         c.s.timer?.let {TimerView(it)}
+        c.s.hold?.let {TimerView(it)}
         FieldLabel("Set · Previous · Today")
         logged.forEachIndexed {i,set->
             Row(Modifier.fillMaxWidth().semantics {contentDescription="Edit ${e.name} set ${i+1}"}.clickable {c.editSet(a,a.log.indexOfFirst {it===set})}.padding(vertical=10.dp),
@@ -217,7 +218,7 @@ fun MainActivity.extraSet(a:Session,x:Item){
         if(e.side)Note("Complete both sides before logging.")
         if(e.gear>0)Txt(e.loadUnit,13,color=Sub)
         SetExtras(x)
-        if(e.sec && c.s.timer==null)Link("Time hold","Timer"){c.s.timer=Timer("Hold",x.value.toDouble());c.save()}
+        if(e.sec && c.s.hold==null)Link("Time hold","Timer"){c.s.hold=Timer("Hold",x.value.toDouble());c.save()}
         Flex {
             Link("Undo","Undo2"){c.undo()}
             Link("Skip"){c.record(true)}

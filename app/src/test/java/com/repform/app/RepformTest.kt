@@ -6,6 +6,32 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun independentClocksAndIntervalBoundaries(){
+        val p=Intervals("Run",10,2,linkedMapOf("Sprint" to 20,"Walk" to 40))
+        assertEquals(130L,p.total())
+        assertEquals("Prepare" to 10,p.phase(130.0))
+        assertEquals("1/2 · Sprint" to 20,p.phase(120.0))
+        assertEquals("1/2 · Walk" to 40,p.phase(100.0))
+        assertEquals("2/2 · Walk" to 1,p.phase(0.1))
+        assertNull(p.phase(0.0))
+        val s=Store()
+        s.timer=Timer("Stopwatch",0.0)
+        s.migrateClocks()
+        s.laps.add(4.75)
+        s.active=Session(0,s.lineup(0))
+        s.hold=Timer("Hold",5.0)
+        s.timer=Timer("Rest",30.0)
+        s.countdown=Timer("Countdown",12.0)
+        s.intervalPresets[p.name]=p
+        s.runIntervals(p)
+        val copy=backup(gson.toJson(s))
+        assertEquals(5,copy.allClocks().size)
+        copy.stopClock(copy.hold!!)
+        assertEquals(4,copy.allClocks().size)
+        assertEquals("Rest",copy.timer!!.kind)
+        assertEquals(4.75,copy.laps.single(),0.0)
+        assertEquals("1/2 · Sprint" to 20,copy.runningIntervals!!.phase(120.0))
+    }
     @Test fun alertModesAndCuePreferences(){
         assertEquals(0L,alarmTimeout(false,false))
         assertEquals(15000L,alarmTimeout(true,true))

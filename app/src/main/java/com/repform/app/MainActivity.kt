@@ -84,7 +84,8 @@ class MainActivity:ComponentActivity() {
     private var widget:Snapshot?=null
     private var tone:ToneGenerator?=null
     private var toneLevel=-1
-    private var lastCount=""
+    private val lastCount=mutableMapOf<String,String>()
+    private var lastPhase=""
     var voice:TextToSpeech?=null
     private var pendingCard:android.graphics.Bitmap?=null
     private val cardFile=registerForActivityResult(CreateDocument("image/png")){uri->
@@ -292,8 +293,8 @@ class MainActivity:ComponentActivity() {
     internal fun countdownCue(key:String,seconds:Double){
         if(!s.prefs.speakCountdown)return
         val left=kotlin.math.ceil(seconds).toInt()
-        if(left !in 1..3 || lastCount=="$key/$left")return
-        lastCount="$key/$left"
+        if(left !in 1..3 || lastCount[key.substringBefore("/")]=="$key/$left")return
+        lastCount[key.substringBefore("/")]="$key/$left"
         speakCue(left.toString())
     }
     fun feedback(text:String,beat:Boolean=false,test:Boolean=false){
@@ -312,12 +313,23 @@ class MainActivity:ComponentActivity() {
     fun updateClock(){
         if(!RestAlerts.foreground)return
         reconcileRest()
-        val t=s.timer
-        if(t!=null && !t.paused && t.kind!="Stopwatch")countdownCue(t.start.toString(),t.seconds())
-        if(t!=null&&!t.paused&&t.kind!="Stopwatch"&&t.seconds()<=0){
-            s.timer=null
+        for(t in s.allClocks()){
+            if(t.paused || t.kind=="Stopwatch")continue
+            val left=t.seconds()
+            val phase=if(t===s.intervalClock)s.runningIntervals?.phase(left) else null
+            val key=t.kind+"/"+t.start+"/"+phase?.first
+            if(phase!=null && key!=lastPhase){
+                lastPhase=key
+                feedback(phase.first)
+            }
+            if(left>0){countdownCue(key,phase?.second?.toDouble()?:left);continue}
+            s.stopClock(t)
             if(t.side!=0)s.active?.second=t.side==1
-            if(!wasDelivered(t))feedback(when { t.side==1->"Switch sides when ready";t.side==2->"Both sides timed. Log the set.";t.kind=="Rest"->"Rest complete";else->"Time is up" })
+            if(t.kind!="Rest" || !wasDelivered(t))feedback(when {
+                t.side==1->"Switch sides when ready"
+                t.side==2->"Both sides timed. Log the set."
+                else->t.kind+" complete"
+            })
             save()
         }
         if(s.prefs.alarmDays.isEmpty() && s.prefs.alarm.isNotEmpty() && java.time.LocalTime.now().toString().take(5)==s.prefs.alarm && s.alerted!=today()){
@@ -339,6 +351,7 @@ class MainActivity:ComponentActivity() {
             s=withContext(Dispatchers.IO){
                 writer.submit<Store>{ if(data.baseFile.exists())photoFiles.read(String(data.readFully())) else Store() }.get()
             }
+            s.migrateClocks()
             s.activateLibrary()
             idx=s.current()
             syncAlarm(restart=true)
@@ -418,7 +431,7 @@ class MainActivity:ComponentActivity() {
                         if(c.page!=5)Header()
                         Column(Modifier.fillMaxWidth().padding(horizontal=if(c.page==5)12.dp else 16.dp)){
                             when(c.page){0->Home();1->Training();2->Body();3->Nutrition();4->Profile();5->Player()}
-                            Gap(if(c.page!=5&&(s.active!=null||s.timer!=null||walk!=null))100 else 48)
+                            Gap(if(c.page!=5&&(s.active!=null||s.hasClocks()||walk!=null))100 else 48)
                         }
                     }
                 }
@@ -428,7 +441,7 @@ class MainActivity:ComponentActivity() {
             if(c.page!=5){
                 Column(Modifier.padding(bottom=76.dp),horizontalAlignment=Alignment.CenterHorizontally){
                     if(walk!=null)Floating("Footprints",if(walk.paused!=0L)"Walk paused" else if(walk.timerOnly)"Walk timer" else "Walking · ${walk.steps} steps"){c.log("cardio")}
-                    if(s.active!=null||s.timer!=null)MiniPlayer()
+                    if(s.active!=null||s.hasClocks())MiniPlayer()
                 }
             }
         }
@@ -442,7 +455,7 @@ class MainActivity:ComponentActivity() {
         }else if(c.saving)Txt("Saving…",12,color=Sub,modifier=Modifier.align(Alignment.TopEnd).background(theme.panel,soft).padding(5.dp))
     }
 }
-fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.current!=null||c.s.timedWalk!=null
+fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.hasClocks()||WalkService.current!=null||c.s.timedWalk!=null
 
 @Composable fun Sheet(modal:Modal?){
     val c=app

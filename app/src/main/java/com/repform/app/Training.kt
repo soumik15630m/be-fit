@@ -139,7 +139,7 @@ import kotlin.math.*
         }.clickable {
             if(!swap)c.info(e) else c.s.active?.let { a->
                 a.items[a.pos]=c.s.replacement(a.item,e)
-                c.s.timer=null;a.second=false;c.save();c.close()
+                c.s.timer=null;c.s.hold=null;a.second=false;c.save();c.close()
             }
         }.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
             Thumb(e.id);Space(10)
@@ -259,13 +259,16 @@ fun MainActivity.start(i:Int){
 }
 fun MainActivity.resumeWorkout(){
     val a=s.active?:return
-    if(a.paused>0){a.confirmedAt=now();a.breaks+=a.confirmedAt-a.paused;a.paused=0;if(a.resumeClock&&s.timer?.paused==true)s.timer?.toggle();a.resumeClock=false}
+    if(a.paused>0){a.confirmedAt=now();a.breaks+=a.confirmedAt-a.paused;a.paused=0;if(a.resumeClock&&s.timer?.paused==true)s.timer?.toggle();a.resumeClock=false
+        if(a.resumeHold && s.hold?.paused==true)s.hold?.toggle();a.resumeHold=false}
     save();go(5)
 }
 fun MainActivity.pause(){
     val a=s.active?:return
     a.paused=now();a.resumeClock=s.timer?.paused==false
     if(a.resumeClock)s.timer?.toggle()
+    a.resumeHold=s.hold?.paused==false
+    if(a.resumeHold)s.hold?.toggle()
     save();go(0)
 }
 fun MainActivity.finishWorkout(outcome:String="Complete",end:Long?=null){
@@ -276,7 +279,7 @@ fun MainActivity.finishWorkout(outcome:String="Complete",end:Long?=null){
     if(end!=null)a.finishAt(end,outcome) else {a.date=today();a.duration=a.elapsed();a.ended=now()}
     a.outcome=outcome
     if(a.i==FREE_WORKOUT)s.quickLogs+=a else s.sessions+=a
-    s.active=null;s.timer=null;save();go(0);review(a)
+    s.active=null;s.timer=null;s.hold=null;save();go(0);review(a)
 }
 fun MainActivity.review(a:Session){
     val p=s.plan.getOrNull(a.i)
@@ -320,7 +323,7 @@ fun MainActivity.record(skip:Boolean=false){
     val a=s.active?:return
     if(a.next()<0 || now()-(a.log.lastOrNull()?.at?:0L) in 0L..350L)return
     val rest=s.restFor(a.item)
-    val paired=a.record(skip,s.prefs);s.timer=null
+    val paired=a.record(skip,s.prefs);s.timer=null;s.hold=null
     if(!paired && !skip && a.next()>=0 && rest>0)s.timer=Timer("Rest",rest.toDouble())
     a.log.lastOrNull()?.let {s.recordAlert(it)}?.let {msg(it)}
     if(!skip&&s.prefs.vibrate)vibrate()
@@ -329,7 +332,7 @@ fun MainActivity.record(skip:Boolean=false){
 fun MainActivity.undo(){
     val a=s.active?:return
     if(a.log.isEmpty())return msg("No sets to undo")
-    a.undo();s.timer=null;save()
+    a.undo();s.timer=null;s.hold=null;save()
 }
 fun MainActivity.notes(a:Session)=open("Session notes"){
     var text by remember { mutableStateOf(a.notes) }
@@ -338,7 +341,7 @@ fun MainActivity.notes(a:Session)=open("Session notes"){
 fun MainActivity.jump(a:Session,i:Int){
     val x=a.items[i]
     if(a.sets(x).size>=x.sets)return msg("This exercise is complete")
-    a.pos=i;a.second=false;s.timer=null;close();save()
+    a.pos=i;a.second=false;s.timer=null;s.hold=null;close();save()
 }
 fun MainActivity.queue(a:Session)=open("Workout lineup"){
     app.revision
@@ -349,6 +352,6 @@ fun MainActivity.queue(a:Session)=open("Workout lineup"){
     a.items.forEachIndexed { i,x->Entry("Dumbbell",x.e.name,"${a.sets(x).count { !it.skip }}/"+x.sets.quantity("set"),first=i==0){jump(a,i)} }
     Link("Discard this session",color=Red){open("Discard session?"){
         Note("This removes this unfinished session and all its sets.")
-        Wide("Discard session",primary=false){s.active=null;s.timer=null;save();go(0)}
+        Wide("Discard session",primary=false){s.active=null;s.timer=null;s.hold=null;save();go(0)}
     }}
 }

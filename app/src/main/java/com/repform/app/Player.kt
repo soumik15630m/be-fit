@@ -30,7 +30,7 @@ internal fun Int.setCountLabel()=if(this==1)"1 set" else "$this sets"
     c.tick
     val s=c.s
     val a=s.active
-    val time=s.timer?.let{"${it.kind} ${it.display()}"}.orEmpty()
+    val time=s.allClocks().firstOrNull()?.let{"${it.kind} ${it.display()}"}.orEmpty()
     if(a!=null)Floating("Play","Resume ${a.label(s)} · ${a.logged().size}/${a.total().setCountLabel()} $time"){c.resumeWorkout()}
     else Floating("Timer",time){c.tools()}
 }
@@ -45,7 +45,7 @@ internal fun Int.setCountLabel()=if(this==1)"1 set" else "$this sets"
             Txt(t.display(),17,true,theme.accent,Modifier.weight(1f))
             Round(if(t.paused)"Play" else "Pause",32,label=if(t.paused)"Resume ${t.kind}" else "Pause ${t.kind}"){t.toggle();c.save()}
             if(rest)Chip("+15s",small=true){ t.left+=15;t.initial+=15;c.save() }
-            Chip(if(rest)"Skip" else "Stop",small=true){ c.s.timer=null;c.s.active?.second=false;c.save() }
+            Chip(if(rest)"Skip" else "Stop",small=true){ c.s.stopClock(t);c.save() }
         }
         if(rest){
             Flex {
@@ -60,23 +60,13 @@ internal fun Int.setCountLabel()=if(this==1)"1 set" else "$this sets"
             val elapsed=(t.initial-t.seconds()).toInt()
             if(elapsed>0)Link("Use $elapsed seconds"){
                 c.s.active?.item?.value=elapsed.coerceIn(1,3600)
-                c.s.timer=null;c.save()
+                c.s.stopClock(t);c.save()
             }
         }
     };Gap(10)
 }
 fun MainActivity.tools()=open("Timers"){
-    val t=app.s.timer
-    if(t==null){
-        PairRow {
-            Btn("Stopwatch",Modifier.weight(1f),"Timer",false){s.timer=Timer("Stopwatch",0.0);save()}
-            Btn("Rest timer",Modifier.weight(1f),"TimerReset",false){s.timer=Timer("Rest",s.prefs.rest.takeIf{it>0}?.toDouble()?:60.0);save()}
-        }
-        Gap(10)
-        var sec by remember { mutableStateOf("60") }
-        Input("Countdown in seconds",sec,true,issue=sec.whole(1,7200)){sec=it}
-        Wide("Start countdown",enabled=sec.toIntOrNull() in 1..7200){ s.timer=Timer("Countdown",sec.toDouble());save() }
-    }else TimerView(t)
+    TimerConsole()
     RestOptions()
     Entry("Settings","Rest, tempo & cues",first=true){settings()}
 }
@@ -119,7 +109,7 @@ fun MainActivity.tools()=open("Timers"){
         return
     }
     Flex(Modifier.daySwipe { dir->
-        if(s.timer==null){
+        if(s.timer==null && s.hold==null){
             var i=a.pos+dir
             while(i in a.items.indices && a.sets(a.items[i]).size>=a.items[i].sets)i+=dir
             if(i in a.items.indices)c.jump(a,i)
@@ -147,6 +137,7 @@ fun MainActivity.tools()=open("Timers"){
     Gap(10)
     Panel(pad=14){
         s.timer?.let { TimerView(it) }
+        s.hold?.let {TimerView(it)}
         Flex {H("Set ${a.sets(x).size+1} of ${x.sets}");Round("NotebookPen",label="Notes for ${e.name}"){c.notes(a)}}
         Txt("${x.sets} × ${x.range()} · ${x.weight()}",14,color=Sub)
         val previous=s.history(x.id).lastOrNull()?.second.orEmpty().filter {it.working()}
@@ -173,8 +164,8 @@ fun MainActivity.tools()=open("Timers"){
             Link("Set weight","Pencil"){c.setWeight(x)}
             if(e.dumbbell)Link("Plate setup","Dumbbell"){c.plates(e.gear,x.kg)}
         }
-        if(e.sec&&s.timer==null)Btn(if(a.second)"Time second side" else if(e.side)"Start first side" else "Start timer",icon="Timer",primary=false){
-            s.timer=Timer("Hold",x.value.toDouble(),if(!e.side)0 else if(a.second)2 else 1);c.save()
+        if(e.sec&&s.hold==null)Btn(if(a.second)"Time second side" else if(e.side)"Start first side" else "Start timer",icon="Timer",primary=false){
+            s.hold=Timer("Hold",x.value.toDouble(),if(!e.side)0 else if(a.second)2 else 1);c.save()
         }
         if(e.side)Note("Complete both sides before logging one set.")
         SetExtras(x)
@@ -185,7 +176,7 @@ fun MainActivity.tools()=open("Timers"){
         Gap(7)
         val rest=s.timer?.kind=="Rest"
         Btn(if(rest)"Log next set early" else "Log set",icon="Check"){
-            if(rest||s.timer?.kind=="Hold"||a.second)c.open(if(rest)"Already finished the next set?" else "Log this set?"){
+            if(rest||s.hold!=null||a.second)c.open(if(rest)"Already finished the next set?" else "Log this set?"){
                 Note(if(rest)"Your rest clock is still running. Only log a set you have completed." else "Confirm you have finished the hold on all required sides. Stop the timer to edit the actual duration first.")
                 Wide("Log completed set","Check"){c.record()};Wide(if(rest)"Keep resting" else "Cancel",primary=false){c.back()}
             }else c.record()

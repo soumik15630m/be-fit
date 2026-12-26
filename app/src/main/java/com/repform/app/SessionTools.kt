@@ -130,7 +130,7 @@ internal fun MainActivity.effortSettings()=open("Effort scale"){
                 Box(Modifier.size(48.dp).background(if(valid)theme.accent else theme.chip,soft)
                     .semantics {contentDescription="Log completed set"}.clickable(enabled=valid){
                         fun log(){x.kg=requireNotNull(kg);x.value=requireNotNull(reps);c.record()}
-                        if(c.s.timer!=null)c.open("Log while timer is running?"){
+                        if(c.s.timer!=null || c.s.hold!=null)c.open("Log while timer is running?"){
                             Wide("Log completed set","Check"){log()}
                             Wide("Cancel",primary=false){c.back()}
                         } else log()

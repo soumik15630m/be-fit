@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Timers keep rest, holds, countdown, stopwatch laps and named interval rounds separate. Build a saved preset with a preparation period and one phase per line. Interval cues run while the app is open.
+
 - Workout alarms can request repeating sound for up to two minutes, subject to Android notification controls. Personal settings control in-app cue volume, vibration pattern and offline spoken countdown independently.
 
 - In Weights, filter lifts before Bulk edit. Preview fixed changes or use seven-day reductions, then undo before editing defaults again. Open a lift to review its source sets and choose progression, a success streak and the next load by location.
