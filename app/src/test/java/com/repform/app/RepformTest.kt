@@ -6,6 +6,12 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun photoCropAlwaysLeavesPixels(){
+        assertEquals(0,cropTop(1,1f))
+        assertEquals(0,cropTop(100,-.5f))
+        assertEquals(25,cropTop(100,.25f))
+        assertEquals(95,cropTop(100,1f))
+    }
     @Test fun eraseIsInclusiveSelectiveAndPreviewIsReadOnly(){
         val s=Store()
         val d="2026-09-02"

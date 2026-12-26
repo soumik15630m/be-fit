@@ -241,15 +241,21 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
     return image.photo()
 }
 @Composable fun Picture(pic:Pic,modifier:Modifier,crop:Boolean=false){
-    val img=remember(pic){
+    val blur=app.shielded("blur")
+    var visible by remember(pic,blur){mutableStateOf(!blur)}
+    val img=remember(pic,visible){
         if(!pic.data.startsWith("data:"))return@remember null
         val bytes=Base64.decode(pic.data.substringAfter(','),Base64.DEFAULT)
-        BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap()
+        BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.let {
+            if(visible)it else android.graphics.Bitmap.createScaledBitmap(it,6,8,true)
+        }?.asImageBitmap()
     }
-    img?.let { Image(it,pic.date,modifier.background(Color(0xff0d0e0f)),contentScale=if(crop)ContentScale.Crop else ContentScale.Fit) }
+    img?.let { Image(it,if(visible)pic.date else "Tap to reveal photo",modifier.background(Color(0xff0d0e0f))
+        .then(if(blur)Modifier.clickable {visible=!visible} else Modifier),contentScale=if(crop)ContentScale.Crop else ContentScale.Fit) }
 }
 @Composable fun Photos(){
     val c=app
+    if(!PhotoGate())return
     val all=c.s.pics
     if(all.any {!it.data.startsWith("data:")})Note("A local photo is missing. Restore a full backup or remove the unavailable entry before exporting photos.")
     var album by remember {mutableStateOf("")}

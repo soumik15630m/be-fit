@@ -45,6 +45,8 @@ internal fun Bitmap.photo():Pic{
     return Pic(today(),"data:image/jpeg;base64,"+Base64.encodeToString(stream.toByteArray(),Base64.NO_WRAP))
 }
 internal fun MainActivity.photoDetails(pic:Pic,edit:Boolean=false)=open("Photo details"){
+    if(!PhotoGate())return@open
+    Link("Crop and export a clean copy","Download"){shareProgress(pic)}
     var date by remember {mutableStateOf(pic.date)}
     var pose by remember {mutableStateOf(pic.pose.orEmpty())}
     var album by remember {mutableStateOf(pic.album.orEmpty())}

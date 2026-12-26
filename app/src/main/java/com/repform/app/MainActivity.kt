@@ -46,6 +46,7 @@ class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit){
 val LocalSheet=compositionLocalOf<Modal?> {null}
 internal val writer=Executors.newSingleThreadExecutor()
 class MainActivity:ComponentActivity() {
+    internal var photosUnlocked by mutableStateOf(false)
     internal var appLocked by mutableStateOf(true)
     internal var authCallback:(()->Unit)?=null
     internal val credential=registerForActivityResult(StartActivityForResult()){authenticated(it.resultCode==RESULT_OK)}
@@ -425,6 +426,7 @@ class MainActivity:ComponentActivity() {
         }
     }
     override fun onStop(){
+        photosUnlocked=false
         if(shielded("lock") && shielded("auto"))appLocked=true
         super.onStop()
     }

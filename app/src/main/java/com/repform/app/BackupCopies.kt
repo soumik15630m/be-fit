@@ -111,7 +111,8 @@ fun MainActivity.backups()=open("Backups"){
     var notes by remember {mutableStateOf(true)}
     var journal by remember {mutableStateOf(false)}
     var locked by remember {mutableStateOf(true)}
-    Tick("Include progress photos",photos){photos=it}
+    val allowed=if(app.shielded("photos"))PhotoGate() else true
+    Tick("Include progress photos",photos && allowed){if(allowed)photos=it else msg("Unlock photos first")}
     Tick("Include workout, set and activity notes and cues",notes){notes=it}
     Tick("Include private journal",journal){journal=it}
     Tick("Password protection",locked){locked=it}
@@ -127,7 +128,7 @@ fun MainActivity.backups()=open("Backups"){
         enabled=!busy && (!locked || (password.length>=12 && password==repeat))){
         busy=true
         val key=if(locked)password else null
-        val withPhotos=photos
+        val withPhotos=photos && allowed
         val withNotes=notes
         val withJournal=journal
         val json=gson.toJson(s)

@@ -68,6 +68,11 @@ internal fun MainActivity.authenticated(ok:Boolean){
         if(key=="lock" && value)c.s.widgetPrivate=true
         c.save();c.syncRest(restart=true)
     }
+    Tick("Lock progress photos separately",c.shielded("photos")){value->
+        c.authenticate{c.photosUnlocked=false;change("photos",value)}
+    }
+    Tick("Blur progress previews",c.shielded("blur")){change("blur",it)}
+    Note("Photo access locks again when you leave Repform. Backup exports containing photos also require access. Backups saved earlier are unaffected.")
     val locked=c.shielded("lock")
     Tick("Lock Repform on startup",locked){value->c.authenticate{change("lock",value)}}
     if(locked){
