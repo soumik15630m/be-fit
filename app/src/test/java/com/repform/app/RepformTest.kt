@@ -6,6 +6,18 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun plannerAcceptsEditsOnlyForUnchangedPendingDays(){
+        val s=Store()
+        val updated=listOf(Move("curl",2,8,10))
+        val row=s.blockRows(0..0).single()+("moves" to updated)
+        val file=PLAN_FILE+gson.toJson(listOf(row))
+        assertEquals(updated,s.blockChanges(file)[0])
+        s.dayRoutines[0]=updated
+        assertTrue(runCatching {s.blockChanges(file)}.isFailure)
+        s.dayRoutines.clear()
+        s.retired.add(0)
+        assertTrue(runCatching {s.blockChanges(file)}.isFailure)
+    }
     @Test fun importMapsTrackerRowsAndConvertsUnitsOnce(){
         val rows=splitCells("title,start_time,exercise_title,weight_lbs,reps\n\"A, B\",\"21 Mar 2025, 15:00\",Dumbbell,20,8\nA,\"21 Mar 2025, 15:00\",Dumbbell,10,8\nA,bad,curl,10,10")
         val s=Store()

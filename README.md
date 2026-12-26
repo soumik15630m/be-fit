@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- My routines → Desktop editor & print sheets exports an offline HTML training block. Open it in a desktop browser, change exercises, order, sets, targets, pairing or rest and print sheets. Download the changes and import on the phone. Review dates before applying. Stale or invalid edits are rejected.
+
 - Backups → Choose a workout spreadsheet accepts UTF-8 CSV, semicolon and TSV tables, including common Strong and Hevy headers. Export Excel sheets as CSV first. Map exercises and review rejected rows, units and matching start times. Only accepted sets import, without inferred workout duration.
 
 - Health Connect → Import a day reads other apps’ workouts, sleep, heart rate, distance or weight with separate permissions. These summaries are session-only. Daily sharing previews a single selected weight, hydration total or nutrition summary and does not run automatically.

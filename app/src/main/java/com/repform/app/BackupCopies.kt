@@ -150,6 +150,7 @@ fun MainActivity.backups()=open("Backups"){
 }
 
 internal fun MainActivity.previewFile(text:String){
+    if(text.startsWith(PLAN_FILE)){reviewBlock(text);return}
     val clean=text.trimStart('\uFEFF',' ','\n','\r')
     if(!clean.startsWith("{") && !clean.startsWith(prefix) && clean.lineSequence().first().contains(Regex("[,;\\t]"))){
         previewTracker(clean);return

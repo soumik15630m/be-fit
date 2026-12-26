@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Repform · Block planner</title>
+<style>
+*{box-sizing:border-box}body{max-width:1040px;margin:0 auto;padding:22px;font:15px system-ui;background:#101315;color:#f5f6f7}
+header{position:sticky;top:0;background:#101315;padding:14px 0;z-index:2;border-bottom:1px solid #42494c}
+header strong{font-size:22px;letter-spacing:-1px;margin-right:26px}
+h2{color:#c0fa55;font-size:19px}section{background:#1b2024;border-radius:16px;padding:12px 20px;margin:18px 0;overflow:auto}
+label{display:inline-grid;gap:5px;font-size:12px}select,input,button{font:inherit;border:1px solid #505456;color:inherit;background:#20262a;border-radius:7px;padding:9px}
+input{width:75px}select{width:225px}button{cursor:pointer;margin:4px}button:hover,header button{color:#101315;background:#c0fa55;font-weight:700}
+.row{display:flex;align-items:end;gap:7px;border-bottom:1px solid #404446;padding:10px 0;break-inside:avoid}small{display:none}
+@media print{body,section,header,h2{background:white;color:black;padding:0}header{position:static}button,p,.row label{display:none}small{display:block;font-size:14px}.row{display:block;padding:14px 0}section{break-before:page;overflow:visible}section:first-child{break-before:auto}}
+</style>
+<header><strong>REPFORM / BLOCK</strong><button onclick="print()">Print sheets</button><button onclick="downloadEdits()">Download changes</button></header>
+<p>Targets are repetitions or seconds. Leave rest blank to use the app default. Changing a movement resets its prescriptions. Save changes before closing, then import the file in My routines on your phone.</p>
+<main></main>
+<script>
+const {days,library}=__PLAN_DATA__;
+const copy=x=>JSON.parse(JSON.stringify(x));
+const fresh=id=>({id,sets:library[id][3],lo:library[id][4],hi:library[id][5],pair:false,optional:false});
+days.forEach(day=>day.moves=copy(day.original));
+function make(parent,name,text=''){
+  const el=document.createElement(name);el.textContent=text;parent.append(el);return el
+}
+function render(){
+  const root=document.querySelector('main');root.replaceChildren();
+  days.forEach((d,i)=>{
+    const s=make(root,'section');make(s,'h2',d.date+'   /   '+d.title);
+    const list=d.moves;
+    function button(parent,label,fn){make(parent,'button',label).onclick=()=>{fn();render()}}
+    list.forEach((m,n)=>{
+      const row=make(s,'div');row.className='row';
+      const unit=library[m.id][1]?'sec':'reps';
+      const pick=make(make(row,'label',String(n+1)+' · Exercise'),'select');
+      for(const [id,[name]] of Object.entries(library))pick.add(new Option(name,id,false,id===m.id));
+      pick.onchange=()=>{list[n]=fresh(pick.value);render()};
+      for(const [key,label,limit] of [['sets','Sets',20],['lo','Min '+unit,unit==='sec'?3600:300],['hi','Max',unit==='sec'?3600:300],['rest','Rest (s)',900]]){
+        const field=make(make(row,'label',label),'input');field.type='number';field.value=m[key]??'';field.max=limit;field.min=key==='rest'?0:1;field.required=key!=='rest';
+        field.onchange=()=>{
+          if(!field.reportValidity()){field.value=m[key]??'';return}
+          if(field.value==='')delete m[key];else m[key]=Number(field.value);
+          if(key==='sets' && m.targets)for(const k of Object.keys(m.targets))if(Number(k)>=m.sets)delete m.targets[k];
+          render()
+        }
+      }
+      button(row,'↑',()=>{if(n>0)list.splice(n-1,0,...list.splice(n,1))});
+      button(row,'↓',()=>{if(n+1<list.length)list.splice(n+1,0,...list.splice(n,1))});
+      button(row,m.pair?'Unpair':'Pair',()=>{m.pair=!m.pair});
+      button(row,'Remove',()=>{if(list.length>1)list.splice(n,1)});
+      make(row,'small',library[m.id][0]+'   '+m.sets+' × '+m.lo+'–'+m.hi+' '+unit+'   ·   '+(m.rest??'default')+' s rest'+(m.pair?'   / paired':'')+'      Load _______    Done __________________');
+    });
+    button(s,'Add exercise',()=>{if(list.length<48)list.push(fresh(Object.keys(library)[0]))});
+    if(i)button(s,'Copy preceding day',()=>{d.moves=copy(days[i-1].moves)});
+    button(s,'Revert day',()=>{d.moves=copy(d.original)});
+  });
+}
+function downloadEdits(){
+  const changed=days.filter(d=>JSON.stringify(d.original)!==JSON.stringify(d.moves));
+  if(!changed.length)return alert('No edits yet.');
+  for(const d of changed)if(d.moves.some((m,i)=>m.lo>m.hi || (m.pair && (!d.moves[i+1] || d.moves[i+1].pair))))return alert('Check ranges and pairs on '+d.date);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['Repform-block-1\n',JSON.stringify(changed)],{type:'text/plain'}));a.download='Repform-block.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+render();
+</script></html>
