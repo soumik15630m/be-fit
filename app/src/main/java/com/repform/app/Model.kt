@@ -60,6 +60,7 @@ data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=
     }
 }
 data class Prefs(var name:String="",var height:Int=180,var sex:String="",var rest:Int=90,var accent:String="#c0fa55",
+    var language:Int=0,
     var alternateUnits:Set<String> = emptySet(),
     var appearance:String="Dark",var alarmDays:String="",
     var restAlerts:Boolean=false,var workoutControls:Boolean=false,var followPlan:Boolean=false,var snooze:Int=10,

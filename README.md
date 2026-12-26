@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Profile → Language adds Hindi and Bengali for primary controls, summaries of all 31 built-in exercises and common spoken timer cues where an offline voice is installed. English names remain searchable. Detailed instructions, voice recognition and some labels remain English.
+
 - Profile → Measurement units independently selects kg/lb, cm/in, km/mi and ml/US fl oz. Common numeric fields convert on edit and displayed quantities use your selection. Switching units does not rewrite stored records. Explicitly metric formats such as equipment inventories, voice entry, share files and Health Connect keep their own units.
 
 - Dates, time pickers, alarm summaries, decimal entry and displayed measurements follow regional settings. The calendar can follow the system first weekday or use an override. Older history shows years. Machine-readable exports and saved numbers keep canonical formats.

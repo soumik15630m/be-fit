@@ -257,6 +257,8 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
 }
 private data class Camera(val yaw:Float,val pitch:Float,val percent:Int,val bad:Boolean,val reverse:Boolean)
 @Composable fun Cues(e:Exercise){
+    val language=app.s.prefs.language
+    if(language>0)directions[e.id]?.getOrNull(language)?.let {Note(it)}
     e.steps.forEachIndexed { i,s->Row(Modifier.padding(vertical=4.dp)){Txt("${i+1}.  ",16,color=theme.accent);Txt(s)} }
     if(e.hasDemo)Note("Watch for "+e.mistake.replaceFirstChar { it.lowercase() }+". Drag the 3D model to rotate. Positions are illustrative. Stop if a movement hurts.")
 }

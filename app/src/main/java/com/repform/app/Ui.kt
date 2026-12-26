@@ -66,7 +66,8 @@ val app @Composable get()=LocalApp.current.also { it.revision }
     spacing:Float=if(bold)-.02f*size else 0f,line:Float=size*1.45f,font:FontFamily=regular,align:TextAlign=TextAlign.Start){
     val decimal=remember(LocalConfiguration.current){separator()}
     val units=app.s.prefs.alternateUnits
-    val text=remember(s,units,decimal){s.inUnits(units).regionalNumbers(decimal)}
+    val language=app.s.prefs.language
+    val text=remember(s,units,decimal,language){s.localLabel(language).inUnits(units).regionalNumbers(decimal)}
     BasicText(text,modifier,style=TextStyle(color=color,fontSize=size.sp,fontFamily=font,fontWeight=if(bold)FontWeight.Bold else FontWeight.Normal,
         lineHeight=line.sp,letterSpacing=spacing.sp,textAlign=align,platformStyle=PlatformTextStyle(includeFontPadding=false),
         lineHeightStyle=LineHeightStyle(LineHeightStyle.Alignment.Center,LineHeightStyle.Trim.None)))

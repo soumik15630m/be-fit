@@ -6,6 +6,13 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun regionalCuesCoverStockExercisesAndFallbackToEnglish(){
+        assertEquals(exercises.keys,directions.keys)
+        assertTrue(directions.values.all {it.size==3 && it.all(String::isNotBlank)})
+        assertEquals("आराम पूरा हुआ","Rest complete".localLabel(1))
+        assertEquals("জল","Water".localLabel(2))
+        assertEquals("New movement","New movement".localLabel(2))
+    }
     @Test fun displayUnitsAreIndependentAndDoNotRewriteTheStoredValues(){
         val s=Store()
         val d=s.day()

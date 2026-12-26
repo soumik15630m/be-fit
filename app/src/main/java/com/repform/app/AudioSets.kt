@@ -26,7 +26,8 @@ internal fun spokenSet(text:String,limit:Int,load:Double,weighted:Boolean,second
 
 internal fun MainActivity.audioSets(a:Session)=open("Audio workout"){
     app.revision
-    if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
+    if(s.prefs.language!=0)Note("For English voice entry choose English under Profile → Language.")
+    else if(Build.VERSION.SDK_INT<31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)){
         Note("This feature needs Android 12 or newer with on-device speech recognition. Use the manual set controls on this phone.")
     }else if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED){
         Note("Use the microphone for short on-device English set entries. Audio is not saved. No cloud recognition fallback.")
