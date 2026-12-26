@@ -216,6 +216,14 @@ fun MainActivity.start(i:Int){
     val p=s.plan[i]
     open("${p.label} · Day ${p.num}"){
         val state=app.s
+        state.blocks.lastOrNull {i in it.slots}?.let {b->
+            val w=b.slots.getValue(i)
+            Note(b.name+" · Week ${w+1} · ${b.percentages[w]}%")
+            if(b.test==i){
+                Note("Optional test day · compare the planned sets with earlier weeks in the block review.")
+                Link("Skip optional test"){state.retired.add(i);save();go(1)}
+            }
+        }
         Txt("Before lifting",16,true);Txt("Warm up for 5–10 minutes, check collars and clear your space.",14,color=Sub)
         Note(if(state.day().level()==2)"Your check-in suggests one easy set per exercise or resting today. Skip any painful movement."
             else "Use a load you can control with 2–3 good reps left. Rest longer if needed. Daily push-ups and planks are optional easy practice outside hard sessions.")

@@ -7,6 +7,7 @@
             com.repform.app.Prefs,
             com.repform.app.Kit,
             com.repform.app.Plan,
+            com.repform.app.TrainingBlock,
             com.repform.app.Move,
             com.repform.app.SetGoal,
             com.repform.app.DropGoal,

@@ -222,6 +222,7 @@ class Store {
     var startConfirmed=false
     var trackOnly=false
     val reminders=mutableListOf<Reminder>()
+    val blocks=mutableListOf<TrainingBlock>()
     var quietFrom="00:00"
     var quietTo="00:00"
     var cardOrder:List<String> = emptyList()

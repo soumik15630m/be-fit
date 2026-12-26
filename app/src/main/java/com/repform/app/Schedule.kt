@@ -56,6 +56,7 @@ fun MainActivity.weekEditor()=open("Weekly split"){
     val week=remember {s.split.ifEmpty {classicWeek}.toMutableStateList()}
     val names=remember {mutableStateMapOf<Int,String>().apply {putAll(s.weekNames)}}
     val labels=types+"Rest"+s.visibleNames().map {"My · $it"}
+    Link("Training blocks","CalendarDays"){blockPlanner()}
     Link("Flexible rotation or alternating weeks","Repeat2"){rotationEditor()}
     Link("Copy seven days","CalendarDays"){copyWeek()}
     var start by remember {mutableStateOf(maxOf(today(),s.plan.first().date))}

@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Weekly split → Training blocks lets you preview a sequence of weekly percentages across unstarted dates, designate an optional final test and review sets, volume and records by week. Each date stays editable.
+
 - Choose Schedule another session on a calendar date to add a named workout with its own reminder. Add multiple times on one date or repeat on weekdays. Extra sessions log independently of the regular cycle.
 
 - Exercise details and the player include interactive equipment diagrams, variations and personal references. Attach a photo, video or HTTPS link. References stay on this device and are excluded from routine exports and backups.

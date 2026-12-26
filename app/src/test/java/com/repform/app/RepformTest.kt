@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun trainingBlockScalesUnstartedWeeks(){
+        val s=Store()
+        val m=Move("floor",3,6,8,load=8.0)
+        s.dayRoutines[0]=listOf(m)
+        s.dayRoutines[7]=listOf(m)
+        s.retired.add(1)
+        val weeks=s.blockSlots(today(),2)
+        assertFalse(1 in weeks)
+        val b=TrainingBlock("Spring",today(),listOf(100,75),weeks,13)
+        val targets=s.blockTargets(b)
+        assertEquals(6.0,targets.getValue(7).single().load!!,0.0)
+        assertEquals(8.0,targets.getValue(0).single().load!!,0.0)
+        s.applyBlock(b,targets)
+        assertEquals(b,backup(gson.toJson(s)).blocks.single())
+        assertThrows(IllegalArgumentException::class.java){s.applyBlock(b,targets)}
+    }
     @Test fun twoExtraWorkoutsKeepSeparateTimesAndNames(){
         val s=Store()
         val d=today().add(1)
