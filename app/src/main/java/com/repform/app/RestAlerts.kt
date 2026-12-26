@@ -86,9 +86,9 @@ private fun Context.cancelDeadline(at:Long){
     for(action in listOf(END,BACKUP))restAlarms.cancel(command(action,at))
 }
 
-private fun Context.scheduleRest(at:Long,edit:SharedPreferences.Editor=restState.edit()){
+private fun Context.scheduleRest(at:Long,configure:SharedPreferences.Editor.()->Unit={}){
     val previous=restState.getLong("at",0)
-    edit.putLong("at",at).remove("skipTap").apply()
+    restState.edit().apply(configure).putLong("at",at).remove("skipTap").apply()
     cancelDeadline(previous)
     // Retire the unscoped alarm used by older releases.
     PendingIntent.getBroadcast(this,0,Intent(this,RestAlerts::class.java).setAction(END),
@@ -124,7 +124,7 @@ class RestAlerts:BroadcastReceiver(){
                         notifyRest(at,false,confirm=true)
                         return
                     }
-                    scheduleRest(next,restState.edit().putLong("changed",restState.getLong("origin",at)))
+                    scheduleRest(next){putLong("changed",restState.getLong("origin",at))}
                 }
                 END,BACKUP->{
                     val time=now()
@@ -141,7 +141,7 @@ class RestAlerts:BroadcastReceiver(){
 fun MainActivity.syncRest(restart:Boolean=false){
     val at=if(s.prefs.restAlerts)s.timer?.deadline()?:0L else 0L
     if(!restart && at==restState.getLong("at",0))return
-    scheduleRest(at,restState.edit().putBoolean("protected",s.prefs.workoutControls).putLong("origin",at).remove("changed"))
+    scheduleRest(at){putBoolean("protected",s.prefs.workoutControls).putLong("origin",at).remove("changed")}
 }
 
 // The receiver can outlive the activity. Only apply a notification command
