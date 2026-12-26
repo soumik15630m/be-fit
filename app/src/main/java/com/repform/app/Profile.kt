@@ -42,7 +42,7 @@ import android.os.Vibrator
     }
     Gap(15);Panel("Your data"){
         Note("Stored on this device. Export before clearing app data, uninstalling or changing devices.")
-        Entry("Download","Full backup","JSON with photos, settings and logs",first=true){c.export("backup.json",gson.toJson(s))}
+        Entry("Download","Backups","Automatic copies and protected exports",first=true){c.backups()}
         Entry("Upload","Restore backup","Replaces local data after confirmation"){c.restore()}
         Entry("ChartColumn","Export training CSV","One row per set, with skipped sets marked"){c.trainingCSV()}
         Entry("CalendarDays","Export daily CSV","Measurements, activity, sleep and nutrition"){c.dailyCSV()}

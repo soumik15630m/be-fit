@@ -72,16 +72,10 @@ class MainActivity:ComponentActivity() {
         output=null
     }
     private val importFile=registerForActivityResult(OpenDocument()){ uri-> if(uri!=null)lifecycleScope.launch {
-        val candidate=withContext(Dispatchers.IO){runCatching {
-            val text=requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
-            backup(text)
+        val text=withContext(Dispatchers.IO){runCatching {
+            requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }
         }.getOrNull()}
-        if(candidate==null)msg("Invalid Repform backup. Your current data was kept.")
-        else open("Restore backup"){
-            Note("Replace local data with ${candidate.sessions.size} workouts, ${candidate.quickLogs.size} quick logs, ${candidate.days.size} daily records and ${candidate.pics.size} photos?")
-            Wide("Restore backup","Upload"){s=candidate;s.activateLibrary();s.startConfirmed=true;save();go(0)}
-            Wide("Cancel",primary=false){back()}
-        }
+        if(text==null)msg("Cannot read this file. Choose another copy.") else previewFile(text)
     }}
     private val photo=registerForActivityResult(GetContent()){ uri->if(uri!=null)lifecycleScope.launch {
         val pic=withContext(Dispatchers.IO){ runCatching { readPhoto(uri) }.getOrNull() }
@@ -140,6 +134,8 @@ class MainActivity:ComponentActivity() {
                 catch(t:Throwable){data.failWrite(stream);throw t}
             }.onSuccess {
                 complete()
+                if(automaticCopies())runCatching { dailyCopy(json) }
+                    .onFailure { runOnUiThread { msg("Automatic backup failed. Check storage and export manually.") } }
                 if(widget!=snapshot){
                     widget=snapshot
                     applicationContext.refreshWidget(snapshot)

@@ -75,7 +75,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Local data
 
-App-private storage holds training and body logs, settings, resumable sessions and optional photos. Full backups contain unencrypted personal data including photos. Keep exports private. Restore validates a backup and asks before replacing the current records. Back up before uninstalling or moving to a different signing key.
+**Profile → Backups** can save a verified copy on the first save of each day, rotating through seven weekday slots. Automatic copies are off by default. These copies and the single pre-restore rollback file include photos and live in private app storage. They are lost on uninstall, storage erasure or phone loss.
+
+Before changing phones, export a password-protected file to a separate location. The password cannot be recovered. Test it through **Restore backup** and cancel at the preview. You can omit progress photos and training notes. Plain JSON is available for compatibility and contains readable personal data. Replacement requires confirmation and overwrites the prior rollback copy.
 
 ## GitHub APK updates
 

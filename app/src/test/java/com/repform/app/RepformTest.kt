@@ -6,6 +6,25 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun protectedBackupRestoresAndRejectsWrongPasswordAndDamage(){
+        val s=Store()
+        s.pics+=Pic(today(),"data:image/jpeg;base64,/9j/")
+        s.cues["floor"]="private cue"
+        s.sessions+=Session(0,s.lineup(0),notes="training note",date=today())
+        s.day().water=4
+        val json=gson.toJson(s)
+        val filtered=portable(json,false,false)
+        val password="test fixture only"
+        val file=protect(filtered,password)
+        assertFalse(file.contains("water"))
+        val recovered=backup(unlock(file,password))
+        assertEquals(4,recovered.day().water)
+        assertTrue(recovered.pics.isEmpty()&&recovered.cues.isEmpty()&&recovered.sessions.single().notes.isBlank())
+        assertTrue(runCatching {unlock(file,"wrong password")}.isFailure)
+        val damaged=file.replaceRange(90,91,if(file[90]=='B')"C" else "B")
+        assertTrue(runCatching {unlock(damaged,password)}.isFailure)
+        assertEquals("training note",backup(portable(json,true,true)).sessions.single().notes)
+    }
     @Test fun namedPairsSurviveEditingUntilThePartnerChanges(){
         val draft=RoutineDraft(Store(),0,null)
         draft.moves=listOf(Move("cable",3,8,10,pair=true),Move("floor",3,8,10),Move("row",3,8,10))
