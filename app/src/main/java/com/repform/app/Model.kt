@@ -152,7 +152,7 @@ data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,va
     fun score()=value*(if(e.gear>0 && !e.assisted)kg else 1.0)
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
-    var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=-1,
+    var notes:String="",var start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=-1,
     var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0,
     var title:String?=null,var ended:Long=0,var location:String?=null,var outcome:String?=null,
     var resumeHold:Boolean=false,var practice:Boolean=false,var restMs:Long?=null,var restFrom:Long=0,var restUntil:Long=0,var confirmedAt:Long=0) {
@@ -221,6 +221,8 @@ data class Timer(val kind:String,var left:Double,val side:Int=0,var start:Long=n
     fun toggle(){left=seconds();start=now();paused=!paused}
 }
 class Store {
+    var clockBoot=-1
+    var clockOffset=0L
     var version=1
     var startConfirmed=false
     var trackOnly=false

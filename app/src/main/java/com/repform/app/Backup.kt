@@ -10,6 +10,7 @@ fun backup(text:String):Store{
     for(k in listOf("sessions","plan","pics","recipes"))require(obj[k].isJsonArray)
     for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
     val s=gson.fromJson(obj,Store::class.java)
+    s.clockOffset=0;s.clockBoot=-1 // Device clock anchors cannot travel with a backup.
     require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
     require(s.walkMode in walkModes && s.walkGoal?.valid()!=false)
     require(s.reminders.all {r->r.session==null || r.session in types || r.session.startsWith("My · ") && r.session.removePrefix("My · ") in s.savedRoutines})
@@ -141,6 +142,7 @@ fun backup(text:String):Store{
         require(a.log.all {l->l.rir in -1..4&&l.at>0&&a.items.any { it.id==l.id&&it.slot==l.slot }})
         require(a.items.all {a.sets(it).size<=it.sets})
         if(a===s.active){
+            if(a.date.isNotBlank())checkDate(a.date)
             require(a.pos in a.items.indices)
             if(a.next()>=0 && a.sets(a.item).size==a.item.sets)a.pos=a.next()
         }else{checkDate(a.date);require(a.duration>=0)}

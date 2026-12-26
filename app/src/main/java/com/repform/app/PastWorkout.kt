@@ -15,7 +15,7 @@ internal fun Session.lastActivity()=maxOf(confirmedAt,start+breaks,log.maxOfOrNu
 internal fun Session.longGap(time:Long)=paused==0L && time-lastActivity()>=3*3600000L
 internal fun Session.finishAt(end:Long,result:String){
     require(end>=start+breaks && log.none {it.at>end})
-    date=Instant.ofEpochMilli(end).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+    if(date.isBlank())date=Instant.ofEpochMilli(end).atZone(ZoneId.systemDefault()).toLocalDate().toString()
     ended=end;duration=((end-start-breaks)/1000).toInt();outcome=result
     paused=0;resumeClock=false
 }

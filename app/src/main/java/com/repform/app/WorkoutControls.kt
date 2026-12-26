@@ -60,6 +60,7 @@ class WorkoutControls:BroadcastReceiver(){
         val c=owner.get()
         if(c==null){context.getSystemService(NotificationManager::class.java).cancel(ID);return}
         if(intent.getLongExtra("version",-1)!=generation || !c.s.prefs.workoutControls)return
+        if(c.alignWorkoutClock()){c.save();return}
         val a=c.s.active?:return
         val action=intent.action?:return
         if(action=="Cancel"){show(c);return}

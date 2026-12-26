@@ -284,7 +284,7 @@ fun MainActivity.finishWorkout(outcome:String="Complete",end:Long?=null){
     if(a.logged().isEmpty()){close();msg("Log a set or discard from the lineup menu");return}
     if(end==null && a.longGap(now())){checkLongGap();return}
     a.measureRest(null,end?:now())
-    if(end!=null)a.finishAt(end,outcome) else {a.date=today();a.duration=a.elapsed();a.ended=now()}
+    if(end!=null)a.finishAt(end,outcome) else {if(a.date.isBlank())a.date=today();a.duration=a.elapsed();a.ended=now()}
     a.outcome=outcome
     if(a.i==FREE_WORKOUT)s.quickLogs+=a else s.sessions+=a
     s.active=null;s.timer=null;s.hold=null;save();go(0);review(a)

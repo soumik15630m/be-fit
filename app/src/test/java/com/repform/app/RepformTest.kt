@@ -6,6 +6,21 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun jumpsMoveOnlyLiveTimelinesAndKeepWorkoutDay(){
+        val s=Store()
+        val a=Session(0,mutableListOf(),start=90000000,paused=90030000,date="2026-10-31")
+        s.active=a;s.timer=Timer("Rest",90.0,start=a.start)
+        assertFalse(s.alignWorkout(4,100000,90010000))
+        assertTrue(s.alignWorkout(4,110000,93620000))
+        assertEquals(70.0,s.timer!!.seconds(93620000),.001)
+        assertEquals(30,a.elapsed())
+        assertTrue(s.alignWorkout(4,120000,90030000))
+        assertEquals(60.0,s.timer!!.seconds(90030000),.001)
+        assertFalse(s.alignWorkout(5,1000,100000000))
+        assertEquals(90000000L,a.start)
+        a.finishAt(100000000,"Complete")
+        assertEquals("2026-10-31",a.date)
+    }
     @Test fun controlsWrapPastCompletedSlotsAndExpire(){
         val x=Item("a",0,1,1,2,0.0,1,"")
         val a=Session(0,mutableListOf(x,x.copy(slot=1),x.copy(slot=2)),pos=2)

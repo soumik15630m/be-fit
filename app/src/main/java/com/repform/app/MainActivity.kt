@@ -47,6 +47,7 @@ val LocalSheet=compositionLocalOf<Modal?> {null}
 internal val writer=Executors.newSingleThreadExecutor()
 class MainActivity:ComponentActivity() {
     lateinit var s:Store
+    internal val bootNumber by lazy {readBootNumber()}
     var revision by mutableIntStateOf(0)
     var saving by mutableStateOf(false)
     var failedWrite by mutableStateOf(false)
@@ -229,6 +230,7 @@ class MainActivity:ComponentActivity() {
         val number=++saveNumber
         saving=true
         reconcileRest(persist=false)
+        alignWorkoutClock()
         s.active?.measureRest(s.timer)
         revision++
         syncAlarm()
@@ -326,6 +328,7 @@ class MainActivity:ComponentActivity() {
     fun updateClock(){
         if(!RestAlerts.foreground)return
         reconcileRest()
+        if(alignWorkoutClock())save()
         checkpointWalk()
         s.timedWalk?.let {w->
             w.goal?.let {g->
@@ -378,6 +381,7 @@ class MainActivity:ComponentActivity() {
             idx=s.current()
             syncAlarm(restart=true)
             reconcileRest()
+            if(alignWorkoutClock())save()
             syncRest(restart=true)
             WorkoutControls.show(this@MainActivity)
             recoverTimerWalk()
@@ -407,6 +411,7 @@ class MainActivity:ComponentActivity() {
                 healthSteps.clear();preferHealth=false
             }
             reconcileRest()
+            if(alignWorkoutClock())save()
             if((s.timer?.deadline()?:0L)>now())syncRest(restart=true)
             checkLongGap()
             recoverInterruptedWalk()
