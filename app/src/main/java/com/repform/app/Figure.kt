@@ -142,11 +142,12 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
     }
 }
 
-@Composable fun Scene(e:Exercise,compact:Boolean=false,full:Boolean=false):Unit=key(e.id) {
+@Composable fun Scene(e:Exercise,compact:Boolean=false,full:Boolean=false){
     if(!e.hasDemo){
         Txt(e.equipmentName+" · "+e.muscles.joinToString(),14,color=Sub)
-        return@key
-    }
+    }else key(e.id){AnimatedScene(e,compact,full)}
+}
+@Composable private fun AnimatedScene(e:Exercise,compact:Boolean,full:Boolean){
     val c=app
     val prefs=c.s.prefs
     val figure=remember { Figure(c.assets.open("poses/${e.id}.bin").use { it.readBytes() }) }
