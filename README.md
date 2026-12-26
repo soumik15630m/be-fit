@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- If Android returns from installation without confirming success, the updater shows cancellation or failure feedback. Check the installed version before retrying.
+
 - Nutrition remembers servings and suggests foods by meal. Save a household measure per food, edit new recipes by ingredient and yield, or duplicate them. Estimated leftovers subtract logged grams by food name. Older recipes only contain nutrient totals, so edit those as custom foods.
 
 - Health Connect can check each sensor walk’s exact interval before sync. Overlaps are excluded unless selected. A match can be Repform's own earlier write. The check uses the existing steps permission and holds totals in memory.

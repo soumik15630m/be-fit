@@ -38,6 +38,12 @@ fun parseRelease(json:String):Release?{
     return Release(name.substringAfter('-').substringBefore('.').toInt(),tag.drop(1),url,digest.drop(7),size,notes)
 }
 
+internal fun installOutcome(code:Int)=when(code){
+    android.app.Activity.RESULT_OK->"Android accepted the update."
+    android.app.Activity.RESULT_CANCELED->"Installation cancelled or closed without confirmation. Check the installed version before retrying."
+    else->"Android could not install the update. Check free space and install permission, then retry."
+}
+
 internal fun resumeAllowed(offset:Long,size:Long,status:Int,range:String?):Boolean{
     if(status==200)return false
     require(offset in 1 until size && status==206 && range=="bytes $offset-${size-1}/$size")
@@ -87,6 +93,7 @@ class Updater(private val c:MainActivity){
         var enabled by remember { mutableStateOf(prefs.getBoolean("auto",false)) }
         Detail("Installed version","${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         if(installedNotes.isNotBlank())Note("What changed in this version\n"+installedNotes)
+        else if(BuildConfig.VERSION_CODE==6)Note("New in 1.5 · Routine revisions, set targets, walk day splits, recipe editing and measurement goals.")
         else if(BuildConfig.VERSION_CODE==5)Note("New in 1.4 · Flexible routines, exercise variants, compact logging, walk comparisons and more alarm controls.")
         Note("Workouts, exercise models and logs are available offline. Updates come from GitHub Releases for $REPO. No training data is sent.")
         Tick("Check on launch, at most once a day",enabled){ enabled=it;prefs.edit().putBoolean("auto",it).apply() }
@@ -233,6 +240,10 @@ class Updater(private val c:MainActivity){
         }
         transfer?.start()
     }
+    private val installer=c.registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()){result->
+        summary=installOutcome(result.resultCode)
+        if(result.resultCode!=android.app.Activity.RESULT_OK)c.msg(summary)
+    }
     private fun install(){
         runCatching {
             if(!c.packageManager.canRequestPackageInstalls()){
@@ -240,7 +251,8 @@ class Updater(private val c:MainActivity){
                 c.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:${c.packageName}")))
             }else{
                 val uri=FileProvider.getUriForFile(c,c.packageName+".updates",file)
-                c.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                installer.launch(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive")
+                    .putExtra(Intent.EXTRA_RETURN_RESULT,true).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
             }
         }.onFailure {summary="Unable to open the Android installer."}
     }

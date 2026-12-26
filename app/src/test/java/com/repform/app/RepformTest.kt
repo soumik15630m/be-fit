@@ -6,6 +6,11 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun cancelledInstallerDoesNotClaimSuccess(){
+        assertTrue(installOutcome(0).contains("cancelled"))
+        assertFalse(installOutcome(1).contains("accepted"))
+        assertTrue(installOutcome(-1).contains("accepted"))
+    }
     @Test fun portionsAliasesAndRecipesSurviveFoodCorrections(){
         val s=Store()
         val f=listOf("Roti, plain",200.0,5.0,35.0,3.0)
