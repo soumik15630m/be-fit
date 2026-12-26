@@ -190,7 +190,7 @@ class MainActivity:ComponentActivity() {
             val w=gson.fromJson(json as String,Walk::class.java)
             val stop=storage.getLong("end.${w.id}",now())
             val parts=w.parts(stop)
-            val entry=if(parts.size==1)parts.first().second else w.entry(stop)
+            val entry=if(parts.size==1)parts.first().second else w.entry(if(w.paused>0)w.paused else stop)
             var added=false
             for((date,x) in parts){
                 val log=s.day(date).cardio

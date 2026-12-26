@@ -91,9 +91,14 @@ class WalkService:Service(),SensorEventListener2 {
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         if(stoppingAt!=0L)return START_STICKY
         var action=intent?.action
-        val existing=current?:storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java).recover()}
+        val live=current
+        val source=live?:storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java)}
+        val existing=if(live==null)source?.recover() else live
         if(existing==null && intent==null){stopSelf();return START_NOT_STICKY}
-        if(action!=null && existing?.acceptsCommand(intent!!.getLongExtra("walkId",-1),
+        // A Stop already requested before process loss is safe at the last reading.
+        // Pause must match the recovered state so it cannot accidentally resume.
+        val expected=if(action==STOP)source else existing
+        if(action!=null && expected?.acceptsCommand(intent!!.getLongExtra("walkId",-1),
             intent.getLongExtra("paused",-1))!=true){
             if(current!=null)return START_STICKY
             if(existing==null){stopSelf();return START_NOT_STICKY}
@@ -108,7 +113,7 @@ class WalkService:Service(),SensorEventListener2 {
                     return START_STICKY
                 }
                 completeStop(true)
-            }else finish(existing?.takeIf {action==STOP},now())
+            }else finish(existing?.takeIf {action==STOP},existing?.paused?.takeIf {it>0}?:now())
             return START_NOT_STICKY
         }
         if(current!=null && action!=TOGGLE)return START_STICKY

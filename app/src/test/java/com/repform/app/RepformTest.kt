@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun restActionsRejectExpiredAndReplacedDeadlines(){
+        val initial=Timer("Rest",90.0,start=5000).deadline()
+        assertEquals(95000L,initial)
+        val next=restActionDeadline(initial,initial,true,6000)!!
+        assertEquals(110000L,next)
+        assertNull(restActionDeadline(next,initial,false,7000))
+        assertNull(restActionDeadline(next,next,true,next))
+        assertEquals(0L,restActionDeadline(next,next,false,8000))
+        val saved=Walk(5000,24,reading=18000)
+        assertTrue(saved.acceptsCommand(5000,0))
+        assertFalse(saved.recover().acceptsCommand(5000,0))
+        assertEquals(18000L,saved.recover().parts(500000).single().second.end)
+    }
     @Test fun equipmentFiltersFollowProfiles(){
         val s=Store()
         val floor=exercises.getValue("floor")

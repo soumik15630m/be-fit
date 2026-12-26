@@ -21,6 +21,15 @@ private fun Context.command(action:String,at:Long)=PendingIntent.getBroadcast(th
         .putExtra("at",at),
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
+internal fun restActionDeadline(deadline:Long,at:Long,extend:Boolean,time:Long):Long?=
+    if(deadline!=at || at<=time)null else if(extend)at+15000L else 0L
+
+// Android clears scheduled alarms on reboot or when exact access is revoked.
+internal fun Context.restoreRestAlarm(){
+    val at=restState.getLong("at",0)
+    if(at>now())scheduleRest(at) else restNotifications.cancel(TICKING)
+}
+
 fun Timer.deadline()=if(kind=="Rest" && !paused)start+(left*1000).toLong() else 0L
 
 private fun Context.notifyRest(at:Long,done:Boolean){
@@ -34,7 +43,7 @@ private fun Context.notifyRest(at:Long,done:Boolean){
     val message=Notification.Builder(this,channel).setSmallIcon(R.drawable.steps)
         .setContentTitle(if(done)"Rest complete" else "Repform · Rest")
         .setContentIntent(open).setCategory(Notification.CATEGORY_ALARM)
-        .setOngoing(!done).setAutoCancel(done)
+        .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(!done).setAutoCancel(done)
     if(done)message.setTimeoutAfter(60000)
     else message.setWhen(at).setUsesChronometer(true).setChronometerCountDown(true)
         .addAction(Notification.Action.Builder(null,"+15 s",command(ADD,at)).build())
@@ -66,12 +75,12 @@ class RestAlerts:BroadcastReceiver(){
             if(at<=0 || (intent.action!=END && now()>=at) || restState.getLong("at",0)!=at)return
             when(intent.action){
                 ADD,SKIP->{
-                    val next=if(intent.action==ADD)at+15000 else 0L
+                    val next=restActionDeadline(restState.getLong("at",0),at,intent.action==ADD,now())?:return
                     restState.edit().putLong("changed",restState.getLong("origin",at)).apply()
                     scheduleRest(next)
                 }
                 END->{
-                    if(now()<at)return
+                    if(now()<at || restState.getLong("delivered",0)==at)return
                     restNotifications.cancel(TICKING)
                     if(!foreground){
                         restState.edit().putLong("delivered",at).apply()
@@ -118,6 +127,8 @@ fun MainActivity.wasDelivered(t:Timer)=t.kind=="Rest" && t.deadline()==restState
         val manager=c.restNotifications
         val blocked=listOf("rest_countdown","rest_complete").filter {manager.getNotificationChannel(it)?.importance==NotificationManager.IMPORTANCE_NONE}
         val precise=Build.VERSION.SDK_INT<31 || c.restAlarms.canScheduleExactAlarms()
+        val battery=c.getSystemService(android.os.PowerManager::class.java)
+        if(battery.isPowerSaveMode)Note("Battery saver is on. Android may delay background countdowns.")
         Detail("Rest alert timing",if(precise)"Exact alarm access" else "May be delayed")
         if(!manager.areNotificationsEnabled() || blocked.isNotEmpty()){
             Note("Notifications are blocked for "+if(!manager.areNotificationsEnabled())"Repform." else blocked.joinToString {if(it=="rest_countdown")"rest countdown" else "rest complete"})

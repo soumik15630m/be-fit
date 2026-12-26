@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Rest countdowns reschedule after reboot, app replacement and precise alarm grants when the deadline is still ahead. An interrupted walk can honor a queued Stop at the last reading. A queued Pause cannot resume it.
+
 - Choose Available equipment under Manage equipment profiles to filter the substitute picker and shortened workouts independently at each location. An empty selection applies no extra filter.
 
 - Workout alarm → Named alarms & reminders lets you schedule different days and times for workouts, walks, meals, water, weigh-ins, photos and weekly reviews. Matching quiet-hour endpoints disable suppression. Named workout notifications offer Start, Reschedule and Rest day. Confirm rest before the scheduled day is skipped.

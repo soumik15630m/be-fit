@@ -91,6 +91,7 @@ fun MainActivity.syncAlarm(restart:Boolean=false){
 
 class WorkoutAlarm:BroadcastReceiver(){
     override fun onReceive(context:Context,intent:Intent)=with(context){
+        if(intent.action !in listOf(RING,LATER,DISMISS,REMIND))restoreRestAlarm()
         if(intent.action !in listOf(RING,LATER,DISMISS))receiveReminder(intent)
         if(intent.action==REMIND || alarmStore.getString("time","").isNullOrEmpty())return
         when(intent.action){

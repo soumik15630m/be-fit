@@ -49,12 +49,12 @@ internal fun MainActivity.recoverInterruptedWalk():Boolean{
     open("Interrupted walk"){
         Note("Paused at ${stampTime(paused.paused)} · ${paused.steps} steps · ${clock((paused.activeMs()/1000).toInt())}. Time after the last reliable reading is excluded.")
         fun command(action:String){
-            if(WalkService.current?.id?.let {it!=paused.id}==true){back();return}
+            if(WalkService.current?.id?.let {it!=paused.id}==true || !storage.contains("active")){back();return}
             if(action==WalkService.TOGGLE && WalkService.current?.paused==0L){back();return}
             startService(walkIntent(paused,action))
             back()
         }
-        val ready=canTrack() && stepSensor()!=null
+        val ready=app.canTrack() && stepSensor()!=null
         if(!ready){
             Note("Resuming needs a step sensor and physical activity access. You can still save or discard.")
             Link("App settings"){systemSettings()}
