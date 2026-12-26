@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ReleaseTest {
+    @Test fun resumeOnlyAppendsTheExpectedRange(){
+        assertTrue(resumeAllowed(100,500,206,"bytes 100-499/500"))
+        assertFalse(resumeAllowed(100,500,200,null))
+        assertThrows(Exception::class.java){resumeAllowed(100,500,206,"bytes 99-499/500")}
+        assertThrows(Exception::class.java){resumeAllowed(0,500,206,null)}
+        assertEquals(1400L,Release(5,"1.4.0","","",500,"").spaceEstimate(100))
+    }
     @Test fun releaseValidation(){
         val json="""{"draft":false,"prerelease":false,"tag_name":"v1.1.0","assets":[{"name":"Repform-2.apk","browser_download_url":"https://github.com/$REPO/releases/download/v1.1.0/Repform-2.apk","digest":"sha256:${"a".repeat(64)}"}]}"""
         assertEquals(2,parseRelease(json)?.code)

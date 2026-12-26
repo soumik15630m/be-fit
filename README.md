@@ -108,7 +108,7 @@ Without signing variables the release build is unsigned. Use a stable private re
 
 The updater checks the GitHub asset SHA-256 digest, package ID, version code, version name and signing certificates before opening the Android installer. Android controls install permission and final confirmation.
 
-**Offline & updates** shows release notes, download size, free space and the last successful check. Cancel a download and tap Download to restart. Automatic prompts skip active workouts, timers, walks and versions you dismiss with **Skip automatic prompts**. Manual checks still show skipped versions.
+**Offline & updates** shows release notes, download size, estimated space and the last successful check. Wi-Fi-only APK downloads are optional. Resume uses a matching asset digest and HTTP byte range. A server returning the full file restarts the transfer. Reopening Repform rechecks the complete cached APK including its digest and signer. Android may clear the cache. Automatic prompts skip active workouts, timers, walks and dismissed versions. Manual checks still show skipped versions.
 
 ## Reference assets
 
