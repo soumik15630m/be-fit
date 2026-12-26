@@ -15,6 +15,8 @@
             com.repform.app.MetricGoal,
             com.repform.app.Cardio,
             com.repform.app.Meal,
+            com.repform.app.Batch,
+            com.repform.app.Portion,
             com.repform.app.Drink,
             com.repform.app.Pic,
             com.repform.app.Walk {

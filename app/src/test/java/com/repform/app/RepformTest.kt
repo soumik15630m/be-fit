@@ -6,6 +6,26 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun portionsAliasesAndRecipesSurviveFoodCorrections(){
+        val s=Store()
+        val f=listOf("Roti, plain",200.0,5.0,35.0,3.0)
+        assertTrue(f.matchesFood("chapati") && f.matchesFood("রুটি"))
+        assertFalse(validLabel(listOf(400.0,5.0,30.0,0.0),20.0))
+        val meal=Meal(f,60.0,"Lunch")
+        s.day().meals.add(meal)
+        assertEquals(f,s.suggestions("Lunch").single())
+        s.units[f.title]=Portion("Roti",30.0)
+        val recipe=s.batchFood("Wrap",listOf(meal),120.0)
+        assertEquals(100.0,recipe.n(1),0.0)
+        s.batches["Wrap"]=Batch(listOf(meal),120.0,2,0.0)
+        s.recipes.add(recipe)
+        s.day().meals+=Meal(recipe,60.0,"Dinner")
+        val restored=backup(gson.toJson(s))
+        assertEquals(60.0,restored.remaining(recipe,restored.batches.getValue("Wrap")),0.0)
+        assertEquals("Roti",restored.units.getValue(f.title).name)
+        restored.updateFood(0,listOf("Wrap",120.0,4.0,20.0,2.0),true)
+        assertEquals(120.0,restored.day().meals.last().food.n(1),0.0)
+    }
     @Test fun walkSplitsBySensorTimeAcrossMidnightAndExcludesPausedTime(){
         val start=java.time.Instant.parse("2026-06-01T23:55:00Z").toEpochMilli()
         val w=Walk(start,0,date="2026-06-01",zoneId="UTC").sample(10,false,start)

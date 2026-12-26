@@ -209,21 +209,25 @@ fun MainActivity.recovery()=open("Muscle workload"){
         c.s.recipes.forEachIndexed { i,f-> Entry("BookOpen",f.title,f.n(1).fmt()+" kcal / 100 g"){
             c.open(f.title){
                 Wide("Log food","Plus"){c.mealEditor(f)}
-                Link("Remove from my foods",color=Red){c.s.recipes.removeAt(i);c.save();c.close()}
+                val b=c.s.batches[f.title]
+                if(b!=null){
+                    Detail("Estimated leftovers",c.s.remaining(f,b).fmt()+" g")
+                    Detail("Batch","${b.portions} servings · ${b.grams.fmt()} g")
+                    b.ingredients.forEach {Detail(it.food.title,it.g.fmt()+" g")}
+                    Link("Edit recipe"){c.recipe(i)}
+                    Link("Duplicate recipe"){c.recipe(i,true)}
+                }else{
+                    Link("Edit food"){c.newFood(i)}
+                    Link("Duplicate food"){c.newFood(i,true)}
+                }
+                Link("Remove from my foods",color=Red){
+                    c.s.recipes.removeAt(i);c.s.batches.remove(f.title);c.save();c.close()
+                    c.undoRemoval("Food"){c.s.recipes.add(i,f);if(b!=null)c.s.batches[f.title]=b}
+                }
             }
         } }
     }
     Gap(18);Panel("This week"){Insights()}
-}
-fun MainActivity.newFood()=open("Custom food"){
-    var name by remember {mutableStateOf("")}
-    Input("Food name",name){name=it}
-    val values=remember { List(4){""}.toMutableStateList() }
-    Note("Nutrition per 100 g")
-    listOf("Calories (kcal)","Protein (g)","Carbs (g)","Fat (g)").forEachIndexed { i,n->Input(n,values[i],true){values[i]=it};Gap(10) }
-    Wide("Save food",enabled=name.isNotBlank()&&values.all {it.toDoubleOrNull()!=null}){
-        s.recipes.add(listOf(name)+values.map { it.toDouble() });save();back()
-    }
 }
 class Recipe {
     val ingredients=mutableStateListOf<Meal>()
@@ -231,32 +235,26 @@ class Recipe {
     var weight by mutableStateOf("")
     fun recalculate(){weight=ingredients.sumOf { it.g }.fmt()}
 }
-fun MainActivity.recipe(){
-    val r=Recipe()
-    open("Build recipe"){
-        r.ingredients.forEachIndexed { i,x->Entry("Apple",x.food.title,x.g.fmt()+" g","Trash2",i==0){r.ingredients.removeAt(i);r.recalculate()} }
-        Wide("Add ingredient","Plus",false){chooseFood(r)}
-        if(r.ingredients.isNotEmpty()){
-            Input("Recipe name",r.name){r.name=it};Gap(13)
-            Input("Finished weight (g)",r.weight,true){r.weight=it}
-            Wide("Save recipe",enabled=r.name.isNotBlank() && (r.weight.toDoubleOrNull()?:0.0) in 1.0..50000.0){
-                s.recipes.add(listOf(r.name)+(1..4).map { i->round(100*r.ingredients.sumOf { it.food.n(i)*it.g }/r.weight.toDouble())/100 })
-                save();close()
-            }
-        }
-    }
-}
 fun MainActivity.chooseFood(r:Recipe?=null)=open(if(r==null)"Choose food" else "Add ingredient"){
     var q by remember { mutableStateOf("") }
-    Input("",q,hint="Search rice, dal, roti…"){q=it}
+    Input("",q,hint="Search rice, bhat, dal, roti…"){q=it}
     var tab by remember {mutableIntStateOf(0)}
-    Tabs(listOf("All","Recent","Favorites"),tab,true){tab=it}
-    val recent=s.days.toSortedMap().values.flatMap {it.meals}.asReversed().filterNot {it.quick}.map {it.food}.distinctBy {it.title}
-    val items=(if(tab==1)recent else foods+s.recipes).filter {it.title.contains(q,true) && (tab!=2 || it.title in s.favoriteFoods)}
-    if(items.isEmpty())Empty("Try another food")
-    items.forEachIndexed { i,f->Entry("Apple",f.title,"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){mealEditor(f,r=r)} }
+    var selected by remember {mutableStateOf("Breakfast")}
+    Tabs(listOf("All","Recent","Saved","By meal"),tab,true){tab=it}
+    val recent=remember(app.revision){s.servings()}
+    if(tab==3)Choice("Suggested for",selected,(mealNames+recent.map {it.meal}).distinct()){selected=it}
+    val catalog=when(tab){
+        1->recent.distinctBy {it.food.title}.map {row->s.recipes.firstOrNull {it.title==row.food.title}?:row.food}
+        3->s.suggestions(selected)
+        else->foods+s.recipes
+    }
+    val items=catalog.filter {it.matchesFood(q) && (tab!=2 || it.title in s.favoriteFoods)}
+    if(items.isEmpty())Empty(if(tab==3)"Log this meal first to get suggestions" else "Try another food")
+    items.forEachIndexed { i,f->Entry("Apple",f.title,"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){
+        mealEditor(f,r=r,suggested=selected.takeIf {tab==3})
+    } }
 }
-fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null)=open(f.title){
+fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?=null)=open(f.title){
     val meals=s.day(foodDate).meals
     val old=meals.getOrNull(index)
     if(old?.quick==true){
@@ -266,8 +264,13 @@ fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null)=open(f.title){
     }
     var destination by remember {mutableStateOf(foodDate)}
     var time by remember {mutableStateOf(old?.time?:clockNow())}
-    var grams by remember { mutableStateOf(old?.g?.fmt()?:"100") }
-    var meal by remember {mutableStateOf(old?.meal?:"Breakfast")}
+    val last=remember {s.servings().firstOrNull {it.food.title==f.title && (suggested==null || suggested==it.meal)}}
+    val batch=s.batches[f.title]
+    val prior=old?.g?:last?.g?:s.units[f.title]?.grams?:batch?.let {it.grams/it.portions}?:100.0
+    var grams by remember {mutableStateOf(prior.fmt())}
+    if(last!=null && old==null)Note("Last portion · ${last.g.fmt()} g · ${last.meal}")
+    ServingSize(f,grams){grams=it}
+    var meal by remember {mutableStateOf(old?.meal?:suggested?:last?.meal?:"Breakfast")}
     Input("Weight (g)",grams,true){grams=it}
     if(r==null){
         Gap(13);Choice("Meal",meal,mealNames){meal=it}
@@ -283,7 +286,8 @@ fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null)=open(f.title){
     if(!s.prefs.quiet)Note(nutrientUnits.mapIndexed { i,suffix->(g*f.n(i+1)/100).fmt()+suffix }.joinToString(" · "))
     Wide(if(r==null)"Save serving" else "Add ingredient",enabled=g in 1.0..10000.0 && meal.isNotBlank() && validClock(time)){
         val value=Meal(f,g,meal.trim(),time)
-        if(r!=null){r.ingredients+=value;r.recalculate();back();back()}
+        if(r!=null){val auto=r.weight.isBlank() || r.weight==r.ingredients.sumOf {it.g}.fmt()
+            r.ingredients+=value;if(auto)r.recalculate();back();back()}
         else{
             if(index>=0)meals.removeAt(index)
             val dst=s.day(destination)

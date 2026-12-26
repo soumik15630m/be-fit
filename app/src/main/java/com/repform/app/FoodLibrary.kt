@@ -1,0 +1,151 @@
+package com.repform.app
+
+import androidx.compose.runtime.*
+
+data class Batch(val ingredients:List<Meal>,val grams:Double,val portions:Int,val baseline:Double)
+data class Portion(val name:String,val grams:Double)
+private val names=listOf("Rice bhat chawal bhaat ভাত चावल","Roti chapati chapathi phulka রুটি रोटी",
+    "Dal daal lentil ডাল दाल","Chickpeas chhole chole kabuli","Curd yogurt yoghurt dahi doi দই",
+    "Banana kela kola কলা","Milk doodh dudh দুধ","Egg anda dim ডিম","Rohu rui রুই","Potato aloo alu আলু",
+    "Paneer panir cottage","Soya soy nutrela","Khichdi khichuri kichadi","Chana gram","Rajma kidney","Peanuts groundnut badam")
+private fun String.searchKey()=lowercase().replace(Regex("[ ,._-]"),"")
+internal fun Food.matchesFood(q:String):Boolean{
+    val key=title.searchKey()
+    val alias=names.filter {key.startsWith(it.substringBefore(' ').lowercase())}.joinToString(" ")
+    return q.trim().split(' ').all {word->word.searchKey() in key || alias.contains(word,true)}
+}
+internal fun Store.servings()=days.toSortedMap().values.flatMap {it.meals}.asReversed().filterNot {it.quick}
+internal fun Store.suggestions(meal:String):List<Food>{
+    val rows=servings().filter {it.meal.equals(meal,true)}
+    val count=rows.groupingBy {it.food.title}.eachCount()
+    return rows.distinctBy {it.food.title}.sortedByDescending {count[it.food.title]}.map {x->
+        recipes.firstOrNull {it.title==x.food.title}?:x.food
+    }
+}
+internal fun validLabel(v:List<Double>,g:Double)=v.size==4 && g in 1.0..10000.0 &&
+    v[0] in 0.0..(9*g) && v.drop(1).all {it in 0.0..g} && v.drop(1).sum()<=g+.001
+internal fun Store.updateFood(index:Int,food:Food,history:Boolean){
+    if(index<0){recipes.add(food);return}
+    val old=recipes[index]
+    if(history)for(d in days.values)d.meals.replaceAll {x->if(!x.quick && x.food==old)x.copy(food=food) else x}
+    if(old.title!=food.title){
+        if(favoriteFoods.remove(old.title))favoriteFoods.add(food.title)
+        units.remove(old.title)?.let {units[food.title]=it}
+        batches.remove(old.title)?.let {batches[food.title]=it}
+    }
+    recipes[index]=food
+}
+internal fun Store.uniqueFood(label:String,index:Int)=label.isNotBlank() && label.length<=100 &&
+    foods.none {it.title.equals(label,true)} && recipes.indices.none {it!=index && recipes[it].title.equals(label,true)}
+
+fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
+    val old=s.recipes.getOrNull(index)
+    val dest=if(duplicate)-1 else index
+    open(if(duplicate)"Duplicate food" else "Custom food"){
+        var name by remember {mutableStateOf(old?.title.orEmpty()+if(duplicate)" copy" else "")}
+        var history by remember {mutableStateOf(false)}
+        var size by remember {mutableStateOf("100")}
+        val values=remember { (1..4).map {old?.n(it)?.fmt().orEmpty()}.toMutableStateList() }
+        Input("Food name",name){name=it}
+        Input("Label serving (g)",size,true){size=it}
+        Note("Enter the numbers for the label serving. For a per-100-g label leave 100 above.")
+        listOf("Calories (kcal)","Protein (g)","Carbs (g)","Fat (g)").forEachIndexed {i,n->Input(n,values[i],true){values[i]=it};Gap(8)}
+        val g=size.toDoubleOrNull()?:0.0
+        val v=values.map {it.toDoubleOrNull()?:-1.0}
+        val valid=validLabel(v,g)
+        val unique=s.uniqueFood(name.trim(),dest)
+        if(!unique)Note("Choose a unique name, including the preparation if relevant.")
+        if(!valid)Note("Check all four values. The macros cannot exceed the serving weight. Check the calories and serving units.")
+        else Note("Per 100 g · "+v.mapIndexed {i,n->(100*n/g).fmt()+nutrientUnits[i]}.joinToString(" · "))
+        if(g!=100.0)Note("Check that these are serving values. They will be converted to 100 g.")
+        if(dest>=0)Tick("Also correct matching historical servings",history){history=it}
+        Wide("Save food",enabled=valid && unique){
+            s.updateFood(dest,listOf(name.trim())+v.map {100*it/g},history)
+            save();close()
+        }
+    }
+}
+
+internal val household=listOf("Roti","Katori","Glass","Scoop","Egg","Piece","Serving")
+@Composable internal fun ServingSize(f:Food,current:String,change:(String)->Unit){
+    val c=app
+    val s=c.s
+    val batch=s.batches[f.title]
+    val saved=s.units[f.title]
+    val portion=saved?:batch?.let {Portion("Serving",it.grams/it.portions)}
+    var count by remember {mutableStateOf("1")}
+    var expanded by remember {mutableStateOf(false)}
+    if(portion!=null){
+        Detail("One "+portion.name.lowercase(),portion.grams.fmt()+" g")
+        Input("Number of portions",count,true){count=it;change(((it.toDoubleOrNull()?:0.0)*portion.grams).fmt())}
+        Link("Use one "+portion.name.lowercase()){count="1";change(portion.grams.fmt())}
+    }
+    Link(if(expanded)"Hide portion settings" else "Set household portion"){expanded=!expanded}
+    if(expanded){
+        var unit by remember {mutableStateOf(portion?.name?:"Serving")}
+        var grams by remember {mutableStateOf(portion?.grams?.fmt()?:current)}
+        Choice("Unit",unit,household){unit=it}
+        Input("Weight of one unit (g)",grams,true){grams=it}
+        Wide("Save portion for this food",enabled=(grams.toDoubleOrNull()?:0.0) in 1.0..10000.0){
+            s.units[f.title]=Portion(unit,grams.toDouble());c.save();count="1";change(grams);expanded=false
+        }
+    }
+}
+
+internal fun Store.remaining(f:Food,b:Batch)=
+    (b.grams-(servings().filter {it.food.title==f.title}.sumOf {it.g}-b.baseline).coerceAtLeast(0.0)).coerceAtLeast(0.0)
+internal fun Store.batchFood(title:String,rows:List<Meal>,g:Double):Food=
+    listOf(title)+(1..4).map {i->rows.sumOf {it.food.n(i)*it.g}/g}
+
+fun MainActivity.recipe(index:Int=-1,duplicate:Boolean=false){
+    val old=s.recipes.getOrNull(index)
+    val saved=old?.let {s.batches[it.title]}
+    val dest=if(duplicate)-1 else index
+    val r=Recipe()
+    if(saved!=null){
+        r.ingredients.addAll(saved.ingredients);r.weight=saved.grams.fmt()
+        r.name=old.title+if(duplicate)" copy" else ""
+    }
+    var portions by mutableStateOf((saved?.portions?:1).toString())
+    var reset by mutableStateOf(false)
+    var history by mutableStateOf(false)
+    open("Build recipe"){
+        r.ingredients.forEachIndexed {i,x->
+            Entry("Apple",x.food.title,x.g.fmt()+" g","Pencil",i==0){
+                open(x.food.title){
+                    var grams by remember {mutableStateOf(x.g.fmt())}
+                    Input("Weight (g)",grams,true){grams=it}
+                    Wide("Update ingredient",enabled=(grams.toDoubleOrNull()?:0.0) in 1.0..10000.0){
+                        r.ingredients[i]=x.copy(g=grams.toDouble());back()
+                    }
+                    Link("Remove ingredient"){r.ingredients.removeAt(i);back()}
+                }
+            }
+        }
+        Wide("Add ingredient","Plus",false){chooseFood(r)}
+        if(r.ingredients.isNotEmpty()){
+            Input("Recipe name",r.name){r.name=it}
+            Input("Finished yield (g)",r.weight,true){r.weight=it}
+            Link("Use sum of ingredient weights"){r.recalculate()}
+            Input("Number of servings",portions,true){portions=it}
+            val name=r.name.trim()
+            val g=r.weight.toDoubleOrNull()?:0.0
+            val n=portions.toIntOrNull()?:0
+            val valid=s.uniqueFood(name,dest) && g in 1.0..50000.0 && n in 1..1000 && g/n in 1.0..10000.0
+            val f=if(valid)s.batchFood(name,r.ingredients,g) else emptyList()
+            val ok=valid && validLabel((1..4).map {f.n(it)},100.0)
+            if(ok)Note("One serving · ${(g/n).fmt()} g · ${(f.n(1)*g/n/100).fmt()} kcal")
+            else Note("Check the unique name, servings and finished weight. Include cooking water in the yield and any oil, milk or sauces in the ingredients.")
+            if(dest>=0){
+                Tick("Also correct matching historical servings",history){history=it}
+                Tick("Start a fresh batch",reset){reset=it}
+            }
+            Wide("Save recipe",enabled=ok){
+                val prior=if(dest<0 || reset)s.servings().filter {it.food.title==name}.sumOf {it.g} else saved?.baseline?:0.0
+                s.updateFood(dest,f,history)
+                s.batches[name]=Batch(r.ingredients.toList(),g,n,prior)
+                save();close()
+            }
+        }
+    }
+}

@@ -230,6 +230,8 @@ class Store {
     val savedRoutines=mutableMapOf<String,List<Move>>()
     val goals=mutableMapOf<String,MetricGoal>()
     val days= mutableMapOf<String,Day>()
+    val batches=mutableMapOf<String,Batch>()
+    val units=mutableMapOf<String,Portion>()
     val recipes=mutableListOf<Food>()
     val pics=mutableListOf<Pic>()
     val custom=mutableMapOf<String,Double>()
