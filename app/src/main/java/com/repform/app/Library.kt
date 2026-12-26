@@ -48,8 +48,8 @@ fun MainActivity.customExercise(existing:Exercise?=null,duplicate:Boolean=false,
             putAll(existing?.attributes.orEmpty())
             if(duplicate && existing!=null)put("Family",existing.family())
         }}
-        Input("Exercise name",name,hint="Seated cable row"){name=it}
-        Gap(10);Input("Muscles · primary first, comma separated",muscles,hint="Back, biceps"){muscles=it}
+        Input("Exercise name",name,hint="Seated cable row",issue=if(name.isBlank())"Enter a name" else null){name=it}
+        Gap(10);Input("Muscles · primary first, comma separated",muscles,hint="Back, biceps",issue=if(muscles.isBlank())"Enter a primary muscle" else null){muscles=it}
         Gap(10);Choice("Equipment",gear,equipmentNames){gear=it}
         if(edit)Note("Logging units stay fixed to preserve past sets. Duplicate to use different units.")
         if(!edit){
@@ -58,8 +58,8 @@ fun MainActivity.customExercise(existing:Exercise?=null,duplicate:Boolean=false,
             if(gear!="Bodyweight")Tick("Matching pair · weight per hand",perHand){perHand=it}
         }
         Gap(10);PairRow {
-            Column(Modifier.weight(1f)){Input("Default sets",sets,true){sets=it}}
-            Column(Modifier.weight(1f)){Input(if(timed)"Seconds" else "Reps",value,true){value=it}}
+            Column(Modifier.weight(1f)){Input("Default sets",sets,true,next=true,issue=sets.whole(1,20)){sets=it}}
+            Column(Modifier.weight(1f)){Input(if(timed)"Seconds" else "Reps",value,true,issue=value.whole(1,(if(timed)3600 else 300))){value=it}}
         }
         Gap(10);Input("Setup and instructions",steps,multi=true){steps=it}
         var more by remember {mutableStateOf(false)}

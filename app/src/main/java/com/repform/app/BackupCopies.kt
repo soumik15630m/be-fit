@@ -116,8 +116,8 @@ fun MainActivity.backups()=open("Backups"){
     var repeat by remember {mutableStateOf("")}
     var busy by remember {mutableStateOf(false)}
     if(locked){
-        Input("Password · 12–100 characters",password,password=true){password=it}
-        Input("Repeat password",repeat,password=true){repeat=it}
+        Input("Password · 12–100 characters",password,password=true,issue=if(password.length<12)"Use at least 12 characters" else null){password=it}
+        Input("Repeat password",repeat,password=true,issue=if(password!=repeat)"Passwords must match" else null){repeat=it}
     }else Note("Anyone with this JSON file can read the included personal data.")
     Gap(12)
     Wide(if(busy)"Preparing…" else if(locked)"Export protected copy" else "Export plain JSON","Download",
@@ -152,7 +152,7 @@ internal fun MainActivity.previewFile(text:String){
     open("Unlock backup"){
         var password by remember {mutableStateOf("")}
         var busy by remember {mutableStateOf(false)}
-        Input("Backup password",password,password=true){password=it}
+        Input("Backup password",password,password=true,issue=if(password.isEmpty())"Password required" else null){password=it}
         Gap(12)
         Wide(if(busy)"Checking…" else "Verify and compare",enabled=password.isNotEmpty()&&!busy){
             busy=true

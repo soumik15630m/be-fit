@@ -94,13 +94,13 @@ fun MainActivity.settings()=open("Personal settings"){
     var accent by remember {mutableStateOf(accents.entries.find {it.value==p.accent}?.key?:"Volt")}
     Input("First name",name){name=it.take(24)};Gap(13)
     PairRow {
-        Column(Modifier.weight(1f)){Input("Height (cm)",height,true){height=it}}
+        Column(Modifier.weight(1f)){Input("Height (cm)",height,true,next=true,issue=height.whole(100,250)){height=it}}
         Column(Modifier.weight(1f)){Choice("Optional RFM input",sex,listOf("Off","Male","Female")){sex=it}}
     }
     Gap(24);H("Workout",size=19);Gap(13)
-    Input("Rest time (seconds, 0 turns it off)",rest,true){rest=it}
+    Input("Rest time (seconds, 0 turns it off)",rest,true,next=true,issue=rest.whole(0,900)){rest=it}
     Note("Tempo in seconds for each movement phase")
-    PairRow {listOf("First phase","Pause","Return").forEachIndexed { i,n->Column(Modifier.weight(1f)){Input(n,tempo[i],true){tempo[i]=it}}}}
+    PairRow {listOf("First phase","Pause","Return").forEachIndexed { i,n->Column(Modifier.weight(1f)){Input(n,tempo[i],true,issue=tempo[i].whole(if(i==1)0 else 1,10)){tempo[i]=it}}}}
     Gap(12)
     listOf("Timer sounds","Haptics if supported","On-device English voice cues","Keep screen on during workouts").forEachIndexed { i,l->Tick(l,flags[i]){flags[i]=it} }
     Gap(12)
@@ -149,14 +149,14 @@ fun MainActivity.equipment():Unit=open("Dumbbells & plates"){
     Tick("Minimize plate changes",order){order=it}
     Note("The example kit has four 2 kg and four 3 kg plates. Enter the handle weight including collars. Zero counts only the plates. Enter total plate counts across both dumbbells. Changing to bodyweight mode takes effect on the next new workout.")
     PairRow {
-        Column(Modifier.weight(1f)){Input("Handle (kg)",rod,true){rod=it}}
-        Column(Modifier.weight(1f)){Input("Max per hand (kg)",limit,true){limit=it}}
+        Column(Modifier.weight(1f)){Input("Handle (kg)",rod,true,issue=rod.amount(0.0,min(25.0,limit.toDoubleOrNull()?:25.0))){rod=it}}
+        Column(Modifier.weight(1f)){Input("Max per hand (kg)",limit,true,issue=limit.amount(0.25,100.0)){limit=it}}
     }
     weights.indices.forEach { i->
         Gap(13)
         PairRow{
-            Column(Modifier.weight(1f)){Input("Plate (kg)",weights[i],true){weights[i]=it}}
-            Column(Modifier.weight(1f)){Input("Total quantity",counts[i],true){counts[i]=it}}
+            Column(Modifier.weight(1f)){Input("Plate (kg)",weights[i],true,issue=if(counts[i]=="0")null else weights[i].amount(.1,50.0)){weights[i]=it}}
+            Column(Modifier.weight(1f)){Input("Total quantity",counts[i],true,issue=counts[i].whole(0,80)){counts[i]=it}}
         }
     }
     if(weights.size<10)Link("Add plate size","Plus"){weights+="";counts+="0"}

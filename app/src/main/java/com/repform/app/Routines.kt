@@ -257,14 +257,14 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
         var rest by remember {mutableStateOf(original.rest?.toString().orEmpty())}
         val unit=if(e.sec)"Seconds" else "Reps"
         val perSide=if(e.side)" per side" else ""
-        Input("Sets",sets,true){sets=it}
+        Input("Sets",sets,true,next=true,issue=sets.whole(1,20)){sets=it}
         Gap(12)
         PairRow {
-            Column(Modifier.weight(1f)){Input("$unit$perSide · min",lo,true){lo=it}}
-            Column(Modifier.weight(1f)){Input("$unit$perSide · max",hi,true,hint="Same as min"){hi=it}}
+            Column(Modifier.weight(1f)){Input("$unit$perSide · min",lo,true,next=true,issue=lo.whole(1,e.maxValue)){lo=it}}
+            Column(Modifier.weight(1f)){Input("$unit$perSide · max",hi,true,hint="Same as min",issue=hi.whole(lo.toIntOrNull()?:1,e.maxValue,true)){hi=it}}
         }
         Gap(12)
-        Input("Rest after each set (seconds)",rest,true,hint="Default · ${s.prefs.rest} s"){rest=it}
+        Input("Rest after each set (seconds)",rest,true,hint="Default · ${s.prefs.rest} s",issue=rest.whole(0,900,true)){rest=it}
         Note("Leave rest blank for the global timer, or use 0 for no timer.")
         var pair by remember {mutableStateOf(original.pair)}
         if(moves.getOrNull(index+1)?.pair==false && moves.getOrNull(index-1)?.pair!=true){

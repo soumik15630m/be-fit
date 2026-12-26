@@ -6,6 +6,16 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun inputErrorsMatchSaveRanges(){
+        assertNull("".amount(1.0,700.0,true))
+        assertNotNull("".whole(0,10))
+        assertNull("0".whole(0,10))
+        assertNotNull("1.5".whole(0,10))
+        assertNotNull("NaN".amount(0.0,100.0))
+        assertNull("0.01".amount(.01,50.0))
+        assertNotNull("24:30".timeError())
+        assertNull("00:30".timeError())
+    }
     @Test fun restoredWalkRejectsStaleCommandsAndSkipsTheOfflineGap(){
         val active=Walk(1000,8,baseline=170,reading=17000)
         val saved=gson.fromJson(gson.toJson(active),Walk::class.java).recover()

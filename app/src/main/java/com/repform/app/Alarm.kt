@@ -201,8 +201,8 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
     }
     Choice("Sound",sound,listOf("Alarm","Notification","Silent")){sound=it}
     Tick("Vibrate",buzz){buzz=it}
-    Input("Snooze (1–60 minutes)",snooze,true){snooze=it}
-    Input("Snooze limit (0–10)",limit,true){limit=it}
+    Input("Snooze (1–60 minutes)",snooze,true,next=true,issue=snooze.whole(1,60)){snooze=it}
+    Input("Snooze limit (0–10)",limit,true,issue=limit.whole(0,10)){limit=it}
     if(Build.VERSION.SDK_INT>=31 && !precise()){
         Note("Android may delay this alarm. Allow exact alarms for precise timing.")
         Link("Alarms & reminders","Settings"){
@@ -217,6 +217,7 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
         }
     }else Link("Test sound and vibration","Volume2"){showAlert(true,sound,buzz)}
     Note("Save to apply changes. Android notification settings control the final sound and vibration.")
+    if(!follow && days.isEmpty())Note("Choose a weekday or follow your workout schedule.")
     Wide("Save alarm","Check",enabled=(days.isNotEmpty() || follow) && snooze.toIntOrNull() in 1..60 && limit.toIntOrNull() in 0..10){
         p.alarmSound=sound;p.alarmBuzz=buzz;p.snoozeLimit=limit.toInt();p.excludedDates=excluded
         p.alarm=time;p.alarmDays=days.ifEmpty {EVERY};p.followPlan=follow;p.snooze=snooze.toInt()

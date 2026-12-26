@@ -42,7 +42,7 @@ internal fun Store.largeChanges(date:String,values:List<Double?>):List<String> =
         var dated by remember {mutableStateOf(goal?.due!=null)}
         var date by remember {mutableStateOf(goal?.due?:today().add(30))}
         var reset by remember {mutableStateOf(false)}
-        Input("Target ($u)",value,true){value=it}
+        Input("Target ($u)",value,true,issue=value.amount(1.0,700.0)){value=it}
         Tick("Choose target date",dated){dated=it}
         if(dated)DateBox(date,"Target date"){date=it}
         if(goal!=null)Tick("Restart from latest reading",reset){reset=it}

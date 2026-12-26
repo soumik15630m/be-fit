@@ -137,13 +137,13 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
     x.planned()?.let {Detail("Original suggestion",it)}
     Choice("Set result",result,setResults){result=it}
     PairRow {
-        if(x.e.gear>0)Column(Modifier.weight(1f)){Input(x.e.loadUnit,load,true){load=it}}
-        Column(Modifier.weight(1f)){Input(if(x.e.sec)"Seconds" else "Reps",reps,true){reps=it}}
+        if(x.e.gear>0)Column(Modifier.weight(1f)){Input(x.e.loadUnit,load,true,next=true,issue=load.amount(0.0,100.0)){load=it}}
+        Column(Modifier.weight(1f)){Input(if(x.e.sec)"Seconds" else "Reps",reps,true,next=true,issue=reps.whole(1,x.e.maxValue)){reps=it}}
     }
     Gap(12);Effort(left){left=it}
     if(!x.drop && a.log.getOrNull(index+1)?.drop!=true)Tick("Warm-up set",warm){warm=it}
     Gap(10);Input("Set note",note,multi=true){note=it}
-    Input("Distance in metres · 0 for none",distance,true){distance=it}
+    Input("Distance in metres · 0 for none",distance,true,issue=distance.amount(0.0,999999.0)){distance=it}
     val ok=a.canCorrect(index,load.toDoubleOrNull()?:-1.0,reps.toIntOrNull()?:0,left)
     if(!ok)Note("Use 0–100 kg and 1–${x.e.maxValue} counts. Each drop must be lighter than the previous set.")
     Wide(if(x.skip)"Mark completed" else "Save correction","Check",enabled=ok && (distance.toDoubleOrNull()?:-1.0) in 0.0..999999.0){

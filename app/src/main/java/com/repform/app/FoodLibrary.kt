@@ -60,10 +60,10 @@ fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
         Choice("Preparation",state,preparations){state=it}
         if(label!=null)Note("Original · "+label.text())
         val values=remember { (1..4).map {label?.values?.get(it-1)?.toString()?:old?.n(it)?.fmt().orEmpty()}.toMutableStateList() }
-        Input("Food name",name){name=it}
-        Input("Label serving (g)",size,true){size=it}
+        Input("Food name",name,issue=if(s.uniqueFood(name.trim(),dest))null else "Enter a unique food name"){name=it}
+        Input("Label serving (g)",size,true,next=true,issue=size.amount(1.0,10000.0)){size=it}
         Note("Enter the numbers for the label serving. For a per-100-g label leave 100 above.")
-        listOf("Calories (kcal)","Protein (g)","Carbs (g)","Fat (g)").forEachIndexed {i,n->Input(n,values[i],true){values[i]=it};Gap(8)}
+        listOf("Calories (kcal)","Protein (g)","Carbs (g)","Fat (g)").forEachIndexed {i,n->Input(n,values[i],true,issue=values[i].amount(0.0,(size.toDoubleOrNull()?:0.0)*(if(i==0)9 else 1))){values[i]=it};Gap(8)}
         val g=size.toDoubleOrNull()?:0.0
         val v=values.map {it.toDoubleOrNull()?:-1.0}
         val valid=validLabel(v,g)
@@ -100,7 +100,7 @@ internal val household=listOf("Roti","Katori","Glass","Scoop","Egg","Piece","Ser
         var unit by remember {mutableStateOf(portion?.name?:"Serving")}
         var grams by remember {mutableStateOf(portion?.grams?.fmt()?:current)}
         Choice("Unit",unit,household){unit=it}
-        Input("Weight of one unit (g)",grams,true){grams=it}
+        Input("Weight of one unit (g)",grams,true,issue=grams.amount(1.0,10000.0)){grams=it}
         Wide("Save portion for this food",enabled=(grams.toDoubleOrNull()?:0.0) in 1.0..10000.0){
             s.units[f.title]=Portion(unit,grams.toDouble());c.save();count="1";change(grams);expanded=false
         }
@@ -129,7 +129,7 @@ fun MainActivity.recipe(index:Int=-1,duplicate:Boolean=false){
             Entry("Apple",x.food.title,x.g.fmt()+" g","Pencil",i==0){
                 open(x.food.title){
                     var grams by remember {mutableStateOf(x.g.fmt())}
-                    Input("Weight (g)",grams,true){grams=it}
+                    Input("Weight (g)",grams,true,issue=grams.amount(1.0,10000.0)){grams=it}
                     Wide("Update ingredient",enabled=(grams.toDoubleOrNull()?:0.0) in 1.0..10000.0){
                         r.ingredients[i]=x.copy(g=grams.toDouble());back()
                     }
@@ -140,9 +140,9 @@ fun MainActivity.recipe(index:Int=-1,duplicate:Boolean=false){
         Wide("Add ingredient","Plus",false){chooseFood(r)}
         if(r.ingredients.isNotEmpty()){
             Input("Recipe name",r.name){r.name=it}
-            Input("Finished yield (g)",r.weight,true){r.weight=it}
+            Input("Finished yield (g)",r.weight,true,next=true,issue=r.weight.amount(1.0,50000.0)){r.weight=it}
             Link("Use sum of ingredient weights"){r.recalculate()}
-            Input("Number of servings",portions,true){portions=it}
+            Input("Number of servings",portions,true,issue=portions.whole(1,1000)){portions=it}
             val name=r.name.trim()
             val g=r.weight.toDoubleOrNull()?:0.0
             val n=portions.toIntOrNull()?:0

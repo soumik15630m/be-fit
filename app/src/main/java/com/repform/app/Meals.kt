@@ -26,10 +26,11 @@ internal fun MainActivity.quickTotals(index:Int=-1)=open("Quick totals"){
     val values=remember {nutrientUnits.indices.map {old?.food?.n(it+1)?.fmt().orEmpty()}.toMutableStateList()}
     Input("Name",title,hint="Quick entry"){title=it}
     Choice("Meal",label,mealNames){label=it}
-    Input("Time",time){time=it}
+    Input("Time",time,issue=time.timeError()){time=it}
     Note("Enter the serving total. Missing macros will count as zero.")
-    nutrientUnits.forEachIndexed {i,u->Input(u.trim(),values[i],true,next=i<3){values[i]=it}}
+    nutrientUnits.forEachIndexed {i,u->Input(u.trim(),values[i],true,next=i<3,issue=values[i].amount(0.0,50000.0,true)){values[i]=it}}
     val numbers=values.map {it.ifBlank {"0"}.toDoubleOrNull()?:-1.0}
+    if(numbers.none {it>0})Note("Enter at least one total above zero.")
     Wide("Save totals",enabled=validClock(time) && numbers.any {it>0} && numbers.all {it in 0.0..50000.0}){
         val entry=Meal(listOf(title.ifBlank {"Quick entry"})+numbers,100.0,label,time,true)
         if(index<0)day.meals.add(entry) else day.meals[index]=entry
@@ -64,8 +65,8 @@ private fun MainActivity.foodGoals()=open("Daily targets"){
     nutrientUnits.forEachIndexed {i,u->
         H(u.trim(),size=16)
         PairRow {
-            Column(Modifier.weight(1f)){Input(if(separate)"Rest" else "Every day",normal[i],true){normal[i]=it}}
-            if(separate)Column(Modifier.weight(1f)){Input("Training",training[i],true){training[i]=it}}
+            Column(Modifier.weight(1f)){Input(if(separate)"Rest" else "Every day",normal[i],true,issue=normal[i].whole(0,50000)){normal[i]=it}}
+            if(separate)Column(Modifier.weight(1f)){Input("Training",training[i],true,issue=training[i].whole(0,50000)){training[i]=it}}
         }
     }
     Wide("Save targets",enabled=(normal+if(separate)training else emptyList()).all {it.toIntOrNull() in 0..50000}){
@@ -77,7 +78,7 @@ internal fun MainActivity.saveMeal()=open("Save meal"){
     val meals=s.day(foodDate).meals
     var name by remember {mutableStateOf("")}
     var label by remember {mutableStateOf("All meals")}
-    Input("Saved name",name){name=it}
+    Input("Saved name",name,issue=if(name.isBlank())"Enter a name" else null){name=it}
     Choice("Include",label,listOf("All meals")+meals.map {it.meal}.distinct()){label=it}
     val entries=meals.filter {label=="All meals" || label==it.meal}
     if(entries.isEmpty())Note("Log a serving first.")
@@ -102,7 +103,7 @@ internal fun MainActivity.copyMeals()=open("Copy meals"){
             val grams=remember {entries.map {it.g.fmt()}.toMutableStateList()}
             entries.forEachIndexed {i,x->
                 if(x.quick)Detail(x.food.title,"Quick entry")
-                else Input(x.food.title+" (g)",grams[i],true){grams[i]=it}
+                else Input(x.food.title+" (g)",grams[i],true,issue=grams[i].amount(1.0,10000.0)){grams[i]=it}
             }
             Wide("Add to "+foodDate.date("d MMM yyyy"),enabled=entries.isNotEmpty() && grams.all {(it.toDoubleOrNull()?:0.0) in 1.0..10000.0}){
                 val day=s.day(foodDate)

@@ -24,9 +24,9 @@ internal fun MainActivity.barEditor(target:Double)=open("Barbell setup"){
     var mass by remember {mutableStateOf(s.barMass.fmt())}
     var collars by remember {mutableStateOf(s.collarMass.fmt())}
     var inventory by remember {mutableStateOf(s.barPlates.mapIndexed {i,p->p.fmt()+"x"+s.barPairs[i]}.joinToString(", "))}
-    Input("Target including bar (kg)",goal,true){goal=it}
-    Input("Bar mass (kg)",mass,true){mass=it}
-    Input("Each collar (kg)",collars,true){collars=it}
+    Input("Target including bar (kg)",goal,true,next=true,issue=goal.amount(0.0,100.0)){goal=it}
+    Input("Bar mass (kg)",mass,true,next=true,issue=mass.amount(0.0,100.0)){mass=it}
+    Input("Each collar (kg)",collars,true,next=true,issue=collars.amount(0.0,25.0)){collars=it}
     Input("Plates per side · kg x count",inventory,multi=true){inventory=it}
     val fields=inventory.split(',').map {it.lowercase().split('x').map {v->v.trim()}}
     val plates=fields.map {it.first().toDoubleOrNull()?:0.0}
@@ -47,7 +47,7 @@ internal fun MainActivity.barEditor(target:Double)=open("Barbell setup"){
 }
 internal fun MainActivity.incrementEditor(e:Exercise)=open("Load increments"){
     var increment by remember {mutableStateOf((s.increments[e.id]?:.5).fmt())}
-    Input("Kg per step",increment,true){increment=it}
+    Input("Kg per step",increment,true,issue=increment.amount(0.01,50.0)){increment=it}
     Note("Set the change per handle or total machine stack in kg. Balanced dumbbell inventory takes priority over manual adjustments.")
     Wide("Save increment",enabled=(increment.toDoubleOrNull()?:0.0) in .01..50.0){
         s.increments[e.id]=increment.toDouble();save();back()
@@ -72,7 +72,7 @@ internal val setResults=listOf("Regular","Failure","Partial reps","Assisted reps
         Link(if(x.metres>0)"${x.metres.fmt()} m" else "Add distance","Ruler"){
             c.open("Set distance"){
                 var distance by remember {mutableStateOf(x.metres.fmt())}
-                Input("Metres · 0 to clear",distance,true){distance=it}
+                Input("Metres · 0 to clear",distance,true,issue=distance.amount(0.0,999999.0)){distance=it}
                 Wide("Use for this set",enabled=(distance.toDoubleOrNull()?:-1.0) in 0.0..999999.0){
                     x.metres=distance.toDouble();c.save();c.back()
                 }

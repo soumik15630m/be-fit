@@ -80,7 +80,7 @@ internal fun MainActivity.chooseExercises(existing:List<Item>,accept:(List<Move>
 
 fun MainActivity.saveAsRoutine(a:Session)=open("Save as routine"){
     var name by remember {mutableStateOf(a.label(s))}
-    Input("Routine name",name){name=it}
+    Input("Routine name",name,issue=if(name.isBlank())"Enter a routine name" else null){name=it}
     val key=name.trim()
     val moves=a.moves()
     if(a.i>=0 && validRoutine(moves)){

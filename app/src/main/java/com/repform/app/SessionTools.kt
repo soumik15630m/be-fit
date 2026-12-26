@@ -121,8 +121,8 @@ internal fun MainActivity.effortSettings()=open("Effort scale"){
                     Txt("Prior",12,color=Sub)
                     Txt(prior?.let {if(e.gear>0)"${it.kg.fmt()} × ${it.value}" else it.result()}?:"—",13,true)
                 }
-                if(e.gear>0)Column(Modifier.weight(1.15f)){Input(if(e.gear==2)"kg/hand" else "kg",load,true,next=true){load=it}}
-                Column(Modifier.weight(1f)){Input(if(e.sec)"Sec" else "Reps",amount,true){amount=it}}
+                if(e.gear>0)Column(Modifier.weight(1.15f)){Input(if(e.gear==2)"kg/hand" else "kg",load,true,next=true,issue=load.amount(0.0,100.0)){load=it}}
+                Column(Modifier.weight(1f)){Input(if(e.sec)"Sec" else "Reps",amount,true,issue=amount.whole(1,e.maxValue)){amount=it}}
                 if(mode!="Off" && !e.sec)Column(Modifier.weight(.9f)){
                     val labels=effortLabels(mode)
                     Choice(mode,labels[a.rir+1],labels){a.rir=labels.indexOf(it)-1;c.save()}

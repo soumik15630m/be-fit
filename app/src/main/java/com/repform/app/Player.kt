@@ -74,7 +74,7 @@ fun MainActivity.tools()=open("Timers"){
         }
         Gap(10)
         var sec by remember { mutableStateOf("60") }
-        Input("Countdown in seconds",sec,true){sec=it}
+        Input("Countdown in seconds",sec,true,issue=sec.whole(1,7200)){sec=it}
         Wide("Start countdown",enabled=sec.toIntOrNull() in 1..7200){ s.timer=Timer("Countdown",sec.toDouble());save() }
     }else TimerView(t)
     RestOptions()
@@ -215,7 +215,7 @@ fun MainActivity.tools()=open("Timers"){
             H("$location setup",size=16)
             fields.forEachIndexed {i,label->Input(label,settings[i]){settings[i]=it}}
             var rest by remember {mutableStateOf(c.s.exerciseRest[e.id]?.toString().orEmpty())}
-            Input("Default rest in seconds",rest,true,hint="Global · ${c.s.prefs.rest}"){rest=it}
+            Input("Default rest in seconds",rest,true,hint="Global · ${c.s.prefs.rest}",issue=rest.whole(0,900,true)){rest=it}
             Note("Applies across routines. A routine-specific rest overrides this value.")
             Input("Setup & technique · shown every workout",draft,hint="Bench angle, grip, stance…",multi=true){draft=it}
             var journal by remember {mutableStateOf("")}
@@ -241,8 +241,8 @@ private fun MainActivity.dropSet(a:Session,last:Item)=open("Drop set · "+last.e
     var amount by remember {mutableStateOf(last.value.toString())}
     var left by remember {mutableIntStateOf(last.rir)}
     Note("After ${last.result()}. Log the lighter set you completed. Your next working weight stays the same.")
-    Input(e.loadUnit,load,true){load=it};Gap(10)
-    Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",amount,true){amount=it}
+    Input(e.loadUnit,load,true,issue=if((load.toDoubleOrNull()?:0.0)>=last.kg)"Below ${last.kg.fmt()} kg" else load.amount(.1,100.0)){load=it};Gap(10)
+    Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",amount,true,issue=amount.whole(1,e.maxValue)){amount=it}
     Gap(10)
     Effort(left){left=it}
     val kg=load.toDoubleOrNull()

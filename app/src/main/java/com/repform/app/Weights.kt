@@ -83,7 +83,7 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
     val kg=text.toDoubleOrNull()
     val valid=!manual || state.prefs.canUse(e,kg)
     if(manual){
-        Gap(12);Input(e.loadUnit,text,true){text=it}
+        Gap(12);Input(e.loadUnit,text,true,issue=if(valid)null else "Choose an available weight"){text=it}
         LoadOptions(e,kg){text=it.fmt()}
         if(!valid){
             Txt("Choose an available weight up to ${e.limit(state.prefs).fmt()} kg.",14,color=Red)
@@ -116,7 +116,7 @@ fun MainActivity.setWeight(x:Item)=open(x.e.name){
     var pin by remember { mutableStateOf(false) }
     var once by remember {mutableStateOf(false)}
     val kg=text.toDoubleOrNull()
-    Input(e.loadUnit,text,true){text=it}
+    Input(e.loadUnit,text,true,issue=if(!pin && kg==0.0 || s.prefs.canUse(e,kg))null else "Choose an available weight"){text=it}
     LoadOptions(e,kg){text=it.fmt()}
     Gap(10);Tick("Make this the default for every routine",pin){pin=it}
     if(!pin)Tick("Use for this set only",once){once=it}
@@ -143,19 +143,19 @@ fun MainActivity.quickLift(e:Exercise)=open(e.name){
     val kg=text.toDoubleOrNull()
     DateBox(date,max=today()){date=it};Gap(12)
     if(e.gear>0){
-        Input(e.loadUnit,text,true){text=it}
+        Input(e.loadUnit,text,true,next=true,issue=text.amount(0.0,100.0)){text=it}
         LoadOptions(e,kg){text=it.fmt()}
         Gap(12)
     }
     PairRow {
-        Column(Modifier.weight(1f)){Input("Sets",sets,true){sets=it}}
-        Column(Modifier.weight(1f)){Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",reps,true){reps=it}}
+        Column(Modifier.weight(1f)){Input("Sets",sets,true,next=true,issue=sets.whole(1,20)){sets=it}}
+        Column(Modifier.weight(1f)){Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",reps,true,issue=reps.whole(1,e.maxValue)){reps=it}}
     }
     if(!e.sec){
         Gap(12)
         Effort(rir){rir=it}
     }
-    Input("Metres per set · optional",distance,true){distance=it}
+    Input("Metres per set · optional",distance,true,issue=distance.amount(0.0,999999.0,true)){distance=it}
     val valid=kg!=null && kg in 0.0..100.0 && sets.toIntOrNull() in 1..20 && reps.toIntOrNull() in 1..e.maxValue &&
         (distance.ifEmpty {"0"}.toDoubleOrNull()?:-1.0) in 0.0..999999.0
     if(!valid)Note("Use 0–100 kg, 1–20 sets and a count from 1 to ${e.maxValue}.")

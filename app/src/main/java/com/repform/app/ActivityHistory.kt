@@ -41,10 +41,10 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
     if(state.weeklyMinutes>0){Bar(time,state.weeklyMinutes);Note("${maxOf(0,state.weeklyMinutes-time)} minutes remaining")}
     Note("Includes logged walks and manual entries. Health Connect totals are separate. Enter zero to disable a goal or estimate.")
     PairRow {
-        Column(Modifier.weight(1f)){Input("Steps per day",goal,true){goal=it}}
-        Column(Modifier.weight(1f)){Input("Minutes per week",minutes,true){minutes=it}}
+        Column(Modifier.weight(1f)){Input("Steps per day",goal,true,next=true,issue=goal.whole(0,999999)){goal=it}}
+        Column(Modifier.weight(1f)){Input("Minutes per week",minutes,true,next=true,issue=minutes.whole(0,10080)){minutes=it}}
     }
-    Gap(10);Input("Length of one step (cm)",stride,true){stride=it}
+    Gap(10);Input("Length of one step (cm)",stride,true,issue=stride.whole(0,250)){stride=it}
     var mode by remember {mutableStateOf(state.walkMode)}
     var auto by remember {mutableStateOf(state.autoPause)}
     Choice("Next walk",mode,walkModes){mode=it}
@@ -88,11 +88,11 @@ fun MainActivity.editActivity(day:Day,index:Int)=open("Edit activity"){
         Link("View walk summary"){walkSummary(day=day,x=x)}
     }
     if(x.walkId==0L){
-        Input("Minutes",minutes,true){minutes=it};Gap(10)
+        Input("Minutes",minutes,true,next=true,issue=minutes.whole(1,600)){minutes=it};Gap(10)
     }else Detail("Recorded time",x.durationLabel())
-    if(x.walkId==0L || x.timerOnly){Input("Steps",count,true){count=it};Gap(10)}
+    if(x.walkId==0L || x.timerOnly){Input("Steps",count,true,next=true,issue=count.whole(0,999999)){count=it};Gap(10)}
     else Detail("Sensor steps",x.steps)
-    Input("Distance (km) · zero if unknown",km,true){km=it}
+    Input("Distance (km) · zero if unknown",km,true,next=true,issue=km.amount(0.0,10000.0)){km=it}
     val fields=remember {mutableStateMapOf<String,String>().apply {putAll(x.details.orEmpty())}}
     if(x.kind!="Walk")CardioFields(fields)
     Gap(10);Input("Notes",note,multi=true){note=it}

@@ -77,7 +77,7 @@ internal fun MainActivity.removeDrink(d:Day,i:Int){
     }
     val tracked=d.drinks.sumOf {it.ml}
     var total by remember(d.water){mutableStateOf(d.water.toString())}
-    Input("Total including earlier unitemized water (ml)",total,true){total=it}
+    Input("Total including earlier unitemized water (ml)",total,true,issue=total.whole(tracked,50000)){total=it}
     if(tracked>0)Note("Edit individual drinks to reduce the total below $tracked ml.")
     Wide("Set total",enabled=total.toIntOrNull() in tracked..50000){d.water=total.toInt();c.save();c.back()}
     H("Seven days",size=16)
@@ -90,9 +90,9 @@ private fun MainActivity.editDrink(d:Day,i:Int)=open(if(i<0)"Add drink" else "Ed
     var time by remember {mutableStateOf(x?.time?:clockNow())}
     var caffeine by remember {mutableStateOf(x?.caffeine?.toString().orEmpty())}
     Choice("Beverage",type,beverages){type=it}
-    Input("Volume (ml)",ml,true){ml=it}
-    Input("Time (HH:mm)",time){time=it}
-    Input("Caffeine (mg) · optional",caffeine,true){caffeine=it}
+    Input("Volume (ml)",ml,true,next=true,issue=ml.whole(1,50000)){ml=it}
+    Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
+    Input("Caffeine (mg) · optional",caffeine,true,issue=caffeine.whole(0,5000,true)){caffeine=it}
     val next=Drink(ml.toIntOrNull()?:0,time,type,caffeine.ifBlank {"0"}.toIntOrNull()?:-1)
     Wide("Save drink",enabled=next.validDrink()){
         if(d.replaceDrink(i,next)){s.lastDrink=next;save();back()}else msg("Check your daily total")
@@ -102,10 +102,11 @@ private fun MainActivity.editDrink(d:Day,i:Int)=open(if(i<0)"Add drink" else "Ed
 private fun MainActivity.drinkSettings()=open("Goal & bottles"){
     var goal by remember {mutableStateOf(s.fluidGoal.toString())}
     var sizes by remember {mutableStateOf(s.bottles.joinToString(", "))}
-    Input("Daily fluid goal in ml · 0 turns it off",goal,true){goal=it}
+    Input("Daily fluid goal in ml · 0 turns it off",goal,true,next=true,issue=goal.whole(0,50000)){goal=it}
     Input("Water sizes in ml, comma separated",sizes){sizes=it}
     val bottles=sizes.split(',').map {it.trim().toIntOrNull()?:0}.distinct()
     Note("Use up to six bottle sizes between 1 and 5,000 ml.")
+    if(bottles.size !in 1..6 || bottles.any {it !in 1..5000})Note("Enter 1–6 sizes from 1 to 5000 ml each.")
     Wide("Save",enabled=goal.toIntOrNull() in 0..50000 && bottles.size in 1..6 && bottles.all {it in 1..5000}){
         s.fluidGoal=goal.toInt();s.bottles=bottles;save();back()
     }

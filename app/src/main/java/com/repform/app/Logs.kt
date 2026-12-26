@@ -96,7 +96,7 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 measures.entries.chunked(2).forEachIndexed { r,row->
                     PairRow { row.forEachIndexed { j,(key,label)->
                         val i=r*2+j
-                        Column(Modifier.weight(1f)){Input("$label (${unit(key)})",values[i],true){values[i]=it;if(i==0)selected=false}}
+                        Column(Modifier.weight(1f)){Input("$label (${unit(key)})",values[i],true,next=true,issue=values[i].amount(1.0,700.0,true)){values[i]=it;if(i==0)selected=false}}
                     }};Gap(13)
                 }
                 Note("Use consistent conditions. For a waist estimate, measure just above the hip bones after an easy exhale.")
@@ -104,7 +104,7 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 var another by remember {mutableStateOf(false)}
                 if(!selected && values[0].isNotBlank()){
                     Tick("Record another weigh-in even at the same weight",another){another=it}
-                    Input("Reading time (HH:mm)",time){time=it}
+                    Input("Reading time (HH:mm)",time,issue=time.timeError()){time=it}
                     Input("Source · optional",source){source=it}
                     Input("Context · travel, after training…",context){context=it}
                     Input("Weigh-in note",note,multi=true){note=it}
@@ -112,7 +112,8 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 TapeEditor(tape)
                 val ok=(values+tape.values).all {it.isEmpty() || (it.toDoubleOrNull()?:0.0) in 1.0..700.0} && (selected || values[0].isEmpty() || validClock(time))
                 if(!ok)Note("Use 1–700 for each measurement or leave blank. Check the time in HH:mm format.")
-                Wide("Save measurements",enabled=ok){
+                var confirming by remember {mutableStateOf(false)}
+                fun saveReadings(){
                     val v=values.map { it.toDoubleOrNull() }
                     fun commit(){
                         val kg=v[0]
@@ -123,11 +124,15 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                         submit()
                     }
                     val jumps=s.largeChanges(date,v)
-                    if(jumps.isEmpty())commit() else open("Check changed measurements"){
+                    if(jumps.isEmpty() || confirming)commit() else confirming=true
+                }
+                Wide("Save measurements",enabled=ok){saveReadings()}
+                if(confirming)androidx.compose.ui.window.Dialog(onDismissRequest={confirming=false}){
+                    Panel("Check changed measurements"){
                         Note("These values changed by at least 10%. Check the units and decimal point.")
-                        jumps.forEach {Note(it)}
-                        Wide("Keep editing"){back()}
-                        Link("Save as entered"){back();commit()}
+                        s.largeChanges(date,values.map {it.toDoubleOrNull()}).forEach {Note(it)}
+                        Wide("Keep editing"){confirming=false}
+                        Link("Save as entered"){saveReadings()}
                     }
                 }
             }
@@ -144,14 +149,14 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 val times=SleepTimes(bed,wake,naps.toIntOrNull()?:-1)
                 if(clock){
                     Note("Log on the wake date. A later bedtime means the previous evening.")
-                    Input("Bedtime (HH:mm)",bed){bed=it}
-                    Input("Wake time (HH:mm)",wake){wake=it}
-                    Input("Additional nap minutes",naps,true){naps=it}
+                    Input("Bedtime (HH:mm)",bed,issue=bed.timeError()){bed=it}
+                    Input("Wake time (HH:mm)",wake,issue=wake.timeError()){wake=it}
+                    Input("Additional nap minutes",naps,true,issue=naps.whole(0,1440)){naps=it}
                     Detail("Including naps",times.minutes()?.let {(it/60.0).fmt()+" h"}?:"Check times and nap length")
                 }
                 var sore by remember { mutableStateOf(d.sore) }
                 PairRow {
-                    if(!clock)Column(Modifier.weight(1f)){Input("Hours slept",hours,true){hours=it}}
+                    if(!clock)Column(Modifier.weight(1f)){Input("Hours slept",hours,true,issue=hours.amount(0.1,24.0,true)){hours=it}}
                     Column(Modifier.weight(1f)){Choice("Sleep quality",quality,listOf("Unrated","Good","Fair","Poor")){quality=it}}
                 };Gap(13)
                 PairRow {
@@ -172,16 +177,16 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 var steps by remember {mutableStateOf("")}
                 PairRow{
                     Column(Modifier.weight(1f)){Choice("Activity",type,listOf("Walk","Bike","Run","Row","Mobility","Other")){type=it}}
-                    Column(Modifier.weight(1f)){Input("Minutes",min,true){min=it}}
+                    Column(Modifier.weight(1f)){Input("Minutes",min,true,next=true,issue=min.whole(1,600)){min=it}}
                 }
                 if(type=="Walk"){
                     Gap(10)
-                    Input("Steps (optional)",steps,true){steps=it}
+                    Input("Steps (optional)",steps,true,issue=steps.whole(0,999999,true)){steps=it}
                 }
                 var distance by remember {mutableStateOf("")}
                 val details=remember(type){mutableStateMapOf<String,String>()}
                 if(type!="Walk"){
-                    Input("Distance (km) · optional",distance,true){distance=it}
+                    Input("Distance (km) · optional",distance,true,issue=distance.amount(0.0,10000.0,true)){distance=it}
                     CardioFields(details)
                 }
                 val km=if(type=="Walk" || distance.isEmpty())0.0 else distance.toDoubleOrNull()?:-1.0
@@ -324,11 +329,11 @@ fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?
     if(last!=null && old==null)Note("Last portion · ${last.g.fmt()} g · ${last.meal}")
     ServingSize(f,grams){grams=it}
     var meal by remember {mutableStateOf(old?.meal?:suggested?:last?.meal?:"Breakfast")}
-    Input("Weight (g)",grams,true){grams=it}
+    Input("Weight (g)",grams,true,issue=grams.amount(1.0,10000.0)){grams=it}
     if(r==null){
         Gap(13);Choice("Meal",meal,mealNames){meal=it}
-        Input("Custom meal name",meal){meal=it.take(80)}
-        Input("Time (HH:mm)",time){time=it}
+        Input("Custom meal name",meal,issue=if(meal.isBlank())"Enter a meal name" else null){meal=it.take(80)}
+        Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
         DateBox(destination,"Log on",max=today()){destination=it}
         Tick("Favorite food",f.title in app.s.favoriteFoods){
             if(it)s.favoriteFoods.add(f.title) else s.favoriteFoods.remove(f.title)

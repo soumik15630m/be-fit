@@ -34,7 +34,7 @@ internal fun Store.tapeHistory(label:String)=days.toSortedMap().mapNotNull {(dat
     Link(if(more)"Hide extra measurements" else "Left, right and custom measurements"){more=!more}
     if(!more)return
     Note("Use the same posture, side, time and tape position each time. Keep the tape level without compressing skin. Measure relaxed arms and thighs at a consistent midpoint and calves at the widest point.")
-    for(label in values.keys.sorted())Input("$label (cm)",values.getValue(label),true){values[label]=it}
+    for(label in values.keys.sorted())Input("$label (cm)",values.getValue(label),true,issue=values.getValue(label).amount(1.0,700.0,true)){values[label]=it}
     var name by remember {mutableStateOf("")}
     Input("New measurement name",name){name=it}
     Link("Add measurement"){
