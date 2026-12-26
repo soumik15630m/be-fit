@@ -22,6 +22,7 @@ fun backup(text:String):Store{
     require(s.journalEntries.all {(day,fields)->LocalDate.parse(day).toString()==day &&
         fields.all {(key,text)->key in journalKeys && text.length<=2000}})
     require(s.cardOrder.distinct()==s.cardOrder && (s.cardOrder+s.hiddenCards).all {it in todayCards})
+    require(s.widgetMode in widgetModes && s.widgetMl in 1..5000)
     require(s.fluidGoal in 0..50000 && s.bottles.size in 1..6 && s.bottles.all {it in 1..5000})
     require(s.targets.size==4 && s.trainingTargets.size in listOf(0,4) && (s.targets+s.trainingTargets).all {it in 0..50000})
     s.lastDrink?.let {require(it.validDrink())}

@@ -247,6 +247,9 @@ class Store {
     var weeklyMinutes=0
     var strideCm=0
     var fluidGoal=0
+    var widgetMode="Compact"
+    var widgetPrivate=false
+    var widgetMl=250
     var bottles=listOf(150,250,350,500)
     var lastDrink:Drink?=null
     var targets=listOf(0,0,0,0)

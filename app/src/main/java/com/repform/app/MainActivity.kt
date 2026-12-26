@@ -81,7 +81,7 @@ class MainActivity:ComponentActivity() {
         revision++
     }
     private val data by lazy { AtomicFile(File(filesDir,"repform.json")) }
-    private var widget:Snapshot?=null
+    private var widget:WidgetView?=null
     private var tone:ToneGenerator?=null
     private var toneLevel=-1
     private val lastCount=mutableMapOf<String,String>()
@@ -222,7 +222,7 @@ class MainActivity:ComponentActivity() {
         syncAlarm()
         syncRest()
         val pending=SaveSnapshot(s)
-        val snapshot=s.snapshot(widgetWalks())
+        val snapshot=s.widgetView(widgetWalks(),WalkService.current)
         writer.execute {
             runCatching {
                 val json=photoFiles.index(pending)

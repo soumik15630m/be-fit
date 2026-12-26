@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Choose Compact, Week or Live walk under Profile → Home screen widget. The widget can resume a workout, start walking and log a custom water serving with Undo. Quiet mode or widget privacy hides totals.
+
 - Timers keep rest, holds, countdown, stopwatch laps and named interval rounds separate. Build a saved preset with a preparation period and one phase per line. Interval cues run while the app is open.
 
 - Workout alarms can request repeating sound for up to two minutes, subject to Android notification controls. Personal settings control in-app cue volume, vibration pattern and offline spoken countdown independently.

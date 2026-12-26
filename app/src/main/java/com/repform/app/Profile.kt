@@ -40,6 +40,7 @@ import android.os.Vibrator
         Entry("Weight","Exercise weights","Log sets, set defaults and see past lifts"){c.go(1,3)}
         Entry("Smartphone","Offline & updates",c.updates.summary){c.updates.show()}
         Entry("ShieldCheck","Privacy & permissions","Storage, sharing and Android access"){c.privacy()}
+        Entry("Smartphone","Home screen widget",s.widgetMode){c.widgetSettings()}
         Entry("BookOpen","Training & chart guide","Effort, sets and reading trends"){c.glossary()}
     }
     Gap(15);Panel("Your data"){

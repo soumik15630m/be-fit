@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun widgetPrivacyAndQuickActions(){
+        val s=Store()
+        s.startConfirmed=true
+        s.widgetMl=375
+        s.widgetMode="Week"
+        assertTrue(s.widgetView(emptyList(),null).water.contains("375"))
+        s.widgetMode="Live walk"
+        val w=Walk(now()-60000,91)
+        assertTrue(s.widgetView(listOf(w),w).title.contains("91 steps"))
+        s.widgetPrivate=true
+        val v=backup(gson.toJson(s)).widgetView(listOf(w),w)
+        assertEquals("Water +",v.water)
+        assertEquals("Workout",v.workout)
+        assertEquals("Repform",v.title)
+        assertTrue(v.active)
+    }
     @Test fun independentClocksAndIntervalBoundaries(){
         val p=Intervals("Run",10,2,linkedMapOf("Sprint" to 20,"Walk" to 40))
         assertEquals(130L,p.total())

@@ -35,6 +35,7 @@ class WalkService:Service(),SensorEventListener2 {
     }
     private val storage by lazy { getSharedPreferences("walk",MODE_PRIVATE) }
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
+    private var lastWidget=0L
     private var lastNotice=0L
     private var cpu:PowerManager.WakeLock?=null
     private var renewAfter=0L
@@ -153,8 +154,13 @@ class WalkService:Service(),SensorEventListener2 {
         return START_STICKY
     }
     private fun update(w:Walk){
+        val refresh=current?.paused!=w.paused || SystemClock.elapsedRealtime()-lastWidget>=15000
         current=w
         storage.edit().putString("active",gson.toJson(w)).apply()
+        if(refresh){
+            lastWidget=SystemClock.elapsedRealtime()
+            writer.execute {applicationContext.refreshWidget()}
+        }
         if(SystemClock.elapsedRealtime()-lastNotice>1500){
             notifications.notify(17,notification(w))
             lastNotice=SystemClock.elapsedRealtime()
