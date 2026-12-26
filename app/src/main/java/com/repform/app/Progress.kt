@@ -242,6 +242,7 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
 }
 @Composable fun Picture(pic:Pic,modifier:Modifier,crop:Boolean=false){
     val img=remember(pic){
+        if(!pic.data.startsWith("data:"))return@remember null
         val bytes=Base64.decode(pic.data.substringAfter(','),Base64.DEFAULT)
         BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap()
     }
@@ -250,6 +251,7 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
 @Composable fun Photos(){
     val c=app
     val all=c.s.pics
+    if(all.any {!it.data.startsWith("data:")})Note("A local photo is missing. Restore a full backup or remove the unavailable entry before exporting photos.")
     var album by remember {mutableStateOf("")}
     val pics=all.filter {album.isEmpty() || it.album==album}.sortedBy {it.date}
     Panel("Progress photos"){

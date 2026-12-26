@@ -129,7 +129,7 @@ class MainActivity:ComponentActivity() {
         }.getOrNull()}
         if(text==null)msg("Cannot read this file. Choose another copy.") else previewFile(text)
     }}
-    private val photoWriter=PhotoWriter()
+    private val photoFiles by lazy {PhotoFiles(File(filesDir,"progress-photos"))}
     private val camera=registerForActivityResult(TakePicturePreview()){image->
         if(image!=null && ::s.isInitialized)photoDetails(image.photo())
     }
@@ -219,7 +219,7 @@ class MainActivity:ComponentActivity() {
         val snapshot=s.snapshot(widgetWalks())
         writer.execute {
             runCatching {
-                val json=photoWriter.json(pending)
+                val json=photoFiles.index(pending)
                 val stream=data.startWrite()
                 val bytes=json.toByteArray()
                 try {
@@ -228,8 +228,8 @@ class MainActivity:ComponentActivity() {
                     data.finishWrite(stream)
                 }catch(t:Throwable){data.failWrite(stream);throw t}
                 check(data.baseFile.length()==bytes.size.toLong())
-                json
-            }.onSuccess {json->
+            }.onSuccess {
+                runCatching {photoFiles.committed()}
                 runOnUiThread {
                     if(!isDestroyed && saveNumber==number){
                         saving=false
@@ -237,7 +237,7 @@ class MainActivity:ComponentActivity() {
                     }
                 }
                 complete()
-                if(automaticCopies())runCatching { dailyCopy(json) }
+                if(automaticCopies())runCatching { dailyCopy {PhotoWriter().json(pending)} }
                     .onFailure { runOnUiThread { msg("Automatic backup failed. Check storage and export manually.") } }
                 if(widget!=snapshot){
                     widget=snapshot
@@ -306,7 +306,7 @@ class MainActivity:ComponentActivity() {
         }}
         lifecycleScope.launch {
             s=withContext(Dispatchers.IO){
-                writer.submit<Store>{ if(data.baseFile.exists())gson.fromJson(String(data.readFully()),Store::class.java) else Store() }.get()
+                writer.submit<Store>{ if(data.baseFile.exists())photoFiles.read(String(data.readFully())) else Store() }.get()
             }
             s.activateLibrary()
             idx=s.current()

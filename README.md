@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- On the first save after 1.6, progress JPEGs move into separate app-private files. New files are synced and checked before committing their references. Regular saves write the small index. Portable backups, daily snapshots and rollback copies retain embedded photos.
+
 - Rest countdowns reschedule after reboot, app replacement and precise alarm grants when the deadline is still ahead. An interrupted walk can honor a queued Stop at the last reading. A queued Pause cannot resume it.
 
 - Choose Available equipment under Manage equipment profiles to filter the substitute picker and shortened workouts independently at each location. An empty selection applies no extra filter.
@@ -39,7 +41,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - Train → History → Log a past workout accepts date, actual start, duration and each set. Set timestamps are evenly estimated. After a three-hour gap in a running workout, choose an end time, resume without counting the gap, or keep the elapsed time.
 
-- Body → Photos supports albums, dates, pose labels, a system-camera preview and alignment guides after capture. Compare two photos with synchronized crop and zoom, measurements or the original swipe view. Normal saves snapshot photo references and reuse encoded photos on the writer thread. Full local files still include photos.
+- Body → Photos supports albums, dates, pose labels, a system-camera preview and alignment guides after capture. Compare two photos with synchronized crop and zoom, measurements or the original swipe view. The local index stores references to app-private JPEGs.
 
 - Nutrition keeps planned food separate until marked eaten. Select tomorrow’s recipes for a combined shopping list. Custom labels can include fiber, sugar, sodium and saturated fat. Missing values remain unknown. Weekly review compares complete days and weight averages. Any suggested target changes need explicit confirmation.
 

@@ -6,6 +6,29 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun photoMigrationKeepsBackupsSelfContainedAndRetiresOnlyAfterCommit(){
+        val dir=java.io.File("build/tmp/photos-"+java.util.UUID.randomUUID())
+        val storage=PhotoFiles(dir)
+        val p=Pic(today(),"data:image/jpeg;base64,/9j/")
+        val old=Store().apply {pics.add(p)}
+        val migrated=storage.read(gson.toJson(old))
+        val snapshot=SaveSnapshot(migrated)
+        val json=storage.index(snapshot)
+        storage.committed()
+        assertFalse(json.contains("base64"))
+        val file=dir.listFiles()!!.single()
+        assertEquals(p,PhotoFiles(dir).read(json).pics.single())
+        migrated.day().water=250
+        storage.index(SaveSnapshot(migrated))
+        assertEquals(file,dir.listFiles()!!.single())
+        assertEquals(p,backup(PhotoWriter().json(snapshot)).pics.single())
+        migrated.pics.clear()
+        storage.index(SaveSnapshot(migrated))
+        assertTrue(file.exists())
+        storage.committed()
+        assertFalse(file.exists())
+        assertTrue(storage.read(json).pics.single().data.startsWith("private-jpeg:"))
+    }
     @Test fun restActionsRejectExpiredAndReplacedDeadlines(){
         val initial=Timer("Rest",90.0,start=5000).deadline()
         assertEquals(95000L,initial)

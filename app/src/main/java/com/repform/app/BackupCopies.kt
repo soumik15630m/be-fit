@@ -65,11 +65,11 @@ private fun File.verifiedCopy(text:String){
     check(file.readFully().decodeToString()==text)
 }
 // Called only from the serial disk writer.
-internal fun MainActivity.dailyCopy(json:String){
+internal fun MainActivity.dailyCopy(json:()->String){
     val date=LocalDate.now()
     val f=File(folder,"day-"+date.dayOfWeek.value)
     if(!f.exists() || Instant.ofEpochMilli(f.lastModified()).atZone(ZoneId.systemDefault()).toLocalDate()!=date)
-        f.verifiedCopy(json)
+        f.verifiedCopy(json())
 }
 fun MainActivity.backups()=open("Backups"){
     app.revision
