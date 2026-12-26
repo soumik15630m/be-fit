@@ -6,6 +6,24 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun plannedMealsDontAffectIntakeAndUnknownNutrientsStayUnknown(){
+        val s=Store()
+        val food=listOf("Bowl",200.0,10.0,20.0,5.0)
+        val row=Meal(food,200.0,"Lunch",extra=mapOf("Fiber (g)" to 2.0,"Sugar (g)" to 0.0))
+        s.plannedMeals[today()]=mutableListOf(row)
+        s.recipes.add(food)
+        s.batches["Bowl"]=Batch(listOf(Meal(foods.first(),100.0,"Ingredient")),400.0,2,0.0)
+        val copy=backup(gson.toJson(s))
+        assertEquals(50.0,copy.shopping(listOf(row)).values.single(),0.0)
+        assertEquals(0.0,copy.day().total(1),0.0)
+        copy.eat(today(),0)
+        assertTrue(copy.plannedMeals.isEmpty())
+        assertEquals(400.0,copy.day().total(1),0.0)
+        assertEquals(4.0,copy.day().meals.nutrient("Fiber (g)")!!,0.0)
+        assertEquals(0.0,copy.day().meals.nutrient("Sugar (g)")!!,0.0)
+        assertNull(copy.day().meals.nutrient("Sodium (mg)"))
+        assertNull((copy.day().meals+row.copy(extra=null)).nutrient("Fiber (g)"))
+    }
     @Test fun habitsSkipRestDaysAndJournalRequiresExplicitExport(){
         val h=Habit("Pages",setOf(0,2,4),3)
         h.record("2026-01-05",3);h.record("2026-01-07",-1);h.record("2026-01-09",5)

@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Nutrition keeps planned food separate until marked eaten. Select tomorrow’s recipes for a combined shopping list. Custom labels can include fiber, sugar, sodium and saturated fat. Missing values remain unknown. Weekly review compares complete days and weight averages. Any suggested target changes need explicit confirmation.
+
 - Daily habits includes editable weekday goals and a weekly grid. Tap a day to log a quantity, skip it or clear it. Archived habits keep their data. Private journal fields start hidden. Portable backups require a separate opt-in for journal entries. Local recovery copies include them.
 
 - Customize Today lets you pin, hide and reorder cards. Training keeps search filters, page positions and the selected tab during navigation. Back from a calendar preview returns to the selected date. In Set table, enable Keep keypad open for repeated one-handed entry.

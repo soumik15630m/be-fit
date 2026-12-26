@@ -29,7 +29,7 @@ fun List<Double>.mean(suffix:String) = if(isEmpty()) "—" else average().fmt()+
 typealias Food = List<Any>
 fun Food.n(i:Int) = (this[i] as Number).toDouble()
 val Food.title get()=first() as String
-data class Meal(val food:Food,val g:Double,val meal:String,val time:String?=null,val quick:Boolean=false)
+data class Meal(val food:Food,val g:Double,val meal:String,val time:String?=null,val quick:Boolean=false,val extra:Map<String,Double>?=null)
 data class Drink(val ml:Int,val time:String?,val type:String,val caffeine:Int=0)
 data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0,val activeMs:Long=0,
     val end:Long=0,val distanceKm:Double=0.0,val note:String?=null,val timerOnly:Boolean=false,val environment:String?=null,val uncertain:Boolean=false,
@@ -236,6 +236,7 @@ class Store {
     var targets=listOf(0,0,0,0)
     var trainingTargets:List<Int> = emptyList()
     val savedMeals=mutableMapOf<String,List<Meal>>()
+    val plannedMeals=mutableMapOf<String,MutableList<Meal>>()
     val favoriteFoods=mutableSetOf<String>()
     var walkMode="Outdoor"
     var autoPause=false

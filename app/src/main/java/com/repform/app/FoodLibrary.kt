@@ -5,8 +5,8 @@ import androidx.compose.runtime.*
 data class Batch(val ingredients:List<Meal>,val grams:Double,val portions:Int,val baseline:Double)
 data class Portion(val name:String,val grams:Double)
 internal val preparations=listOf("Unspecified","Raw","Dry","Soaked","Cooked","Drained","As packaged")
-data class FoodLabel(val grams:Double,val values:List<Double>,val state:String){
-    fun valid()=state in preparations && validLabel(values,grams)
+data class FoodLabel(val grams:Double,val values:List<Double>,val state:String,val extra:Map<String,Double>?=null){
+    fun valid()=extra.validExtras() && state in preparations && validLabel(values,grams)
     fun text()=state+" · label per "+grams.fmt()+" g\n"+values.mapIndexed {i,n->n.fmt()+nutrientUnits[i]}.joinToString(" · ")
 }
 internal fun Store.foodTitle(f:Food):String{
@@ -64,9 +64,17 @@ fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
         Input("Label serving (g)",size,true,next=true,issue=size.amount(1.0,10000.0)){size=it}
         Note("Enter the numbers for the label serving. For a per-100-g label leave 100 above.")
         listOf("Calories (kcal)","Protein (g)","Carbs (g)","Fat (g)").forEachIndexed {i,n->Input(n,values[i],true,issue=values[i].amount(0.0,(size.toDoubleOrNull()?:0.0)*(if(i==0)9 else 1))){values[i]=it};Gap(8)}
+        val more=remember {additionalNutrients.map {label?.extra?.get(it)?.toString().orEmpty()}.toMutableStateList()}
+        var expanded by remember {mutableStateOf(false)}
+        Link("Additional nutrients · optional"){expanded=!expanded}
+        if(expanded){
+            Note("Use label amounts per serving. A blank stays unknown.")
+            additionalNutrients.forEachIndexed {i,key->Input(key,more[i],true,issue=more[i].amount(0.0,999999.999,true)){more[i]=it}}
+        }
+        val extra=additionalNutrients.mapIndexedNotNull {i,key->more[i].toDoubleOrNull()?.let {key to it}}.toMap()
         val g=size.toDoubleOrNull()?:0.0
         val v=values.map {it.toDoubleOrNull()?:-1.0}
-        val valid=validLabel(v,g)
+        val valid=validLabel(v,g) && more.all {it.amount(0.0,999999.999,true)==null}
         val unique=s.uniqueFood(name.trim(),dest)
         if(!unique)Note("Choose a unique name, including the preparation if relevant.")
         if(!valid)Note("Check all four values. The macros cannot exceed the serving weight. Check the calories and serving units.")
@@ -75,7 +83,11 @@ fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
         if(dest>=0)Tick("Also correct matching historical servings",history){history=it}
         Wide("Save food",enabled=valid && unique){
             s.updateFood(dest,listOf(name.trim())+v.map {100*it/g},history)
-            s.labels[name.trim()]=FoodLabel(g,v,state)
+            val updated=FoodLabel(g,v,state,extra)
+            s.labels[name.trim()]=updated
+            if(history && old!=null)for(day in s.days.values)day.meals.replaceAll {
+                if(!it.quick && it.food==s.recipes[dest])it.copy(extra=updated.extrasPer100()) else it
+            }
             save();close()
         }
     }

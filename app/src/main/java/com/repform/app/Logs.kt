@@ -236,7 +236,13 @@ fun MainActivity.recovery()=open("Muscle workload"){
             }
         }
             FoodProgress(date,d)
+            if(d.meals.isNotEmpty())Link("Additional nutrients"){c.open("Additional nutrients"){
+                Note("Unknown means at least one serving has no label value.")
+                for(k in additionalNutrients)Detail(k,d.meals.nutrient(k)?.fmt()?:"Unknown")
+            }}
+            Link("Review weekly targets"){c.intakeReview(date)}
         }
+        MealPlanner(date)
         Gap(12);Wide("Log food","Plus"){c.chooseFood()}
         Flex {
             Link("Quick totals"){c.quickTotals()}
@@ -292,7 +298,7 @@ class Recipe {
     var weight by mutableStateOf("")
     fun recalculate(){weight=ingredients.sumOf { it.g }.fmt()}
 }
-fun MainActivity.chooseFood(r:Recipe?=null)=open(if(r==null)"Choose food" else "Add ingredient"){
+fun MainActivity.chooseFood(r:Recipe?=null,planning:Boolean=false)=open(if(r==null)"Choose food" else "Add ingredient"){
     var q by remember { mutableStateOf("") }
     Input("",q,hint="Search rice, bhat, dal, roti…"){q=it}
     var tab by remember {mutableIntStateOf(0)}
@@ -308,10 +314,10 @@ fun MainActivity.chooseFood(r:Recipe?=null)=open(if(r==null)"Choose food" else "
     val items=catalog.filter {(it.matchesFood(q) || s.foodTitle(it).contains(q,true)) && (tab!=2 || it.title in s.favoriteFoods)}
     if(items.isEmpty())Empty(if(tab==3)"Log this meal first to get suggestions" else "Try another food")
     items.forEachIndexed { i,f->Entry("Apple",s.foodTitle(f),"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){
-        mealEditor(f,r=r,suggested=selected.takeIf {tab==3})
+        mealEditor(f,r=r,planning=planning,suggested=selected.takeIf {tab==3})
     } }
 }
-fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?=null)=open(f.title){
+fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?=null,planning:Boolean=false)=open(f.title){
     val meals=s.day(foodDate).meals
     val old=meals.getOrNull(index)
     if(old?.quick==true){
@@ -334,7 +340,7 @@ fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?
         Gap(13);Choice("Meal",meal,mealNames){meal=it}
         Input("Custom meal name",meal,issue=if(meal.isBlank())"Enter a meal name" else null){meal=it.take(80)}
         Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
-        DateBox(destination,"Log on",max=today()){destination=it}
+        if(!planning)DateBox(destination,"Log on",max=today()){destination=it}
         Tick("Favorite food",f.title in app.s.favoriteFoods){
             if(it)s.favoriteFoods.add(f.title) else s.favoriteFoods.remove(f.title)
             save()
@@ -342,8 +348,14 @@ fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?
     }
     val g=grams.toDoubleOrNull()?:0.0
     if(!s.prefs.quiet)Note(nutrientUnits.mapIndexed { i,suffix->(g*f.n(i+1)/100).fmt()+suffix }.joinToString(" · "))
-    Wide(if(r==null)"Save serving" else "Add ingredient",enabled=g in 1.0..10000.0 && meal.isNotBlank() && validClock(time)){
-        val value=Meal(f,g,meal.trim(),time)
+    val extras=if(old!=null)old.extra else s.extraValues(f)
+    if(!s.prefs.quiet)extras.orEmpty().forEach {(k,v)->Detail(k,(v*g/100).fmt())}
+    if(r==null && old==null)Wide("Plan for tomorrow",primary=planning,enabled=g in 1.0..10000.0 && meal.isNotBlank() && validClock(time)){
+        s.plannedMeals.getOrPut(today().add(1)){mutableListOf()}.add(Meal(f,g,meal.trim(),time,extra=extras))
+        save();close();msg("Planned for tomorrow")
+    }
+    if(!planning)Wide(if(r==null)"Save serving" else "Add ingredient",enabled=g in 1.0..10000.0 && meal.isNotBlank() && validClock(time)){
+        val value=Meal(f,g,meal.trim(),time,extra=extras)
         if(r!=null){val auto=r.weight.isBlank() || r.weight==r.ingredients.sumOf {it.g}.fmt()
             r.ingredients+=value;if(auto)r.recalculate();back();back()}
         else{
