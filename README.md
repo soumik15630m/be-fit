@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Bodyweight squats have an experimental accelerometer counter for a waist-mounted phone. Leave the workout open, review the estimate and correct it before logging. Interruptions and irregular motion are flagged. Raw motion is not stored.
+
 - My routines → Desktop editor & print sheets exports an offline HTML training block. Open it in a desktop browser, change exercises, order, sets, targets, pairing or rest and print sheets. Download the changes and import on the phone. Review dates before applying. Stale or invalid edits are rejected.
 
 - Backups → Choose a workout spreadsheet accepts UTF-8 CSV, semicolon and TSV tables, including common Strong and Hevy headers. Export Excel sheets as CSV first. Map exercises and review rejected rows, units and matching start times. Only accepted sets import, without inferred workout duration.

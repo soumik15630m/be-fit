@@ -124,6 +124,7 @@ fun MainActivity.tools()=open("Timers"){
     a.partner()?.let {Txt("Superset · "+it.e.name,14,true,theme.accent)}
     x.prescription?.method?.let {Txt(it,15,true,theme.accent)}
     x.goal()?.let {Note("Set target · "+it.label())}
+    if(e.id=="air")Link("Try automatic squat counting"){c.squatCounter(a,x)}
     Link("Extra warm-up","Plus"){c.warmSet(a)}
     if(s.compactLog){
         Tick("Keep keypad open between sets",s.keepKeypad){s.keepKeypad=it;c.save()}

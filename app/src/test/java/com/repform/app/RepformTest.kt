@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun counterNeedsOrderedMovementAndFlagsGaps(){
+        val rep=SquatCounter()
+        for(i in 1..20)rep.sample(i*50L,9.8)
+        assertEquals(0,rep.count)
+        rep.sample(1100,8.8);rep.sample(1400,10.9);rep.sample(1800,10.1);rep.sample(2100,8.9)
+        assertEquals(1,rep.count)
+        assertFalse(rep.uncertain)
+        rep.sample(2300,8.4)
+        assertFalse(rep.incomplete())
+        rep.sample(4010,11.0)
+        assertTrue(rep.uncertain)
+        assertEquals(1,rep.count)
+    }
     @Test fun plannerAcceptsEditsOnlyForUnchangedPendingDays(){
         val s=Store()
         val updated=listOf(Move("curl",2,8,10))
