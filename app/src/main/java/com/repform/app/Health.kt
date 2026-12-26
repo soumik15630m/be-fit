@@ -39,9 +39,9 @@ data class ActivitySample(val id:String,val start:Long,val end:Long,val type:Int
 fun Store.samples(walk:Boolean,time:Long=now()):List<ActivitySample>{
     val since=time-30*86400000L
     return if(walk)days.values.flatMap {it.cardio}.filter {
-        it.walkId in since until time && it.walkId>0 && it.kind=="Walk" && it.steps>0
+        it.walkId in since until time && it.walkId>0 && it.kind=="Walk" && it.steps>0 && !it.timerOnly
     }.distinctBy {it.walkId}.map {
-        ActivitySample("walk-${it.walkId}",it.walkId,minOf(time,it.walkId+it.min*60000L),steps=it.steps)
+        ActivitySample("walk-${it.walkId}",it.walkId,minOf(time,it.end.takeIf {t->t>it.walkId}?:it.walkId+it.millis()),steps=it.steps)
     } else (sessions+quickLogs.filter {it.i==FREE_WORKOUT}).filter {
         it.start in since until time && it.duration>0 && it.logged().isNotEmpty()
     }.map {

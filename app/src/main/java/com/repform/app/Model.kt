@@ -30,7 +30,11 @@ typealias Food = List<Any>
 fun Food.n(i:Int) = (this[i] as Number).toDouble()
 val Food.title get()=first() as String
 data class Meal(val food:Food,val g:Double,val meal:String)
-data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0)
+data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0,val activeMs:Long=0,
+    val end:Long=0,val distanceKm:Double=0.0,val note:String?=null,val timerOnly:Boolean=false){
+    fun millis()=if(activeMs>0)activeMs else min*60000L
+    fun durationLabel()=if(activeMs>0)clock((activeMs/1000).toInt()) else "$min min"
+}
 data class Pic(val date:String,val data:String)
 data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=null,var arms:Double?=null,
     var thighs:Double?=null,var hips:Double?=null,var water:Int=0,var sleep:Double?=null,
@@ -42,7 +46,7 @@ data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=
     fun habits()= listOf(h0,h1,h2,h3)
     fun toggle(i:Int){ when(i){0->h0=!h0;1->h1=!h1;2->h2=!h2;3->h3=!h3} }
     fun total(i:Int) = meals.sumOf { it.food.n(i)*it.g/100 }
-    fun minutes(walkOnly:Boolean=false) = cardio.filter { !walkOnly||it.kind=="Walk" }.sumOf { it.min }
+    fun minutes(walkOnly:Boolean=false) = (cardio.filter { !walkOnly||it.kind=="Walk" }.sumOf { it.millis() }/60000).toInt()
     fun steps()=cardio.sumOf { it.steps }
     fun level() = when {
         (sleep?:24.0) in 0.01..<6.0 || quality=="Poor" || sore=="High" || energy=="Low" -> 2
@@ -184,6 +188,10 @@ class Store {
     // Standalone sets contribute to strength and volume without consuming a plan day.
     val quickLogs=mutableListOf<Session>()
     var compactLog=false
+    var stepGoal=0
+    var weeklyMinutes=0
+    var strideCm=0
+    var timedWalk:Walk?=null
     val savedRoutines=mutableMapOf<String,List<Move>>()
     val days= mutableMapOf<String,Day>()
     val recipes=mutableListOf<Food>()
@@ -375,7 +383,15 @@ class Store {
     }
 }
 
-data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=today()){
+data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=today(),val paused:Long=0,
+    val breaks:Long=0,val reading:Long=0,val timerOnly:Boolean=false){
+    fun activeMs(time:Long=now())=((if(paused>0)paused else time)-id-breaks).coerceAtLeast(0)
+    fun toggle(time:Long=now())=if(paused==0L)copy(paused=time)
+        else copy(paused=0,breaks=breaks+(time-paused).coerceAtLeast(0),baseline=-1,reading=0)
+    fun entry(time:Long=now()):Cardio {
+        val ms=activeMs(time).coerceAtLeast(1)
+        return Cardio("Walk",(ms/60000).toInt(),steps,id,ms,time.coerceAtLeast(id+1),timerOnly=timerOnly)
+    }
     // Android reports a device-wide total since boot. The first sample sets zero.
     fun count(raw:Int)=copy(steps=steps+if(baseline<0)0 else (raw-baseline).coerceAtLeast(0),baseline=raw)
 }

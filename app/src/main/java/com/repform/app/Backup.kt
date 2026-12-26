@@ -10,6 +10,8 @@ fun backup(text:String):Store{
     for(k in listOf("sessions","plan","pics","recipes"))require(obj[k].isJsonArray)
     for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
     val s=gson.fromJson(obj,Store::class.java)
+    require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
+    s.timedWalk?.let {require(it.timerOnly && it.id>0 && it.breaks>=0 && it.paused>=0 && LocalDate.parse(it.date).toString()==it.date)}
     require(s.myExercises.all { (id,e)->id==e.id && s.validExercise(e) })
     val library=s.catalogWithCustom()
     require(s.archived.all {it in s.myExercises} && s.favorites.all {it in library})
@@ -73,7 +75,10 @@ fun backup(text:String):Store{
         require(d.values().filterNotNull().all { it in 0.0..700.0 }&&d.water>=0&&(d.sleep?:0.0) in 0.0..24.0)
         require(d.quality in listOf("Good","Fair","Poor")&&d.energy in listOf(null,"Normal","Low","High")&&d.sore in listOf("None","Mild","Moderate","High"))
         d.meals.forEach { food(it.food);require(it.g in 1.0..10000.0 && it.meal.length<=80) }
-        d.cardio.forEach { require(it.min>0&&it.steps>=0&&it.kind.length<=80) }
+        d.cardio.forEach {
+            require((it.min>0 || it.activeMs>0) && it.min>=0 && it.activeMs>=0 && it.steps>=0 && it.kind.length<=80)
+            require(it.distanceKm in 0.0..10000.0 && it.note.orEmpty().length<=2000)
+        }
     }
     s.pics.forEach { checkDate(it.date);require(it.data.startsWith("data:image/jpeg;base64,/9j/")) }
     s.custom.forEach { (id,kg)->require(id in library&&kg in .1..100.0) }

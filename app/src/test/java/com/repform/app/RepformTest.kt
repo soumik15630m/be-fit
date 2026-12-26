@@ -6,6 +6,21 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun walkPauseExcludesIdleStepsAndPreservesSubMinuteTiming(){
+        val start=now()-90000
+        val paused=Walk(start,20,300).toggle(start+10000)
+        assertEquals(10000L,paused.activeMs(start+20000))
+        val resumed=paused.toggle(start+80000).count(800).count(809)
+        assertEquals(29,resumed.steps)
+        val s=Store()
+        s.day().cardio+=resumed.entry(start+90000)
+        s.timedWalk=Walk(start,0,timerOnly=true)
+        val restored=backup(gson.toJson(s))
+        assertEquals(20000L,restored.day().cardio.first().millis())
+        assertEquals(0,restored.day().minutes())
+        assertEquals(start+90000,restored.samples(true).first().end)
+        assertTrue(restored.timedWalk!!.timerOnly)
+    }
     @Test fun restDaysNeverBreakAPlannedStreak(){
         val s=Store()
         s.plan=cycle("2026-01-05")

@@ -25,6 +25,8 @@ class WalkService:Service(),SensorEventListener {
         var error by mutableStateOf("")
         var finished by mutableIntStateOf(0)
         const val STOP="com.repform.app.STOP_WALK"
+        const val TOGGLE="com.repform.app.PAUSE_WALK"
+        const val DISCARD="com.repform.app.DISCARD_WALK"
         const val CHANNEL="walking"
     }
     private val storage by lazy { getSharedPreferences("walk",MODE_PRIVATE) }
@@ -48,19 +50,26 @@ class WalkService:Service(),SensorEventListener {
     }
     private fun notification(w:Walk):Notification {
         val flags=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        val launch=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),flags)
+        val launch=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).setAction("com.repform.app.widget.cardio").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),flags)
         val finish=PendingIntent.getService(this,1,Intent(this,WalkService::class.java).setAction(STOP),flags)
-        return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps).setContentTitle("Repform · Walking")
-            .setContentText("${w.steps} steps").setWhen(w.id).setUsesChronometer(true)
+        val toggle=PendingIntent.getService(this,2,Intent(this,WalkService::class.java).setAction(TOGGLE),flags)
+        val paused=w.paused!=0L
+        return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps).setContentTitle(if(paused)"Repform · Walk paused" else "Repform · Walking")
+            .setContentText("${w.steps} steps").setWhen(w.id+w.breaks).setUsesChronometer(!paused)
             .setOnlyAlertOnce(true).setOngoing(true).setContentIntent(launch)
+            .addAction(Notification.Action.Builder(null,if(paused)"Resume" else "Pause",toggle).build())
             .addAction(Notification.Action.Builder(null,"Stop & save",finish).build()).build()
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
-        if(intent?.action==STOP){
+        val action=intent?.action
+        val existing=current?:storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java)}
+        if(action==STOP || action==DISCARD){
             getSystemService(SensorManager::class.java).unregisterListener(this)
             releaseCpu()
-            current?.let { w->
-                storage.edit().remove("active").putString("done.${w.id}",gson.toJson(w)).putLong("end.${w.id}",now()).apply()
+            existing?.let { w->
+                val edit=storage.edit().remove("active")
+                if(action==STOP)edit.putString("done.${w.id}",gson.toJson(w)).putLong("end.${w.id}",now())
+                edit.apply()
             }
             current=null
             finished++
@@ -69,13 +78,24 @@ class WalkService:Service(),SensorEventListener {
             stopSelf()
             return START_NOT_STICKY
         }
-        if(current!=null)return START_STICKY
-        val w=storage.getString("active",null)?.let { gson.fromJson(it,Walk::class.java) }?:Walk(now(),0)
+        if(current!=null && action!=TOGGLE)return START_STICKY
+        if(action==TOGGLE && existing==null){stopSelf();return START_NOT_STICKY}
+        val w=when {
+            existing==null->Walk(now(),0)
+            action==TOGGLE->existing.toggle()
+            existing.paused>0->existing
+            else->existing.copy(paused=existing.reading.takeIf {it>=existing.id}?:existing.id)
+        }
         val sensor=stepSensor()
         val started=runCatching {
             require(canTrack()&&sensor!=null)
             notifications.createNotificationChannel(NotificationChannel(CHANNEL,"Walk tracking",NotificationManager.IMPORTANCE_LOW))
             startForeground(17,notification(w))
+            if(w.paused>0){
+                getSystemService(SensorManager::class.java).unregisterListener(this)
+                releaseCpu()
+                return@runCatching true
+            }
             if(!sensor.isWakeUpSensor){
                 cpu=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"Repform:walk")
                     .apply {setReferenceCounted(false)}
@@ -103,10 +123,11 @@ class WalkService:Service(),SensorEventListener {
     }
     override fun onSensorChanged(event:SensorEvent){
         val w=current?:return
+        if(w.paused>0)return
         keepCounting()
         val raw=event.values[0].toInt()
-        update(if(event.sensor.type==Sensor.TYPE_STEP_DETECTOR)w.copy(steps=w.steps+1)
-            else w.count(raw))
+        val next=if(event.sensor.type==Sensor.TYPE_STEP_DETECTOR)w.copy(steps=w.steps+1) else w.count(raw)
+        update(next.copy(reading=now()))
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int)=Unit
     override fun onBind(intent:Intent?)=null

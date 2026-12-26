@@ -21,44 +21,57 @@ fun Store.measurements(k:String)=days.toSortedMap().mapNotNull { (date,d)->d.met
 fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metric(k)?.takeIf { n->n>0 }}
 @Composable fun QuickWalk(){
     val c=app
-    val w=WalkService.current
+    val w=WalkService.current?:c.s.timedWalk
     val sensor=remember {c.stepSensor()!=null}
-    val steps=c.s.day().steps()
+    val steps=c.s.day().steps()+(w?.takeIf {it.date==today()}?.steps?:0)
     Flex(Modifier.clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(10.dp)){
         Row(Modifier.weight(1f).clickable {c.log("cardio")}.padding(4.dp),verticalAlignment=Alignment.CenterVertically){
             Icon("Footprints",21,theme.accent);Space(9)
             Column {
-                Txt(if(w!=null)"${w.steps} steps" else "$steps steps today",15,true)
+                Txt("$steps steps · Repform",15,true)
                 if(w!=null){
                     c.tick
-                    Txt("Walking · "+clock(((now()-w.id)/1000).toInt().coerceAtLeast(0)),13,color=Sub)
-                }else Txt(if(sensor)"Log walk manually" else "Manual tracking",13,color=Sub)
+                    Txt(w.status(),13,color=Sub)
+                }else Txt("Walks logged today · Add manually",12,color=Sub)
             }
         }
         when {
             w!=null->Btn("Stop & save",icon="CircleStop",start=true){c.stopWalk()}
             sensor->Chip("Start walk",true){c.track()}
-            else->Chip("Log walk",true){c.log("cardio")}
+            else->Chip("Start timer",true){c.s.timedWalk=Walk(now(),0,timerOnly=true);c.save()}
         }
+    }
+    if(c.s.stepGoal>0){
+        Gap(6);Bar(steps,c.s.stepGoal)
+        Txt("${(c.s.stepGoal-steps).coerceAtLeast(0)} steps left · ${c.s.stepGoal} goal",13,color=Sub)
     }
     if(WalkService.error.isNotEmpty())Txt(WalkService.error,13,color=Red)
 }
 @Composable fun WalkControls(){
     val c=app
-    val w=WalkService.current
+    val w=WalkService.current?:c.s.timedWalk
     val steps=c.s.day().steps()
     if(w!=null){
         c.tick
-        Detail("Walking · "+clock(((now()-w.id)/1000).toInt().coerceAtLeast(0)),"${w.steps} steps")
-        Btn("Stop & save walk",icon="CircleStop"){c.stopWalk()}
+        Detail(w.status(),clock((w.activeMs()/1000).toInt()))
+        if(w.reading>0)Txt("Last reading · "+java.time.Instant.ofEpochMilli(w.reading).atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString().take(8),13,color=Sub)
+        PairRow {
+            Btn(if(w.paused!=0L)"Resume" else "Pause",Modifier.weight(1f),primary=false){c.walkCommand(WalkService.TOGGLE)}
+            Btn("Stop & save",Modifier.weight(1f)){c.stopWalk()}
+        }
+        Link("Discard walk",color=Red){
+            c.open("Discard this walk?"){Wide("Discard",primary=false){c.walkCommand(WalkService.DISCARD);c.back()}}
+        }
     }else{
-        if(steps>0)Detail("Steps today",steps)
+        Detail("Repform steps today",steps)
         if(c.stepSensor()!=null){
             Wide("Start walk","Footprints",false){c.track()}
             Note("Tracking continues with the screen locked. Allow notifications to stop and save without reopening Repform.")
-        }else Note("No step sensor detected. Log minutes and optional steps below.")
+        }else Note("No step sensor detected. Time your walk or add minutes and steps manually.")
+        Link("Start a timer-only walk","Timer"){c.s.timedWalk=Walk(now(),0,timerOnly=true);c.save()}
         if(WalkService.error!="")Note(WalkService.error)
     }
+    Link("Walk history & goals","History"){c.activityHistory()}
 }
 fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight"->"Measurements";"cardio"->"Walking & cardio";"sleep"->"Readiness";else->"Water"}){
     var date by remember { mutableStateOf(initial) }
@@ -117,9 +130,7 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                     d.cardio+=Cardio(type,min.toInt(),requireNotNull(count));submit()
                 }
                 d.cardio.forEachIndexed { i,x->
-                    Entry("Footprints",x.kind,"${x.min} min"+if(x.walkId!=0L || x.steps>0)" · ${x.steps} steps" else "","Trash2",i==0){
-                        open("Remove activity?"){Wide("Remove ${x.kind}",primary=false){d.cardio.remove(x);save();back()}}
-                    }
+                    Entry("Footprints",x.kind,x.durationLabel()+" · ${x.steps} steps","Pencil",i==0){editActivity(d,i)}
                 }
             }
             else->{

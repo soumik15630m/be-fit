@@ -101,16 +101,26 @@ class MainActivity:ComponentActivity() {
     private fun startWalk(){
         runCatching { startForegroundService(Intent(this,WalkService::class.java)) }.onFailure {msg("Unable to start walk tracking")}
     }
-    fun stopWalk(){startService(Intent(this,WalkService::class.java).setAction(WalkService.STOP))}
+    fun walkCommand(action:String){
+        val w=s.timedWalk
+        if(w==null){
+            startService(Intent(this,WalkService::class.java).setAction(action))
+        }else{
+            if(action==WalkService.STOP)s.day(w.date).cardio+=w.entry()
+            s.timedWalk=if(action==WalkService.TOGGLE)w.toggle() else null
+            save()
+        }
+    }
+    fun stopWalk()=walkCommand(WalkService.STOP)
     fun importWalks(){
         val storage=getSharedPreferences("walk",MODE_PRIVATE)
         for((key,json) in storage.all.filterKeys { it.startsWith("done.") }){
             val w=gson.fromJson(json as String,Walk::class.java)
-            val mins=max(1,((storage.getLong("end.${w.id}",now())-w.id)/60000.0).roundToInt())
+            val entry=w.entry(storage.getLong("end.${w.id}",now()))
             val log=s.day(w.date).cardio
-            if(log.none { it.walkId==w.id })log+=Cardio("Walk",mins,w.steps,w.id)
+            if(log.none { it.walkId==w.id })log+=entry
             save {storage.edit().remove(key).remove("end.${w.id}").apply()}
-            msg("Walk saved · ${w.steps} steps · $mins min")
+            msg("Walk saved · ${w.steps} steps · ${entry.durationLabel()}")
         }
     }
     fun export(name:String,text:String){output=text;exportFile.launch("Repform-$name")}
@@ -208,7 +218,7 @@ class MainActivity:ComponentActivity() {
 @Composable fun Repform(){
     val c=app
     val s=c.s
-    val walk=WalkService.current
+    val walk=WalkService.current?:s.timedWalk
     LaunchedEffect(WalkService.finished){c.importWalks()}
     LaunchedEffect(Unit){
         var date=today()
@@ -246,7 +256,7 @@ class MainActivity:ComponentActivity() {
             }
             if(c.page!=5){
                 Column(Modifier.padding(bottom=76.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                    if(walk!=null)Floating("Footprints","Walking · ${walk.steps} steps"){c.log("cardio")}
+                    if(walk!=null)Floating("Footprints",if(walk.paused!=0L)"Walk paused" else if(walk.timerOnly)"Walk timer" else "Walking · ${walk.steps} steps"){c.log("cardio")}
                     if(s.active!=null||s.timer!=null)MiniPlayer()
                 }
             }
@@ -255,7 +265,7 @@ class MainActivity:ComponentActivity() {
         if(modal!=null || !s.startConfirmed)key(modal){Sheet(modal)}
     }
 }
-fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.current!=null
+fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.current!=null||c.s.timedWalk!=null
 
 @Composable fun Sheet(modal:Modal?){
     val c=app
