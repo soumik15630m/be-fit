@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- In Weights, filter lifts before Bulk edit. Preview fixed changes or use seven-day reductions, then undo before editing defaults again. Open a lift to review its source sets and choose progression, a success streak and the next load by location.
+
 - In a routine slot, expand Individual sets to plan load, rep range, effort, tempo, rest and descending drops. Confirm drops in order in the player. Extra warm-ups use the available equipment and leave the planned set intact.
 
 - Routines support 48 slots. Repeat a movement for different loads, search long lists, label sections and choose optional slots before starting. Warm-up sections stay out of working records.

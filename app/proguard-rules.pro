@@ -2,6 +2,8 @@
 # Keep generic collection types and constructors that initialize missing values.
 -keepattributes Signature
 -keep class com.repform.app.Store,
+            com.repform.app.LoadChoice,
+            com.repform.app.BulkLoads,
             com.repform.app.Prefs,
             com.repform.app.Kit,
             com.repform.app.Plan,

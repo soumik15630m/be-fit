@@ -21,6 +21,10 @@ import androidx.compose.ui.unit.dp
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=12.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf("All lifts","Logged","Fixed").forEachIndexed { i,label->Chip(label,filter==i){filter=i} }
     }
+    if(lifts.isNotEmpty())Link("Bulk edit · ${lifts.size} lifts"){c.bulkEditor(lifts)}
+    if(s.undoLoads?.place==s.locationName())Link("Undo bulk weights","Undo2"){
+        if(s.undoBulk())c.save() else c.msg("Defaults changed since the bulk edit")
+    }
     if(lifts.isEmpty())Link("No matching lifts · show all"){filter=0;query=""}
     else Panel(pad=12) {
         lifts.forEachIndexed { index,e->
@@ -77,6 +81,7 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
     Detail("Next weight",next.weight())
     Detail("Next target",next.result())
     Note(next.why)
+    Link("Review recommendation & progression"){recommendation(e)}
     ExerciseNote(e)
     Gap(12);H("Default weight",size=17);Gap(8)
     Tabs(listOf("Automatic","Fixed"),if(manual)1 else 0,true){manual=it==1}

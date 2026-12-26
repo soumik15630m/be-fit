@@ -6,6 +6,36 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun progressionAndTemporaryLoadChoices(){
+        val s=Store()
+        val e=exercises.getValue("floor")
+        val key=s.loadKey(e.id)
+        val m=Move(e.id,3,6,10)
+        fun next()=s.guide(e.id,move=m)
+        s.logLift(e,today().add(-3),5.0,7,3,2)
+        s.successes[key]=2
+        s.weightFirst.add(key)
+        assertEquals(5.0,next().kg,0.0)
+        s.logLift(e,today().add(-1),5.0,7,3,2)
+        assertEquals(5.25,next().kg,0.0)
+        s.weightFirst.clear()
+        assertEquals(5.0,next().kg,0.0)
+        s.bulkChange(mapOf("floor" to 7.5),false)
+        s.bulkChange(mapOf("floor" to 6.0),true)
+        assertEquals(6.0,next().kg,0.0)
+        assertEquals(7.5,s.custom.getValue("floor"),0.0)
+        val copy=backup(gson.toJson(s))
+        assertTrue(copy.undoBulk())
+        assertEquals(7.5,copy.guide(e.id).kg,0.0)
+        s.loadChoices[key]=LoadChoice(4.0,"Defer",today().add(-1),0)
+        assertEquals(7.5,next().kg,0.0)
+        assertFalse(s.undoBulk())
+        s.setDefault(e,null)
+        s.loadChoices[key]=LoadChoice(4.0,"Reduce",null,s.quickLogs.last().start)
+        assertEquals(4.0,next().kg,0.0)
+        s.logLift(e,today(),5.0,8,3,2)
+        assertEquals(5.0,next().kg,0.0)
+    }
     @Test fun programmedSetsDropsAndWarmups(){
         val s=Store()
         val top=SetGoal(8.0,6,8,2,listOf(2,0,1),120,listOf(DropGoal(6.0,10),DropGoal(4.0,12)))

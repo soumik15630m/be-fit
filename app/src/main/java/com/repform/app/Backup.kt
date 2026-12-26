@@ -48,6 +48,14 @@ fun backup(text:String):Store{
     require(s.machineSetup.all {(key,v)->key.substringBefore("/") in s.locations() &&
         key.substringAfter("/") in library && v.size==4 && v.all {it.length<=100}})
     require(s.exerciseRest.all {(id,n)->id in library && n in 0..900})
+    fun liftKey(k:String)=k.substringBefore("/") in s.locations() && k.substringAfter("/") in library
+    fun decisions(changes:Map<String,LoadChoice>)=changes.all {(k,d)->liftKey(k) && d.kg in .1..100.0 && d.source>=0 &&
+        d.action in listOf("Accept","Keep","Reduce","Defer","Easy week") && (d.through==null || LocalDate.parse(d.through).toString()==d.through)}
+    require(s.successes.all {(k,n)->liftKey(k) && n in 1..20} && s.weightFirst.all(::liftKey) && decisions(s.loadChoices))
+    s.undoLoads?.let {u->
+        require(u.place in s.locations() && decisions(u.prior) && decisions(u.applied))
+        require(listOf(u.before,u.after).all {loads->loads.all {(id,n)->id in library && n in .1..100.0}})
+    }
     require(s.increments.all {(id,n)->id in library && n in .01..50.0})
     require(s.barMass in 0.0..100.0 && s.collarMass in 0.0..25.0 && s.barPlates.size in 1..10 &&
         s.barPlates.size==s.barPairs.size && s.barPlates.all {it in .1..50.0} && s.barPairs.all {it in 0..40})

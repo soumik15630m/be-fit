@@ -269,6 +269,10 @@ class Store {
     val machineSetup=mutableMapOf<String,List<String>>()
     val exerciseRest=mutableMapOf<String,Int>()
     val increments=mutableMapOf<String,Double>()
+    val successes=mutableMapOf<String,Int>()
+    val weightFirst=mutableSetOf<String>()
+    val loadChoices=mutableMapOf<String,LoadChoice>()
+    var undoLoads:BulkLoads?=null
     var barMass=20.0
     var collarMass=0.0
     var barPlates=listOf(20.0,15.0,10.0,5.0,2.5,1.25)
@@ -346,19 +350,27 @@ class Store {
         return guide(id)
     }
     fun history(id:String)=trainingLog().mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
-    fun guide(id:String,slot:Int=0,move:Move?=null,adjust:Boolean=true):Item {
+    fun guide(id:String,slot:Int=0,move:Move?=null,adjust:Boolean=true,ignoreChoice:Boolean=false):Item {
         val e=exercises.getValue(id)
         val target=move?:e.move()
-        val history=history(id)
-        val work=history.filter { (a,_)->(a.location==null || a.location==locationName()) && !a.practice && a.outcome !in listOf("Partial","Early") }
-            .map { (a,rows)->a to rows.filter {it.working()} }.filter {it.second.isNotEmpty()}
-        // A quick log is useful for a new exercise, but should not overwrite a full workout.
-        val last=(work.lastOrNull { (a,rows)->a.i!=-1 && rows.size>=rows.first().sets }
-            ?:work.lastOrNull {it.first.i!=-1}?:work.lastOrNull())?.second.orEmpty()
+        val work=evidence(id)
+        val source=work.basis()
+        val last=source?.second.orEmpty()
         val prev=last.groupBy {it.kg}.maxWithOrNull(compareBy({it.value.size},{it.key}))?.value?.last()
         val low=adjust && day().readiness(e)>0
-        val up=target.load==null && prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom && !e.assisted
-        val goal=target.load?:custom[id]?:prev?.kg?:e.kg
+        val key=loadKey(id)
+        val threshold=if(key in weightFirst)target.lo else target.hi
+        val required=successes[key]?:1
+        val throughSource=work.takeWhile {it!==source}+listOfNotNull(source)
+        val streak=throughSource.asReversed().takeWhile {(_,rows)->
+            rows.size>=max(2,rows.first().sets) && rows.all {it.value>=threshold && it.rir>=2 && it.kg==prev?.kg}
+        }.size
+        val returning=source!=null && source.first.date.isNotEmpty() && source.first.date<today().add(-28)
+        val choice=loadChoices[key]?.takeIf { !ignoreChoice && target.load==null &&
+            (it.through?.let {end->today()<=end}?:((work.lastOrNull()?.first?.start?:0L)==it.source)) }
+        val up=target.load==null && choice==null && !returning && prev!=null && prev.kg>0 && streak>=required &&
+            !low && id !in custom && !e.assisted
+        val goal=target.load?:choice?.kg?:custom[id]?:prev?.kg?:e.kg
         val limit=e.limit(prefs)
         var kg=goal.coerceAtMost(limit)
         var value=prev?.let { (it.value+if(!low&&it.rir>=2){ if(e.sec)5 else 1 }else 0).coerceIn(target.lo,target.hi) }?:target.lo
@@ -369,7 +381,7 @@ class Store {
             val options=prefs.loads(e.gear).keys
             kg=options.lastOrNull { it<=goal }?:0.0
             if(up){
-                val next=options.firstOrNull { it>goal && it<=goal*1.15 }
+                val next=options.firstOrNull { it>goal && it<=goal*1.15 && it>=goal+(increments[id]?:0.0) }
                 if(next!=null){kg=next;value=target.lo;why="Try the next small increase if comfortable."}
                 else why="No small increase available. Keep this load and slow the lowering phase."
             }
@@ -378,12 +390,23 @@ class Store {
             kg=min(limit,increments[id]?.let {round((goal+it)*1000)/1000}?: (round(goal*105)/100));value=target.lo
             why=if(kg>goal)"Optional 5% increase. Check your available plates before lifting." else "At your configured limit. Maintain control and repeat the load."
         }
-        val scores=work.map { it.second.maxOf(Item::score) }
+        val scores=throughSource.map { it.second.maxOf(Item::score) }
+        if(id !in custom && !up && streak in 1 until required)why="Successful sessions · $streak of $required. Repeat the load."
+        if(source!=null && throughSource.size>1 && last.maxOf {it.value}>throughSource.dropLast(1).maxOf {it.second.maxOf {x->x.value}})
+            why="New rep best. "+why
         if(!up && scores.size>=4 && scores.takeLast(3).max()<=scores.dropLast(3).max())why="Three sessions without a new best. Check technique, sleep and effort before adding load."
+        if(prev!=null && last.any {it.value<target.lo} && id !in custom){
+            value=target.lo;why="Below the target range. Review a lighter load before the next set."
+        }
+        if(returning){value=target.lo;why="More than four weeks away. Recheck the load and start at the low end."}
         if(low){value=target.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
-        if(up && kg>goal)why="All sets reached ${target.hi} with 2+ left. Try ${kg.fmt()} kg, up from ${goal.fmt()} kg."
+        if(up && kg>goal)why="All sets reached $threshold with 2+ left for $streak sessions. Try ${kg.fmt()} kg, up from ${goal.fmt()} kg."
         if(id in custom && kg!=goal)why="Requested ${goal.fmt()} kg · available ${kg.fmt()} kg with this equipment."
         if(e.assisted)why="Log assistance supplied by the machine. Less support for the same reps is progress."
+        if(choice!=null){
+            if(choice.action=="Easy week")value=target.lo
+            why=choice.action+" · "+kg.fmt()+" kg"+(choice.through?.let {" through $it"}?:" until the next session")
+        }
         if(target.load!=null)why=if(kg==target.load)"Programmed for this slot." else "Programmed ${target.load.fmt()} kg · adjusted to your equipment."
         return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest,plannedKg=kg,plannedValue=value,
             prescription=target,warmup=target.section=="Warm-up",baseKg=kg).apply {prepareSet(0,prefs)}
@@ -394,6 +417,7 @@ class Store {
             require(kg in .1..e.limit(prefs) && (!e.dumbbell || !prefs.configured || kg in prefs.loads(e.gear)))
             custom[e.id]=kg
         }
+        loadChoices.remove(loadKey(e.id))
         active?.let { a->
             for(x in a.items) if(x.id==e.id && a.sets(x).size<x.sets) {
                 val target=guide(e.id,move=x.prescription?:Move(x.id,x.sets,x.lo,x.hi,x.rest))
