@@ -24,6 +24,7 @@ fun Store.snapshot(walks:List<Walk>,date:String=today()):Snapshot {
     val workout=when {
         !startConfirmed->"Set up Repform"
         active!=null->"Resume "+active!!.label(this).substringBefore(" · Day")
+        trackOnly->"Start an empty workout"
         done(i)!=null || i in retired->"Cycle complete"
         else->p.label+" · "+if(p.date==date)"Today" else p.date.date("EEE d MMM")
     }
@@ -39,7 +40,7 @@ fun MainActivity.widgetAction(intent:Intent){
     if(page!=5)go(0)
     when(target){
         "water","cardio","weight"->log(target)
-        "workout"->if(s.active!=null)resumeWorkout() else start(s.current())
+        "workout"->if(s.active!=null)resumeWorkout() else if(s.trackOnly)freeWorkout() else start(s.current())
     }
 }
 

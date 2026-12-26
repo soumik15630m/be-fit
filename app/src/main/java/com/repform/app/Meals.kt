@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 internal val mealNames=listOf("Breakfast","Lunch","Snack","Dinner")
 internal val nutrientUnits=listOf(" kcal"," g protein"," g carbs"," g fat")
 internal fun Store.goalFor(date:String)=if(trainingTargets.isNotEmpty() &&
-    (trainingLog().any {it.i!=-1 && it.date==date} || plan.indices.any {it !in retired && plan[it].date==date}))trainingTargets else targets
+    (trainingLog().any {it.i!=-1 && it.date==date} || !trackOnly && plan.indices.any {it !in retired && plan[it].date==date}))trainingTargets else targets
 
 internal fun MainActivity.removeMeal(index:Int){
     val day=s.day(foodDate)

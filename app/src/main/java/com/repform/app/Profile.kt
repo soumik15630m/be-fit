@@ -25,7 +25,7 @@ import android.os.Vibrator
     val p=s.prefs
     Heading(p.name.ifBlank { "Profile" },"Repform")
     Panel("Preferences"){
-        Entry("CalendarDays","Program dates",s.plan.first().date.date("d MMMM yyyy")+" · Day 1",first=true){c.schedule(s.plan.indices.firstOrNull { s.done(it)==null&&s.active?.i!=it }?:-1)}
+        if(!s.trackOnly)Entry("CalendarDays","Program dates",s.plan.first().date.date("d MMMM yyyy")+" · Day 1",first=true){c.schedule(s.plan.indices.firstOrNull { s.done(it)==null&&s.active?.i!=it }?:-1)}
         Entry("Settings","Personal settings","Appearance, training & cues"){c.settings()}
         Entry("Clock3","Workout alarm",when {
             p.alarm.isEmpty()->"Off · Set time and weekdays"
@@ -82,6 +82,7 @@ fun MainActivity.diagnostics()=open("Device check"){
     Entry("WifiOff","Offline & updates",first=true){updates.show()}
 }
 fun MainActivity.settings()=open("Personal settings"){
+    Link("Try a sample workout","Play"){sampleSet()}
     val p=s.prefs
     var name by remember {mutableStateOf(p.name)}
     var quiet by remember {mutableStateOf(p.quiet)}

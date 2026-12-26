@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun starterPlansRespectTimeEquipmentAndWeekdays(){
+        val s=Store()
+        s.prefs.body=true
+        for(goal in aims)for(level in levels.indices)for(type in 0..3){
+            val moves=s.starter(type,goal,level,10)
+            assertTrue(validRoutine(moves))
+            assertTrue(s.estimate(moves)<=600)
+            assertTrue(moves.all {it.exercise.gear==0})
+        }
+        val week=starterWeek(setOf(2,4),"Strength")
+        assertEquals(listOf(-1,-1,0,-1,1,-1,-1),week)
+        s.trackOnly=true;s.startConfirmed=true
+        assertTrue(s.alarmDates().isEmpty())
+        assertTrue(backup(gson.toJson(s)).trackOnly)
+        assertTrue(s.missedQueue(today().add(30)).isEmpty())
+    }
     @Test fun profilesKeepRackGapsAndIndependentProgression(){
         val s=Store()
         val floor=exercises.getValue("floor")

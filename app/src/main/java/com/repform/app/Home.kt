@@ -106,11 +106,18 @@ import java.time.LocalDate
         if(edit)c.s.plan.forEachIndexed { index,p->p.date=date.add(index) } else c.s.plan=cycle(date)
         c.s.startConfirmed=true;c.save();c.go(0);c.updates.automatic()
     }
+    if(!edit){
+        Link("Personalize plan & equipment","SlidersHorizontal"){c.personalize(date.ifBlank {today()})}
+        Link("Bring my own routine","ListChecks"){c.activityOnly(true)}
+        Link("Just track activity","Footprints"){c.activityOnly(false)}
+        Link("Try a sample workout","Play"){c.sampleSet()}
+    }
     if(!edit){Gap(12);Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center){Link("Restore an existing backup","Upload"){c.restore()}}}
 }
 @Composable fun Home(){
     val c=app
     val s=c.s
+    if(s.trackOnly){Unscheduled();return}
     val i=c.idx
     val plan=s.plan[i]
     val n=plan.type

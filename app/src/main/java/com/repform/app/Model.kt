@@ -207,6 +207,7 @@ data class Timer(val kind:String,var left:Double,val side:Int=0,var start:Long=n
 class Store {
     var version=1
     var startConfirmed=false
+    var trackOnly=false
     var plan=cycle(today())
     var split:List<Int> = emptyList()
     var weekStart=1

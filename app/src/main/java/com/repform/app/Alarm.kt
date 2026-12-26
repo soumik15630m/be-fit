@@ -138,6 +138,7 @@ private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getStri
 }
 
 fun Store.alarmDates():Set<String>{
+    if(trackOnly)return emptySet()
     val locked=sessions.mapTo(hashSetOf()){it.i}
     return plan.indices.filter {it !in locked && it !in retired && it!=active?.i}.mapTo(hashSetOf()){plan[it].date}
 }

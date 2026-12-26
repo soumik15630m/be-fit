@@ -21,10 +21,11 @@ import kotlin.math.*
 @Composable fun Training(){
     val c=app
     val s=c.s
-    Heading("Training","30 workouts per cycle"){Round("SlidersHorizontal"){c.equipment()}}
+    Heading("Training",if(s.trackOnly)"Activity log" else "30 workouts per cycle"){Round("SlidersHorizontal"){c.equipment()}}
     Tabs(listOf("Plan","Exercises","History","Weights"),c.tab){ c.tab=it }
     when(c.tab){
         0->{
+            if(s.trackOnly){Unscheduled();return}
             val base=c.idx/30*30
             MissedQueue()
             Link("Pause program","Pause"){c.pauseCalendar()}
@@ -73,7 +74,14 @@ import kotlin.math.*
             Input("",query,hint="Exercise, date, workout or notes"){query=it}
             Link("Personal records","Trophy"){c.recordBook()}
             val log=historyResults(s,query)
-            if(log.isEmpty())Empty("No sessions logged yet\nYour finished workouts will appear here.")
+            if(log.isEmpty()){
+                if(query.isNotBlank())Link("No matches · clear search"){query=""}
+                else {
+                    Empty("Your finished workouts will appear here.")
+                    Link("Log your first set","Plus"){c.go(1,3)}
+                    Link("Start an empty workout"){c.freeWorkout()}
+                }
+            }
             log.reversed().forEachIndexed { i,a->
                 val name=a.label(s)
                 val time=listOfNotNull(a.classification(),a.location,if(a.i==-1)null else clock(a.duration)).joinToString(" · ")

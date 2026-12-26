@@ -5,7 +5,7 @@ import java.time.*
 import java.time.temporal.TemporalAdjusters
 
 internal fun String.weekOf(day:Int)=LocalDate.parse(this).with(TemporalAdjusters.previousOrSame(DayOfWeek.of(day))).toString()
-internal fun Store.pending(i:Int)=i in plan.indices && done(i)==null && i !in retired && active?.i!=i
+internal fun Store.pending(i:Int)=!trackOnly && i in plan.indices && done(i)==null && i !in retired && active?.i!=i
 internal fun Store.missedQueue(date:String=today())=plan.indices.filter {plan[it].date<date && pending(it)}.sortedBy {plan[it].date}
 
 internal fun Store.pausePlan(returnOn:String,from:String=today()):Boolean{
