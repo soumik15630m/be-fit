@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Routine editors keep up to 20 earlier versions per template. Load one into the draft and save to apply it. Export a previewed text sheet with equipment and targets, excluding logs and notes.
+
 - Use the back arrow for one sheet or **X** to close the stack. Closing multiple sheets or leaving an edited text form prompts before dismissal.
 
 - **Exercise weights** supports adjustable increments, a one-set override, and a barbell calculator with collars and matched plate pairs. The existing 100 kg input ceiling remains. Assisted exercises record support separately from added load and exclude it from tonnage. Enter distance per set in metres for loaded carries and timed efforts. Strength charts compare reps at the same load.

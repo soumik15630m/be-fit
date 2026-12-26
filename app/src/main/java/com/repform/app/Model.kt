@@ -237,6 +237,7 @@ class Store {
     val myExercises=mutableMapOf<String,Exercise>()
     val favorites=mutableSetOf<String>()
     val archived=mutableSetOf<String>()
+    val versions=mutableMapOf<String,MutableList<TemplateVersion>>()
     val routines=mutableMapOf<Int,List<Move>>()
     val dayRoutines=mutableMapOf<Int,List<Move>>()
     var active:Session?=null
@@ -375,6 +376,7 @@ class Store {
     fun saveRoutine(type:Int,dayIndex:Int?,moves:List<Move>?) {
         require(type in types.indices && (moves==null || validRoutine(moves)))
         if(dayIndex==null){
+            checkpoint("type/$type",routines[type],moves)
             if(moves==null)routines.remove(type) else routines[type]=moves.toList()
         }else{
             require(dayIndex in plan.indices && active?.i!=dayIndex && done(dayIndex)==null)

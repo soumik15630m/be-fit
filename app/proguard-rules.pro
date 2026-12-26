@@ -6,6 +6,7 @@
             com.repform.app.Kit,
             com.repform.app.Plan,
             com.repform.app.Move,
+            com.repform.app.TemplateVersion,
             com.repform.app.Exercise,
             com.repform.app.Session,
             com.repform.app.Item,

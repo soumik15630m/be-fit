@@ -6,6 +6,21 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun templateCheckpointsSurviveRenamesAndStockResets(){
+        val s=Store()
+        val first=listOf(exercises.getValue("floor").move())
+        val second=listOf(first.single().copy(sets=8))
+        s.saveRoutine(0,null,first)
+        s.saveRoutine(0,null,null)
+        s.saveNamed("A",first)
+        s.saveNamed("B",second,"A")
+        s.savedRoutines.remove("A")
+        val copy=backup(gson.toJson(s))
+        assertEquals(first,copy.versions.getValue("named/B").single().moves)
+        assertEquals(listOf(first,null),copy.versions.getValue("type/0").map {it.moves})
+        assertTrue(second.sheet().contains("8 ×"))
+        assertFalse(second.sheet().contains("kg"))
+    }
     @Test fun restPreviewListsTheEquipmentOnceAndShowsLoadedTargets(){
         val s=Store()
         val plain=s.guide(exercises.values.first {it.gear==0}.id)

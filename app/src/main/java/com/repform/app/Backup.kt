@@ -50,6 +50,11 @@ fun backup(text:String):Store{
     require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves,library) })
     require(s.savedRoutines.all { (name,moves)->name.isNotBlank() && name.length<=100 && validRoutine(moves,library) })
     require(s.weekNames.all {(d,name)->d in s.split.indices && s.split[d]>=0 && name in s.savedRoutines})
+    require(s.versions.all {(key,history)->
+        val stock=key in types.indices.map {"type/$it"}
+        (stock || key.startsWith("named/") && key.removePrefix("named/") in s.savedRoutines) &&
+            history.size<=20 && history.all {it.saved>=0 && (if(it.moves==null)stock else validRoutine(it.moves,library))}
+    })
     require(s.plan.all {it.named==null || it.named in s.savedRoutines})
     require(s.rotation.isEmpty() || (s.split.isEmpty() && s.validRotation(s.rotation)))
     if(s.rotation.isNotEmpty())checkDate(s.rotationStart)

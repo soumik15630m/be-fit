@@ -94,13 +94,13 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
         val available=key.isNotBlank() && key.length<=100 && (key !in s.savedRoutines || (key==original && !duplicate))
         if(!available)Note("Choose a unique routine name.")
         RoutineEditor(draft,true,available,if(duplicate)null else original){
+            s.saveNamed(key,draft.moves,if(duplicate)key else original?:key)
             if(original!=null && !duplicate && original!=key){
                 s.savedRoutines.remove(original)
                 s.renameProgram(original,key)
                 s.weekNames.replaceAll {_,name->if(name==original)key else name}
                 s.plan.replaceAll {if(it.named==original)it.copy(named=key) else it}
             }
-            s.savedRoutines[key]=draft.moves.toList()
             save();close();savedList()
         }
     }
@@ -131,9 +131,29 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
             else c.chooseExercises(moves.mapIndexed {i,m->c.s.guide(m.id,i,m)}){draft.change(moves+it)}
         }
     }
+    if(moves.isNotEmpty())Link("Export lineup","Download"){c.shareLineup(moves)}
     if(draft.previous!=null)Link("Undo last change","Undo2"){draft.undo()}
     if(moves.size<12)Link("Copy from a routine or day"){c.copyInto(draft)}
     if(day==null && (!named || original!=null)){
+        val key=if(named)"named/$original" else "type/${draft.type}"
+        val revisions=c.s.versions[key].orEmpty()
+        if(revisions.isNotEmpty())Link("Revision history · ${revisions.size}","RotateCcw"){c.open("Revision history"){
+            Note("Load a version into the editor to preview it. Save the routine to apply it.")
+            revisions.forEachIndexed {n,v->
+                val prior=v.moves?:stockRoutine(draft.type)
+                Entry("Clock3","#${revisions.size-n} · "+java.text.DateFormat.getDateTimeInstance().format(java.util.Date(v.saved)),
+                    if(v.moves==null)"Original routine" else prior.joinToString {it.exercise.name}){
+                    c.open("Review earlier routine"){
+                        Note(prior.sheet())
+                        Wide("Load into editor"){
+                            draft.change(prior)
+                            draft.follow=v.moves==null
+                            c.back();c.back()
+                        }
+                    }
+                }
+            }
+        }}
         val impacted=c.s.plan.indices.filter {i->
             val p=c.s.plan[i]
             i !in c.s.retired && i !in c.s.dayRoutines && c.s.done(i)==null && c.s.active?.i!=i &&

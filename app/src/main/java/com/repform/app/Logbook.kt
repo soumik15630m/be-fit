@@ -89,7 +89,7 @@ fun MainActivity.saveAsRoutine(a:Session)=open("Save as routine"){
         Link("Update "+plan.label+" template"){open("Update recurring routine?"){
             Note("Unstarted days using this template will change. Custom day overrides and completed workouts stay intact.")
             Wide("Update template"){
-                if(template!=null)s.savedRoutines[template]=moves else s.saveRoutine(plan.type,null,moves)
+                if(template!=null)s.saveNamed(template,moves) else s.saveRoutine(plan.type,null,moves)
                 save();back();back()
             }
             Link("Keep this workout only"){back();back()}
@@ -119,6 +119,7 @@ fun MainActivity.savedList()=open("My routines"){
             moves.forEach { Detail(it.exercise.name,"${it.sets} × ${it.lo}–${it.hi}") }
             Wide("Start workout","Play"){freeWorkout(name,moves)}
             Wide("Edit routine","Pencil",false){editNamed(name)}
+            Link("Export routine","Download"){shareLineup(moves)}
             Link("Duplicate","Plus"){editNamed(name,true)}
             Link("Organize","Settings"){organizeRoutine(name)}
         }
