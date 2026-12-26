@@ -355,7 +355,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **233 · Implemented** — Tell me whether an update failed because of connectivity, rate limits, storage, verification, install permission or cancellation.
 - **234 · Implemented** — Avoid opening a surprise update dialog during a workout. Pause interruptions until the session ends.
 - **235 · Implemented** — Offer “remind me later,” skip this version, a pre-update backup and brief release notes after installation.
-- **236 · Verified** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Passed for 1.2.0 to 1.3.0, 1.3.0 to 1.4.0 1.4.0 to 1.5.0 and 1.5.0 to 1.6.0 on the Android 14 emulator.*
+- **236 · Verified** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Passed each upgrade from 1.2.0 through 1.7.0 on the Android 14 emulator. For 1.6.0 to 1.7.0, the app downloaded the public GitHub asset and Android installed version code 8. The 168 kg workout, paused 00:50 rest and JPEG remained visible. A subsequent cold start retained the stopwatch, countdown, paused rest and photo. The anonymous APK download matched both the local SHA-256 and GitHub digest.*
 - **237 · Implemented** — Include an optional diagnostics report that strips names, photos, health values and notes. Preview the report before sharing.
 
 ## Small usability and accessibility fixes
