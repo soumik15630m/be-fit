@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun damagedRecordCanOnlyBeRecoveredIntoValidatedMerge(){
+        val source=Store()
+        source.day().water=700
+        source.day(today().add(-1)).water=-1
+        val f=listOf("Oats",300.0,10.0,50.0,5.0)
+        source.recipes+=f
+        source.batches["Oats"]=Batch(listOf(Meal(f,200.0,"Breakfast")),200.0,2,0.0)
+        val preview=inspectBackup(gson.toJson(source))
+        assertTrue(preview.skipped.single().contains(today().add(-1)))
+        assertEquals(1,preview.valid.days.size)
+        val local=Store()
+        local.day().water=900
+        val merged=mergeBackup(gson.toJson(local),preview.valid,parts.toSet()).state
+        assertEquals(900,merged.day().water)
+        assertEquals(2,merged.batches.getValue("Oats").portions)
+    }
     @Test fun separateExportsFilterDatesAndOmitPrivateNotes(){
         val s=Store()
         s.prefs.name="Private name"

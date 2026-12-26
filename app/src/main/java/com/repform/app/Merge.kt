@@ -36,10 +36,25 @@ internal fun mergeBackup(current:String,incoming:Store,selected:Set<String>):Imp
     }
     if("My foods" in selected){
         val seen=out.recipes.mapTo(hashSetOf()){it.title.lowercase()}
-        incoming.recipes.forEach {if(seen.add(it.title.lowercase())){out.recipes+=it;added++}else skipped++}
+        incoming.recipes.forEach {food->
+            if(seen.add(food.title.lowercase())){
+                out.recipes+=food
+                incoming.batches[food.title]?.let {out.batches[food.title]=it}
+                added++
+            }else skipped++
+        }
+        incoming.units.forEach {(name,portion)->out.units.putIfAbsent(name,portion)}
     }
     if("Named routines" in selected)for((name,moves) in incoming.savedRoutines){
-        if(moves.all {compatible(it.id)} && out.savedRoutines.putIfAbsent(name,moves)==null)added++ else skipped++
+        if(moves.all {compatible(it.id)} && out.savedRoutines.putIfAbsent(name,moves)==null){
+            val key="named/$name"
+            val versions=incoming.versions[key].orEmpty().filter {v->v.moves?.all {compatible(it.id)}==true}
+            if(versions.isNotEmpty())out.versions[key]=versions.toMutableList()
+            incoming.folders[name]?.let {out.folders[name]=it}
+            if(name in incoming.pinnedRoutines)out.pinnedRoutines.add(name)
+            if(name in incoming.archivedRoutines)out.archivedRoutines.add(name)
+            added++
+        }else skipped++
     }
     return ImportResult(backup(gson.toJson(out)),added,skipped)
 }

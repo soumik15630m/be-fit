@@ -145,7 +145,7 @@ internal fun MainActivity.previewFile(text:String){
     if(!text.startsWith(prefix)){
         lifecycleScope.launch {
             val candidate=withContext(Dispatchers.Default){runCatching {backup(text)}.getOrNull()}
-            if(candidate==null)msg("Invalid Repform backup. Your current data was kept.") else compareBackup(candidate)
+            if(candidate==null)inspectInvalid(text) else compareBackup(candidate)
         }
         return
     }
@@ -159,16 +159,34 @@ internal fun MainActivity.previewFile(text:String){
             val key=password
             val owner=modals.last()
             lifecycleScope.launch {
-                val candidate=withContext(Dispatchers.Default){runCatching {backup(unlock(text,key))}.getOrNull()}
+                val decoded=withContext(Dispatchers.Default){runCatching {unlock(text,key)}.getOrNull()}
+                val candidate=withContext(Dispatchers.Default){decoded?.let {runCatching {backup(it)}.getOrNull()}}
                 busy=false
                 if(owner!==modals.lastOrNull())return@launch
-                if(candidate==null)msg("Incorrect password or damaged backup. Try another copy.")
+                if(decoded==null)msg("Incorrect password or damaged backup. Try another copy.")
+                else if(candidate==null){back();inspectInvalid(decoded)}
                 else {back();compareBackup(candidate)}
             }
         }
     }
 }
-private fun MainActivity.compareBackup(candidate:Store,merge:ImportResult?=null):Unit=open("Verified backup"){
+private suspend fun MainActivity.inspectInvalid(text:String){
+    val result=withContext(Dispatchers.Default){runCatching {inspectBackup(text)}.getOrNull()}
+    if(isDestroyed)return
+    open("Backup needs attention"){
+        Note("Local data is unchanged. Your original file has not been modified.")
+        if(result==null)Note("The format, plan or settings could not be validated. Try another backup or an earlier local copy.")
+        else{
+            Note("Cannot restore these entries. Check their dates, values and exercise references. A damaged entry excludes its entire day or workout.")
+            result.skipped.take(50).forEach {Note(it)}
+            if(result.skipped.size>50)Note("More invalid entries · ${result.skipped.size-50}")
+            Note("Only validated records can be merged. This keeps your current plan and settings.")
+            Wide("Review recoverable entries"){compareBackup(result.valid,recovery=true)}
+        }
+        Link("Choose another file"){back();restore()}
+    }
+}
+private fun MainActivity.compareBackup(candidate:Store,merge:ImportResult?=null,recovery:Boolean=false):Unit=open(if(recovery)"Recover records" else "Verified backup"){
     fun summary(data:Store)=with(data){
         "${sessions.size} planned workouts · ${quickLogs.size} extra logs · ${days.size} days · ${pics.size} photos\n"+
         "${plan.first().date} to ${plan.last().date} · ${savedRoutines.size} named routines · ${custom.size} weights\n"+
@@ -176,10 +194,10 @@ private fun MainActivity.compareBackup(candidate:Store,merge:ImportResult?=null)
     }
     H("On this phone");Note(summary(s))
     H(if(merge==null)"Incoming" else "After merge");Note(summary(candidate))
-    var selecting by remember {mutableStateOf(false)}
+    var selecting by remember {mutableStateOf(recovery)}
     var busy by remember {mutableStateOf(false)}
     if(merge==null){
-        Tick("Merge selected categories instead of replacing",selecting){if(!busy)selecting=it}
+        if(!recovery)Tick("Merge selected categories instead of replacing",selecting){if(!busy)selecting=it}
         if(selecting){
             val categories=remember {parts.toMutableStateList()}
             parts.forEach {name->Tick(name,name in categories){if(it)categories.add(name) else categories.remove(name)}}
