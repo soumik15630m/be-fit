@@ -94,19 +94,25 @@ fun MainActivity.calendar()=open("Workout calendar"){
     val state=app.s
     var selection by remember {mutableStateOf(LocalDate.now())}
     val month=YearMonth.from(selection)
-    val offset=month.atDay(1).dayOfWeek.value-1
+    val offset=(month.atDay(1).dayOfWeek.value-state.weekStart+7)%7
+    var view by remember {mutableIntStateOf(0)}
+    Tabs(listOf("Month","Week","Agenda"),view,true){view=it}
+    val labels=listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday")
+    Choice("Start of week",labels[state.weekStart-1],labels){state.weekStart=labels.indexOf(it)+1;save()}
+    DateBox(selection.toString(),"Jump to date"){selection=LocalDate.parse(it)}
     val scheduled=state.plan.indices.groupBy {state.plan[it].date}
     val completed=state.sessions.map {it.i}.toSet()
     val logged=state.trainingLog().groupBy {it.date}
     fun missed(i:Int)=state.plan[i].date<today() && i !in completed && i!=state.active?.i && i !in state.retired
     val accent=LocalPalette.current.accent
+    if(view==0){
     Flex {
         Round("ChevronLeft"){selection=month.minusMonths(1).atDay(1)}
         H(selection.toString().date("MMMM yyyy"),size=18)
         Round("ChevronRight"){selection=month.plusMonths(1).atDay(1)}
     }
     Gap(12)
-    Flex {for(d in "MTWTFSS")Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Txt(d.toString(),13,true,Sub)}}
+    Flex {for(i in 0..6)Box(Modifier.weight(1f),contentAlignment=Alignment.Center){Txt(labels[(state.weekStart-1+i)%7].take(2),13,true,Sub)}}
     repeat((offset+month.lengthOfMonth()+6)/7){r->
         Row {
             repeat(7){col->
@@ -122,22 +128,35 @@ fun MainActivity.calendar()=open("Workout calendar"){
                         plan.any { it !in completed }->Ink
                         else->Sub
                     }
-                    Column(Modifier.weight(1f).height(46.dp).padding(2.dp).clip(soft)
+                    Column(Modifier.weight(1f).heightIn(min=52.dp).padding(2.dp).clip(soft)
                         .background(if(selection==d)accent.copy(.14f) else Color.Transparent)
                         .clickable {selection=d}.padding(top=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                        Txt("$num",15,d==LocalDate.now(),color)
-                        if(color!=Sub)Dot(color)
+                        Txt(if(d==selection)"[$num]" else "$num",15,d==LocalDate.now(),color)
+                        Txt(state.markers(key,plan,logged[key].orEmpty()),11,true,color)
                     }
                 }
             }
         }
     }
-    Gap(8)
+    }else{
+        val start=if(view==1)selection.toString().weekOf(state.weekStart) else selection.toString()
+        val span=if(view==1)7 else 30
+        Flex {
+            Link("Previous"){selection=selection.minusDays(span.toLong())}
+            Link("Next"){selection=selection.plusDays(span.toLong())}
+        }
+        for(n in 0 until span){
+            val date=start.add(n)
+            val items=scheduled[date].orEmpty()
+            val codes=state.markers(date,items,logged[date].orEmpty())
+            if(view==1 || codes.isNotEmpty())Entry("CalendarDays",date.date("EEE d MMM")+" · "+codes,
+                items.joinToString {state.plan[it].label}.ifEmpty {"No scheduled workout"}){selection=LocalDate.parse(date);view=0}
+        }
+    }
+    Note("P planned · ! missed · × skipped · ✓ logged · ½ shortened · Q quick · W walk · C cardio · [ ] selected")
     Flex {
-        Txt("Logged",13,true,accent)
-        Txt("Missed",13,true,Red)
-        Txt("Planned",13,true)
         Chip("Today"){selection=LocalDate.now()}
+        Link("Export pending dates","Download"){export("plan.ics",s.ical())}
     }
     val monthKey=month.toString()
     val trained=logged.keys.count {it.startsWith(monthKey)}
@@ -161,6 +180,9 @@ fun MainActivity.calendar()=open("Workout calendar"){
         }
         Entry("Dumbbell",p.label+" · Day "+p.num,status,first=true){if(done!=null)review(done) else go(0,i=i)}
     }
+    state.days[day]?.let {d->d.cardio.forEachIndexed {i,x->
+        Entry("Footprints",x.kind,x.durationLabel()){editActivity(d,i)}
+    }}
     for(a in logged[day].orEmpty()){
         val title=a.label(state)
         Entry("CircleCheck",title,"${a.logged().size.quantity("set")} · ${a.volume().fmt()} kg",first=true){review(a)}

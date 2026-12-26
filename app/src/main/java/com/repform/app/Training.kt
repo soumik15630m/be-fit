@@ -25,6 +25,8 @@ import kotlin.math.*
     when(c.tab){
         0->{
             val base=c.idx/30*30
+            MissedQueue()
+            Link("Pause program","Pause"){c.pauseCalendar()}
             Btn("Edit routines",icon="SlidersHorizontal",primary=false){c.routineList()}
             Flex {
                 Link("Empty workout","Plus"){c.freeWorkout()}
@@ -160,6 +162,11 @@ fun MainActivity.schedule(i:Int){
     open("Reschedule day "+s.plan[i].num){
         var date by remember {mutableStateOf(maxOf(today(),s.plan[i].date))}
         DateBox(date,"New training date"){date=it}
+        val other=s.plan.indices.firstOrNull {it!=i && s.plan[it].date==date}
+        if(other!=null && s.pending(other))Wide("Swap dates with "+s.plan[other].label,primary=false){
+            s.plan[other].date=s.plan[i].date;s.plan[i].date=date;save();go(1)
+        }
+        Link("Skip this day","SkipForward"){s.retired.add(i);save();go(1)}
         Wide("Move only this workout","CalendarDays",false,enabled=s.plan.indices.none {it!=i && s.plan[it].date==date}){
             s.plan[i].date=date;save();close()
         }
@@ -203,7 +210,7 @@ fun MainActivity.start(i:Int){
         var practice by remember {mutableStateOf(false)}
         Tick("Technique practice · no records or progression",practice){practice=it}
         fun begin(){s.active=Session(i,s.lineup(i,adjust),title=p.named,practice=practice,location=s.locationName());s.timer=null;resumeWorkout()}
-        Wide("Begin ${state.lineup(i,adjust).size} exercises","Play"){
+        Wide("Begin "+state.lineup(i,adjust).size.quantity("exercise"),"Play"){
             if(s.timer!=null)open("Timer running"){Note("Starting this session will stop the current timer.");Wide("Stop timer and begin"){begin()}}
             else begin()
         }
@@ -283,7 +290,7 @@ fun MainActivity.queue(a:Session)=open("Workout lineup"){
     Tick("Technique practice",a.practice){a.practice=it;save()}
     Link("Save as routine","Plus"){saveAsRoutine(a)}
     if(a.log.isNotEmpty())Link("Edit logged sets","Pencil"){editLoggedSets(a)}
-    a.items.forEachIndexed { i,x->Entry("Dumbbell",x.e.name,"${a.sets(x).size}/${x.sets} sets",first=i==0){jump(a,i)} }
+    a.items.forEachIndexed { i,x->Entry("Dumbbell",x.e.name,"${a.sets(x).count { !it.skip }}/"+x.sets.quantity("set"),first=i==0){jump(a,i)} }
     Link("Discard this session",color=Red){open("Discard session?"){
         Note("This removes this unfinished session and all its sets.")
         Wide("Discard session",primary=false){s.active=null;s.timer=null;save();go(0)}

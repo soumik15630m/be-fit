@@ -21,7 +21,7 @@ fun MainActivity.routineList()=open("Edit routines"){
     types.forEachIndexed { type,label->
         val moves=state.routine(type)
         val status=if(type in state.routines)"Custom" else "Original"
-        Entry(if(type==3)"Wind" else "Dumbbell",label,"$status · ${moves.size} exercises · ${moves.sumOf {it.sets}} sets","Pencil",type==0){
+        Entry(if(type==3)"Wind" else "Dumbbell",label,"$status · "+moves.size.quantity("exercise")+" · "+moves.sumOf {it.sets}.quantity("set"),"Pencil",type==0){
             editRoutine(type)
         }
     }
@@ -125,7 +125,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
             else "Changes apply to this day only. It will keep its own lineup when the recurring routine changes.")
     }else if(!named)Note("Applies to unstarted ${types[draft.type]} days across cycles. Days with their own lineup stay unchanged.")
     Flex {
-        Eyebrow("${moves.size} moves · ${moves.sumOf {it.sets}} sets")
+        Eyebrow(moves.size.quantity("move")+" · "+moves.sumOf {it.sets}.quantity("set"))
         Link("Add exercise","Plus"){
             if(moves.size==12)c.msg("Up to 12 exercises per routine")
             else c.chooseExercises(moves.mapIndexed {i,m->c.s.guide(m.id,i,m)}){draft.change(moves+it)}
@@ -145,7 +145,15 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
         }}
     }
     if(moves.isNotEmpty()){
-        val seconds=moves.sumOf {m->m.sets*(if(m.exercise.sec)m.hi else m.hi*c.s.prefs.tempo.sum())*(if(m.exercise.side)2 else 1)+(m.sets-1)*(m.rest?:c.s.prefs.rest)}
+        val seconds=c.s.estimate(moves)
+        val anchor=day?.let {c.s.plan[it].date}?:today()
+        val start=anchor.weekOf(c.s.weekStart)
+        val weekly=c.s.plan.indices.filter {c.s.plan[it].date in start..start.add(6) && it !in c.s.retired}.flatMap {i->
+            val p=c.s.plan[i]
+            val applies=if(day!=null)i==day else i !in c.s.dayRoutines && (if(named)original!=null && original==p.named else p.type==draft.type && p.named==null)
+            if(applies && c.s.pending(i))moves else c.s.scheduledMoves(i)
+        }
+        Note("Week of "+start.date()+" · Primary sets\n"+weekly.groupBy {it.exercise.muscles.first()}.map {(muscle,ms)->muscle+" "+ms.sumOf {it.sets}}.joinToString(" · "))
         Note("About ${(seconds+59)/60} min at your tempo, excluding setup. Long-press a number and drag to move a block.")
     }
     moves.forEachIndexed { index,move->

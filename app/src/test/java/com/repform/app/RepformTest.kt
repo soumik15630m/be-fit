@@ -6,6 +6,23 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun pausedCalendarAndExportKeepPlanIndices(){
+        val s=Store()
+        val start="2026-02-01"
+        s.plan=cycle(start)
+        s.retired+=1
+        assertTrue(s.pausePlan(start.add(7),start))
+        assertEquals(start.add(7),s.plan.first().date)
+        assertEquals(1,s.plan.first().num)
+        assertEquals("2026-01-26",start.weekOf(1))
+        assertEquals(start,start.weekOf(7))
+        assertEquals(29,Regex("BEGIN:VEVENT").findAll(s.ical()).count())
+        assertTrue(s.ical().contains("DATE:20260208"))
+        assertTrue(s.missedQueue(start.add(7)).isEmpty())
+        val totals=s.periodTotals(start..start.add(7))
+        assertEquals(2,totals["Planned sessions"])
+        assertEquals(1,totals["Skipped workouts"])
+    }
     @Test fun drinkEditsPreserveLegacyTotalsAndCaffeine(){
         val d=Day(water=350)
         assertTrue(d.replaceDrink(-1,Drink(250,"08:00","Coffee",80)))

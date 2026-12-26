@@ -118,6 +118,8 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
         2->if(s.prefs.quiet)Note("Progress photos are hidden by quiet mode.") else Photos()
         else->{
             val report=s.report()
+            Panel("Plan vs actual"){PeriodReport()}
+            Gap(12)
             Panel("Last 30 days"){
                 report.forEach { (k,v)->Detail(k,v) }
                 Wide("Save report","Download",false){c.export("report.txt","Last 30 days\n"+report.entries.joinToString("\n"){it.key+"  "+it.value}+"\n"+s.insights())}

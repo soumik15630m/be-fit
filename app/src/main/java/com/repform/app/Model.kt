@@ -192,6 +192,7 @@ class Store {
     var startConfirmed=false
     var plan=cycle(today())
     var split:List<Int> = emptyList()
+    var weekStart=1
     val weekNames=mutableMapOf<Int,String>()
     var rotation:List<String> = emptyList()
     var rotationStart=""
@@ -251,9 +252,9 @@ class Store {
         finished.addAll(retired)
         if(split.isNotEmpty() || rotation.isNotEmpty()){
             val date=today()
-            plan.indices.firstOrNull {it !in finished && plan[it].date>=date}?.let {return it}
+            plan.indices.filter {it !in finished && plan[it].date>=date}.minByOrNull {plan[it].date}?.let {return it}
         }
-        return plan.indices.firstOrNull { it !in finished }?:plan.lastIndex
+        return plan.indices.filter {it !in finished}.minByOrNull {plan[it].date}?:plan.lastIndex
     }
     fun streak(date:String=today()):Int {
         val completed=sessions.filter {it.date<=date}.map {it.i}.toSet()
@@ -262,7 +263,7 @@ class Store {
     }
     fun scheduledMoves(i:Int)=dayRoutines[i]?:plan[i].named?.let {savedRoutines[it]}?:routine(plan[i].type)
     fun shift(i:Int,date:String):Boolean {
-        val fixed=(sessions+listOfNotNull(active)).map { it.i }.filter {it>=0}.toSet()
+        val fixed=(sessions+listOfNotNull(active)).map { it.i }.filter {it>=0}.toSet()+retired
         val blocked=fixed.map { plan[it].date }.toSet()
         val prev=(i-1 downTo 0).firstOrNull { it !in fixed }
         if(i in fixed||date in blocked||prev!=null && date<=plan[prev].date)return false

@@ -84,7 +84,7 @@ import java.time.LocalDate
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))){
         Photo(0,true,Modifier.matchParentSize())
         Column(Modifier.padding(21.dp)){
-            Eyebrow("REPFORM · 30 DAYS");Gap(7)
+            Eyebrow("REPFORM · 30 WORKOUTS");Gap(7)
             Txt("YOUR PROGRAM",size,true,font=display,line=size*1.05f,spacing=-size*.025f)
             Gap(7);Txt("Push, pull, legs & mobility",14,line=22f)
         }
@@ -137,6 +137,20 @@ import java.time.LocalDate
         else if(width>365)Txt(plan.date.date("EEEE, d MMMM"),12,color=Sub,spacing=-.24f,modifier=Modifier.offset(y=4.dp))
     }
     val swipe=Modifier.daySwipe { c.idx=(c.idx+it).coerceIn(s.plan.indices) }
+    val restDay=!preview && active==null && done==null && plan.date>today() && i !in s.retired
+    if(!preview){
+        val completed=s.trainingLog().filter {it.date==today() && it.i!=-1}
+        completed.lastOrNull()?.let {last->
+            Entry("CircleCheck","Today · "+completed.sumOf {it.logged().size}.quantity("set"),
+                completed.sumOf {it.volume()}.fmt()+" kg · Review "+last.label(s),first=true){c.review(last)}
+        }
+        MissedQueue()
+    }
+    if(restDay){
+        QuickWalk()
+        Entry("HeartPulse","Recovery check-in","Up next · "+plan.date.date("EEE d MMM yyyy"),first=true){c.log("sleep")}
+        Gap(10)
+    }
     val size=(width*.14f).roundToInt().coerceIn(52,68)
     Box(Modifier.fillMaxWidth().heightIn(min=254.dp).clip(shape).border(1.dp,theme.line,shape).then(swipe),contentAlignment=Alignment.CenterStart){
         Photo(n,modifier=Modifier.matchParentSize())
@@ -154,16 +168,20 @@ import java.time.LocalDate
             val gray=Color(0xffd3d5d8)
             Row(verticalAlignment=Alignment.CenterVertically){
                 Icon("Clock3",15,gray);Space(5)
-                Txt(if(customized)"${list.sumOf { it.sets }} sets" else "${listOf(40,45,45,15)[n]} min",13,color=gray);Space(10)
+                val estimate=s.estimate(list.map {Move(it.id,it.sets,it.lo,it.hi,it.rest)})
+                Txt("~${(estimate+59)/60} min",13,color=gray);Space(10)
                 Box(Modifier.size(4.dp).background(Sub,CircleShape));Space(10)
-                Icon("Dumbbell",15,gray);Space(5);Txt("${list.size} exercises",13,color=gray)
+                Icon("Dumbbell",15,gray);Space(5);Txt(list.size.quantity("exercise"),13,color=gray)
             }
-            Gap(22)
-            Btn(if(i in s.retired)"Reopen skipped day" else if(done!=null)"Review workout" else if(active!=null)"Resume workout" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
+            Gap(6)
+            Txt(listOfNotNull(s.locationName(),if(s.prefs.body)"Bodyweight swaps" else null,if(s.prefs.order && !customized)"Plate order" else null,
+                if(plan.date==today() && s.day().level()>0)"Readiness adjustment" else null).joinToString(" · "),13,color=gray)
+            Gap(10)
+            Btn(if(i in s.retired)"Reopen skipped day" else if(done!=null)"Review workout" else if(active!=null)"Resume workout" else if(restDay)"Start early" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
         }
     }
     Gap(12)
-    QuickWalk()
+    if(!restDay)QuickWalk()
     QuickEntries()
     Flex {
         Link("Empty workout","Plus"){c.freeWorkout()}

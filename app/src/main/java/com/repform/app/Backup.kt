@@ -41,6 +41,7 @@ fun backup(text:String):Store{
     require(p.alarmDays.isEmpty() || (p.alarm.isNotBlank() && p.alarm.length==5 && p.alarmDays.length<=7 && p.alarmDays.all {it in '1'..'7'}))
     require(s.plan.size in 30..30000 && s.plan.size%30==0)
     require(s.split.isEmpty() || validWeek(s.split))
+    require(s.weekStart in 1..7)
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
     s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
     require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves,library) })

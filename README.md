@@ -31,6 +31,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Train → Calendar** switches among month, week and agenda views. Set the week start, jump to a date or export unstarted sessions as an iCalendar file. Open a day to swap, move, skip or shift the remaining plan. **Pause program** shifts upcoming days and silences workout reminders during a break.
+- **Body → Report** compares a chosen date range against an equal prior period. The calendar week compares the same weekdays last week. Planned sets and minutes are estimates from the current templates.
+
 - **Today** has shortcuts for repeat workouts, weight, meals and drinks. Set a fluid goal and preferred bottle sizes. Each drink has an editable volume, time, type and optional caffeine amount. Previously recorded totals remain intact.
 - **Nutrition** supports training-day targets, meal subtotals, quick entries, saved meals and copying servings across dates. Only days marked complete enter weekly target comparisons. Quiet mode in personal settings hides progress photos, streaks, record alerts and nutrition totals.
 
