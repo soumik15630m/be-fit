@@ -2,7 +2,7 @@
 
 The 272 requests below preserve the order and wording of the 1.2.0 review. References to current behavior describe that baseline. The first ten overlap the detailed requests. Counts describe requests, not distinct features.
 
-Implemented 256 · Verified 2 · Partial 2 · Open 0 · Verify 9 · Deferred 3
+Implemented 257 · Verified 2 · Partial 1 · Open 0 · Verify 9 · Deferred 3
 
 **Implemented** means the feature is available in the current source. Changes after 1.8.0 are unreleased. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
 
@@ -239,7 +239,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **125 · Implemented** — Add a dedicated walk history with start and stop times, edits, deletion with undo, notes and weekly or monthly charts.
 - **126 · Implemented** — Retain exact durations for short walks. A few seconds currently become at least one minute, which can distort totals and exports.
 - **127 · Implemented** — Handle midnight explicitly. A walk from 23:55 to 00:15 currently credits every step and minute to the start date.
-- **128 · Partial** — Recover interrupted walks with their last reliable timestamp. Offer resume, save or discard before counting a potentially long inactive gap. *Timer walks also checkpoint on screen exit and during use. Recovery excludes the offline gap and offers resume, save or discard. Real step-counter and detector process-loss testing remains.*
+- **128 · Implemented** — Recover interrupted walks with their last reliable timestamp. Offer resume, save or discard before counting a potentially long inactive gap. *After 1.8.0, recovery checkpoints the last valid sensor time across midnight, excludes offline time and rejects pre-resume readings and commands. A cold Android 14 restore saved 80 synthetic steps and 01:00 from a five-minute interruption. Counter and detector resume tests used synthetic events. Hardware checks remain under 130–132.*
 - **129 · Implemented** — Catch up on delayed sensor events before finalizing a walk. Surface uncertainty if the last reading is stale.
 - **130 · Verify** — Compare a counted route with the display on, locked, in a pocket, under battery saver and after more than 30 idle minutes. Test both sensor types.
 - **131 · Verify** — Test notification Stop after process recreation, permission loss, reboot and app update. Verify exactly one saved walk and no orphaned notification.

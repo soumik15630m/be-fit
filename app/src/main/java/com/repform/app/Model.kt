@@ -534,23 +534,32 @@ data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=to
     val zoneId:String?=java.time.ZoneId.systemDefault().id,val dayTimes:Map<String,Long>?=null,
     val daySteps:Map<String,Int>?=null,val uncertain:Boolean=false,val interrupted:Boolean=false,
     val goal:WalkGoal?=null,val goalMark:Double=0.0,val gps:Boolean=false,val heart:Boolean=false,
-    val track:List<Fix>?=null,val pulses:List<Pulse>?=null){
+    val track:List<Fix>?=null,val pulses:List<Pulse>?=null,val resumedAt:Long=0){
     fun idleMs(time:Long)=if(autoPause && movingAt>0)(time-movingAt-60000).coerceAtLeast(0) else 0L
     fun activeMs(time:Long=now()):Long{
         val until=if(paused>0)paused else time
         return (until-id-breaks-idleMs(until)).coerceAtLeast(0)
     }
-    fun recover()=copy(interrupted=true,paused=if(paused>0)paused else maxOf(id,reading,movingAt,id+breaks,track?.lastOrNull()?.at?:0L,pulses?.lastOrNull()?.at?:0L))
-    fun acceptsCommand(walkId:Long,expectedPause:Long)=walkId==id && paused==expectedPause
+    fun recover():Walk{
+        if(paused>0)return copy(interrupted=true)
+        val last=maxOf(id,reading,movingAt,id+breaks,resumedAt,track?.lastOrNull()?.at?:0L,pulses?.lastOrNull()?.at?:0L)
+        return checkpointDay(last).copy(interrupted=true,paused=last,baseline=-1)
+    }
+    fun acceptsCommand(walkId:Long,expectedPause:Long,expectedResume:Long=0)=
+        walkId==id && paused==expectedPause && resumedAt==expectedResume
     fun sample(raw:Int,detector:Boolean,time:Long):Walk{
-        if(paused>0)return this
+        if(paused>0 || time<resumedAt || time<reading)return this
+        if(time<id || time<movingAt){
+            // A cached boot total can seed a new walk, never a resumed one.
+            return if(!detector && resumedAt==0L && baseline<0)count(raw) else this
+        }
         val w=checkpointDay(time)
         val next=if(detector)w.copy(steps=steps+1) else w.count(raw)
         if(next.steps==steps)return next.copy(reading=time)
         return next.copy(reading=time,movingAt=time,breaks=breaks+idleMs(time))
     }
     fun toggle(time:Long=now())=if(paused==0L)checkpointDay(time).copy(paused=time)
-        else copy(interrupted=false,paused=0,breaks=breaks+idleMs(paused)+(time-paused).coerceAtLeast(0),baseline=-1,reading=0,movingAt=time)
+        else copy(interrupted=false,paused=0,breaks=breaks+idleMs(paused)+(time-paused).coerceAtLeast(0),baseline=-1,reading=0,movingAt=time,resumedAt=time)
             .checkpointResume(paused,time)
     private fun checkpointResume(from:Long,to:Long):Walk{
         val extra=copy(movingAt=from).checkpointDay(to)

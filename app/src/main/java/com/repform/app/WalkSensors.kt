@@ -58,7 +58,7 @@ internal class WalkSensors(private val service:WalkService,private val save:(Wal
         val w=WalkService.current?:return
         val at=now()-(SystemClock.elapsedRealtimeNanos()-event.timestamp)/1000000
         val value=event.values[0].toInt()
-        if(!w.heart || w.paused!=0L || at<w.id || value !in 1..300 || event.accuracy<=0)return
+        if(!w.heart || w.paused!=0L || at<maxOf(w.id,w.resumedAt) || value !in 1..300 || event.accuracy<=0)return
         if(at-(w.pulses?.lastOrNull()?.at?:0)<5000)return
         save(w.copy(pulses=w.pulses.orEmpty()+Pulse(at,value)))
     }

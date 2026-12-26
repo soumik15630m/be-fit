@@ -5,17 +5,35 @@ import android.os.*
 
 // Invoke only on a disposable emulator. Uses platform instrumentation directly.
 class LockScreenChecks:Instrumentation(){
+    private var scenario="rest"
     override fun onCreate(arguments:Bundle?){
+        scenario=arguments?.getString("scenario")?:"rest"
         super.onCreate(arguments)
         if(arguments?.getString("disposable")=="yes")start()
         else finish(Activity.RESULT_CANCELED,Bundle().apply {putString("stream","Disposable emulator required")})
     }
 
     override fun onStart(){
-        val result=runCatching {checkRest()}
+        val result=runCatching {
+            when(scenario){
+                "rest"->checkRest()
+                "walk"->seedWalk()
+                else->error("Unknown scenario")
+            }
+        }
         finish(if(result.isSuccess)Activity.RESULT_OK else Activity.RESULT_CANCELED,Bundle().apply {
-            putString("stream",result.exceptionOrNull()?.stackTraceToString()?:"Screen-off rest and actions passed")
+            putString("stream",result.exceptionOrNull()?.stackTraceToString()?:"$scenario passed")
         })
+    }
+
+    // Exit before launching the app to exercise a real cold restore without
+    // needing a physical sensor. The fixture is one minute of a five-minute gap.
+    private fun seedWalk(){
+        val prefs=targetContext.getSharedPreferences("walk",0)
+        check(!prefs.contains("active"))
+        val at=System.currentTimeMillis()-300000
+        val w=Walk(at,0).sample(700,false,at).sample(780,false,at+60000)
+        check(prefs.edit().putString("active",gson.toJson(w)).commit())
     }
 
     private fun checkRest(){

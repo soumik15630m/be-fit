@@ -34,7 +34,7 @@ internal fun List<Fix>.splits():List<Long>{
 }
 
 internal fun Walk.withFix(f:Fix,accuracy:Float):Walk{
-    if(paused>0 || !gps || f.at<maxOf(id,movingAt.takeIf {reading==0L}?:0L) || !f.valid() || accuracy !in 0f..35f)return this
+    if(paused>0 || !gps || f.at<maxOf(id,resumedAt,movingAt.takeIf {reading==0L}?:0L) || !f.valid() || accuracy !in 0f..35f)return this
     val prev=track?.lastOrNull()
     if(prev!=null && !f.gap){
         val dt=f.at-prev.at

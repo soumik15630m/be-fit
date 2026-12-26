@@ -6,6 +6,36 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun recoveredCounterAndDetectorIgnoreOfflineEventsAndCommands(){
+        val start=Walk(1000,0,gps=true,heart=true).sample(100,false,500).sample(112,false,11000)
+        assertEquals(12,start.steps)
+        val paused=gson.fromJson(gson.toJson(start),Walk::class.java).recover()
+        val resumed=paused.toggle(500000)
+        assertEquals(10000L,resumed.activeMs(500000))
+        assertFalse(resumed.acceptsCommand(start.id,0,0))
+        assertTrue(resumed.acceptsCommand(start.id,0,500000))
+        assertSame(resumed,resumed.sample(400,false,450000))
+        assertSame(resumed,resumed.sample(1,true,480000))
+        val fresh=resumed.sample(500,false,501000).sample(503,false,503000)
+        assertEquals(15,fresh.steps)
+        assertSame(fresh,fresh.withFix(Fix(450000,12.0,77.0,null,true),4f))
+        assertEquals(13000L,fresh.recover().activeMs(900000))
+        val detector=resumed.sample(1,true,501000).sample(1,true,502000)
+        assertEquals(14,detector.steps)
+        assertEquals(12000L,detector.recover().activeMs(900000))
+    }
+
+    @Test fun recoveryUsesLastReliableSampleEvenAcrossMidnight(){
+        val at=java.time.Instant.parse("2026-06-01T23:59:00Z").toEpochMilli()
+        val w=Walk(at,8,date="2026-06-01",reading=at+40000,zoneId="UTC",
+            pulses=listOf(Pulse(at+70000,83))).recover()
+        assertEquals(at+70000,w.paused)
+        val saved=w.parts(at+600000)
+        assertEquals(listOf(60000L,10000L),saved.map {it.second.millis()})
+        assertEquals(listOf(8,0),saved.map {it.second.steps})
+        val resumed=w.toggle(at+86400000)
+        assertEquals(70000L,resumed.recover().parts(at+90000000).sumOf {it.second.millis()})
+    }
     @Test fun protectedRestSkipRequiresFreshSecondTap(){
         assertTrue(confirmSkip(false,0,750))
         assertFalse(confirmSkip(true,0,750))

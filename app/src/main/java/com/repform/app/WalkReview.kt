@@ -82,8 +82,12 @@ internal fun MainActivity.recoverInterruptedWalk():Boolean{
     open("Interrupted walk"){
         Note("Paused at ${stampTime(paused.paused)} · ${paused.steps} steps · ${clock((paused.activeMs()/1000).toInt())}. Time after the last reliable reading is excluded.")
         fun command(action:String){
-            if(WalkService.current?.id?.let {it!=paused.id}==true || !storage.contains("active")){back();return}
-            if(action==WalkService.TOGGLE && WalkService.current?.paused==0L){back();return}
+            val saved=storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java)}
+            if(saved?.acceptsCommand(paused.id,paused.paused,paused.resumedAt)!=true){
+                back()
+                msg("Walk changed. Review the latest state.")
+                return
+            }
             runCatching {startService(walkIntent(paused,action))}.onFailure {
                 msg("Walk remains paused. Try again with Repform open.")
                 return

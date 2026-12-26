@@ -22,8 +22,8 @@ fun Context.stepSensor():Sensor? {
 fun Context.canTrack()=Build.VERSION.SDK_INT<29 || ContextCompat.checkSelfPermission(this,Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED
 
 internal fun Context.walkIntent(w:Walk,action:String)=Intent(this,WalkService::class.java)
-    .setAction(action).setData(android.net.Uri.parse("repform:walk/${w.id}/${w.paused}"))
-    .putExtra("walkId",w.id).putExtra("paused",w.paused)
+    .setAction(action).setData(android.net.Uri.parse("repform:walk/${w.id}/${w.paused}/${w.resumedAt}"))
+    .putExtra("walkId",w.id).putExtra("paused",w.paused).putExtra("resumedAt",w.resumedAt)
 
 class WalkService:Service(),SensorEventListener2 {
     companion object {
@@ -131,7 +131,7 @@ class WalkService:Service(),SensorEventListener2 {
         // Pause must match the recovered state so it cannot accidentally resume.
         val expected=if(action==STOP)source else existing
         if(action!=null && expected?.acceptsCommand(intent!!.getLongExtra("walkId",-1),
-            intent.getLongExtra("paused",-1))!=true){
+            intent.getLongExtra("paused",-1),intent.getLongExtra("resumedAt",0))!=true){
             if(current!=null)return START_STICKY
             if(existing==null){stopSelf();return START_NOT_STICKY}
             // Never interpret a queued pause from before process loss as resume.
@@ -197,7 +197,7 @@ class WalkService:Service(),SensorEventListener2 {
             lastWidget=SystemClock.elapsedRealtime()
             writer.execute {applicationContext.refreshWidget()}
         }
-        if(SystemClock.elapsedRealtime()-lastNotice>1500){
+        if(refresh || SystemClock.elapsedRealtime()-lastNotice>1500){
             notifications.notify(17,notification(w))
             lastNotice=SystemClock.elapsedRealtime()
         }
@@ -209,12 +209,8 @@ class WalkService:Service(),SensorEventListener2 {
         val raw=event.values[0].toInt()
         val time=now()-(SystemClock.elapsedRealtimeNanos()-event.timestamp).coerceAtLeast(0)/1000000L
         if(stoppingAt>0 && time>stoppingAt)return
-        if(time<w.id || time<w.reading || time<w.movingAt){
-            // The cumulative counter may immediately return its last pre-walk value.
-            if(w.baseline<0 && event.sensor.type==Sensor.TYPE_STEP_COUNTER)update(w.count(raw))
-            return
-        }
-        update(w.sample(raw,event.sensor.type==Sensor.TYPE_STEP_DETECTOR,time))
+        val next=w.sample(raw,event.sensor.type==Sensor.TYPE_STEP_DETECTOR,time)
+        if(next!==w)update(next)
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int)=Unit
     override fun onBind(intent:Intent?)=null
