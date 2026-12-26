@@ -6,6 +6,17 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun foodLabelsKeepOriginalPortionAndPreparation(){
+        val s=Store()
+        val f=listOf("Rice bowl",120.0,1.0,29.0,0.0)
+        s.recipes.add(f)
+        val label=FoodLabel(200.0,listOf(240.0,2.0,58.0,0.0),"Drained")
+        s.labels[f.title]=label
+        val copy=backup(gson.toJson(s))
+        assertEquals(label,copy.labels[f.title])
+        assertEquals("Drained · Rice bowl",copy.foodTitle(f))
+        assertFalse(label.copy(grams=10.0).valid())
+    }
     @Test fun damagedRecordCanOnlyBeRecoveredIntoValidatedMerge(){
         val source=Store()
         source.day().water=700

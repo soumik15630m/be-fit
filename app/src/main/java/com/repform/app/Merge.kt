@@ -40,6 +40,7 @@ internal fun mergeBackup(current:String,incoming:Store,selected:Set<String>):Imp
             if(seen.add(food.title.lowercase())){
                 out.recipes+=food
                 incoming.batches[food.title]?.let {out.batches[food.title]=it}
+                incoming.labels[food.title]?.let {out.labels[food.title]=it}
                 added++
             }else skipped++
         }

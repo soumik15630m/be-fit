@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Custom foods keep the original label values and gram amount alongside the normalized per-100-g values. Choose a preparation such as raw, dry, soaked, cooked or drained. Give separate entries distinct names for different preparations.
+
 - A saving indicator distinguishes pending local writes. If storage fails, free space and tap Retry before closing the app. Save confirmations follow the completed atomic write.
 
 - If a backup contains damaged log records, Repform lists the affected entries and offers a merge-only preview of the validated remainder. Recovery requires a readable file and a valid underlying plan and settings. Existing data takes priority.

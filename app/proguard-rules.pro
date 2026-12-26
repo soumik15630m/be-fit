@@ -18,6 +18,7 @@
             com.repform.app.Cardio,
             com.repform.app.Meal,
             com.repform.app.Batch,
+            com.repform.app.FoodLabel,
             com.repform.app.Portion,
             com.repform.app.Drink,
             com.repform.app.Pic,

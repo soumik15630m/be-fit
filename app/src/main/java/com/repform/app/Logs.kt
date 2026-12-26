@@ -243,7 +243,7 @@ fun MainActivity.recovery()=open("Muscle workload"){
             if(!c.s.prefs.quiet)Txt((1..4).map {i->rows.sumOf {it.value.g*it.value.food.n(i)/100}.fmt()+nutrientUnits[i-1]}.joinToString(" · "),13,color=Sub)
             rows.forEach { (i,meal)->
                 val amount=if(meal.quick)"Quick entry" else "${meal.g.fmt()} g"
-                Entry("Utensils",meal.food.title,listOfNotNull(meal.time,amount).joinToString(" · "),"Pencil"){c.mealEditor(meal.food,i)}
+                Entry("Utensils",c.s.foodTitle(meal.food),listOfNotNull(meal.time,amount).joinToString(" · "),"Pencil"){c.mealEditor(meal.food,i)}
             }
         }
         if(d.meals.isNotEmpty())Tick("Food log complete for the day",d.foodComplete){d.foodComplete=it;c.save()}
@@ -256,10 +256,12 @@ fun MainActivity.recovery()=open("Muscle workload"){
     Gap(18);Panel("My foods"){
         Entry("Plus","Custom food","Enter nutrition per 100 g",first=true){c.newFood()}
         Entry("ChefHat","Build a recipe","Combine ingredients by weight"){c.recipe()}
-        c.s.recipes.forEachIndexed { i,f-> Entry("BookOpen",f.title,f.n(1).fmt()+" kcal / 100 g"){
+        c.s.recipes.forEachIndexed { i,f-> Entry("BookOpen",c.s.foodTitle(f),f.n(1).fmt()+" kcal / 100 g"){
             c.open(f.title){
                 Wide("Log food","Plus"){c.mealEditor(f)}
                 val b=c.s.batches[f.title]
+                val label=c.s.labels[f.title]
+                if(label!=null)Note(label.text())
                 if(b!=null){
                     Detail("Estimated leftovers",c.s.remaining(f,b).fmt()+" g")
                     Detail("Batch","${b.portions} servings · ${b.grams.fmt()} g")
@@ -271,8 +273,8 @@ fun MainActivity.recovery()=open("Muscle workload"){
                     Link("Duplicate food"){c.newFood(i,true)}
                 }
                 Link("Remove from my foods",color=Red){
-                    c.s.recipes.removeAt(i);c.s.batches.remove(f.title);c.save();c.close()
-                    c.undoRemoval("Food"){c.s.recipes.add(i,f);if(b!=null)c.s.batches[f.title]=b}
+                    c.s.recipes.removeAt(i);c.s.batches.remove(f.title);c.s.labels.remove(f.title);c.save();c.close()
+                    c.undoRemoval("Food"){c.s.recipes.add(i,f);if(b!=null)c.s.batches[f.title]=b;if(label!=null)c.s.labels[f.title]=label}
                 }
             }
         } }
@@ -298,9 +300,9 @@ fun MainActivity.chooseFood(r:Recipe?=null)=open(if(r==null)"Choose food" else "
         3->s.suggestions(selected)
         else->foods+s.recipes
     }
-    val items=catalog.filter {it.matchesFood(q) && (tab!=2 || it.title in s.favoriteFoods)}
+    val items=catalog.filter {(it.matchesFood(q) || s.foodTitle(it).contains(q,true)) && (tab!=2 || it.title in s.favoriteFoods)}
     if(items.isEmpty())Empty(if(tab==3)"Log this meal first to get suggestions" else "Try another food")
-    items.forEachIndexed { i,f->Entry("Apple",f.title,"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){
+    items.forEachIndexed { i,f->Entry("Apple",s.foodTitle(f),"${f.n(1).fmt()} kcal · ${f.n(2).fmt()} g protein per 100 g","Plus",i==0){
         mealEditor(f,r=r,suggested=selected.takeIf {tab==3})
     } }
 }
@@ -316,6 +318,7 @@ fun MainActivity.mealEditor(f:Food,index:Int=-1,r:Recipe?=null,suggested:String?
     var time by remember {mutableStateOf(old?.time?:clockNow())}
     val last=remember {s.servings().firstOrNull {it.food.title==f.title && (suggested==null || suggested==it.meal)}}
     val batch=s.batches[f.title]
+    if(f in s.recipes)s.labels[f.title]?.let {Note("Original · "+it.text())}
     val prior=old?.g?:last?.g?:s.units[f.title]?.grams?:batch?.let {it.grams/it.portions}?:100.0
     var grams by remember {mutableStateOf(prior.fmt())}
     if(last!=null && old==null)Note("Last portion · ${last.g.fmt()} g · ${last.meal}")

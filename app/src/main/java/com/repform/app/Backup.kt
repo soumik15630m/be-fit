@@ -115,6 +115,7 @@ fun backup(text:String):Store{
         food(it.food)
         require(it.g in 1.0..10000.0 && it.meal.length<=80 && (it.time==null || validClock(it.time)))
     }
+    s.labels.forEach {(key,label)->require(key.length<=100 && label.valid())}
     s.units.forEach {(key,p)->require(key.length<=100 && p.name in household && p.grams in 1.0..10000.0)}
     s.batches.forEach {(key,b)->
         require(key.length<=100 && b.ingredients.isNotEmpty() && b.grams in 1.0..50000.0 && b.portions in 1..1000 && b.baseline>=0)

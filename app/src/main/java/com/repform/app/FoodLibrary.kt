@@ -4,6 +4,15 @@ import androidx.compose.runtime.*
 
 data class Batch(val ingredients:List<Meal>,val grams:Double,val portions:Int,val baseline:Double)
 data class Portion(val name:String,val grams:Double)
+internal val preparations=listOf("Unspecified","Raw","Dry","Soaked","Cooked","Drained","As packaged")
+data class FoodLabel(val grams:Double,val values:List<Double>,val state:String){
+    fun valid()=state in preparations && validLabel(values,grams)
+    fun text()=state+" · label per "+grams.fmt()+" g\n"+values.mapIndexed {i,n->n.fmt()+nutrientUnits[i]}.joinToString(" · ")
+}
+internal fun Store.foodTitle(f:Food):String{
+    val stage=labels[f.title]?.state?:return f.title
+    return if(stage=="Unspecified")f.title else "$stage · ${f.title}"
+}
 private val names=listOf("Rice bhat chawal bhaat ভাত चावल","Roti chapati chapathi phulka রুটি रोटी",
     "Dal daal lentil ডাল दाल","Chickpeas chhole chole kabuli","Curd yogurt yoghurt dahi doi দই",
     "Banana kela kola কলা","Milk doodh dudh দুধ","Egg anda dim ডিম","Rohu rui রুই","Potato aloo alu আলু",
@@ -30,6 +39,7 @@ internal fun Store.updateFood(index:Int,food:Food,history:Boolean){
     if(history)for(d in days.values)d.meals.replaceAll {x->if(!x.quick && x.food==old)x.copy(food=food) else x}
     if(old.title!=food.title){
         if(favoriteFoods.remove(old.title))favoriteFoods.add(food.title)
+        labels.remove(old.title)?.let {labels[food.title]=it}
         units.remove(old.title)?.let {units[food.title]=it}
         batches.remove(old.title)?.let {batches[food.title]=it}
     }
@@ -44,8 +54,12 @@ fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
     open(if(duplicate)"Duplicate food" else "Custom food"){
         var name by remember {mutableStateOf(old?.title.orEmpty()+if(duplicate)" copy" else "")}
         var history by remember {mutableStateOf(false)}
-        var size by remember {mutableStateOf("100")}
-        val values=remember { (1..4).map {old?.n(it)?.fmt().orEmpty()}.toMutableStateList() }
+        val label=old?.let {s.labels[it.title]}
+        var size by remember {mutableStateOf(label?.grams?.toString()?:"100")}
+        var state by remember {mutableStateOf(label?.state?:"Unspecified")}
+        Choice("Preparation",state,preparations){state=it}
+        if(label!=null)Note("Original · "+label.text())
+        val values=remember { (1..4).map {label?.values?.get(it-1)?.toString()?:old?.n(it)?.fmt().orEmpty()}.toMutableStateList() }
         Input("Food name",name){name=it}
         Input("Label serving (g)",size,true){size=it}
         Note("Enter the numbers for the label serving. For a per-100-g label leave 100 above.")
@@ -61,6 +75,7 @@ fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
         if(dest>=0)Tick("Also correct matching historical servings",history){history=it}
         Wide("Save food",enabled=valid && unique){
             s.updateFood(dest,listOf(name.trim())+v.map {100*it/g},history)
+            s.labels[name.trim()]=FoodLabel(g,v,state)
             save();close()
         }
     }
