@@ -1,5 +1,7 @@
 # Repform for Android
 
+See the [272-item improvement tracker](docs/ROADMAP.md) for the 1.3.0 increment, remaining features and device tests.
+
 Repform runs on Android 9 or newer. Kotlin and Jetpack Compose render the phone interface. Workouts, the movement viewer, daily tracking and nutrition work offline.
 
 ## Build and check
