@@ -6,6 +6,18 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun twoExtraWorkoutsKeepSeparateTimesAndNames(){
+        val s=Store()
+        val d=today().add(1)
+        val morning=Reminder("Before work","Workout","06:30","1234567",session=types[0],once=d)
+        val evening=morning.copy(name="Evening",time="18:00",session=types[1],once=null)
+        s.reminders.addAll(listOf(evening,morning))
+        val copy=backup(gson.toJson(s))
+        assertEquals(listOf(morning,evening),copy.extraSessions(d).map {it.value})
+        assertEquals(listOf(evening),copy.extraSessions(d.add(1)).map {it.value})
+        assertTrue("+" in copy.markers(d,emptyList(),emptyList()))
+        assertFalse(morning.copy(enabled=false).scheduled(d))
+    }
     @Test fun exerciseReferencesRequireWebDestinations(){
         assertTrue(validReference("https://example.org/form?q=bench"))
         assertFalse(validReference("file:///private"))

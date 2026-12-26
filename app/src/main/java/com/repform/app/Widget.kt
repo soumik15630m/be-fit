@@ -79,6 +79,7 @@ fun MainActivity.widgetAction(intent:Intent){
     if(!s.startConfirmed)return
     if(modals.isNotEmpty()){msg("Finish the open screen before using a shortcut.");return}
     if(page!=5)go(0)
+    if(target.startsWith("scheduled/")){target.substringAfter("/").toIntOrNull()?.let {sessionPreview(it)};return}
     when(target){
         "serve","walkNow"->{
             if(intent.component?.className!=packageName+".WidgetAction")return

@@ -15,9 +15,12 @@ internal const val REMIND="com.repform.app.REMIND"
 internal val reminderTypes=linkedMapOf("Workout" to "train","Walking" to "cardio","Water" to "water",
     "Meal" to "food","Weigh-in" to "weight","Progress photos" to "photos","Weekly review" to "weekly")
 
-data class Reminder(val name:String,val type:String,val time:String,val days:String,val enabled:Boolean=true){
+data class Reminder(val name:String,val type:String,val time:String,val days:String,val enabled:Boolean=true,
+    val session:String?=null,val once:String?=null){
+    fun scheduled(day:String)=enabled && session!=null && (once?.let {it==day}?:(('0'+LocalDate.parse(day).dayOfWeek.value) in days))
     fun valid()=name.isNotBlank() && name.length<=100 && type in reminderTypes && validClock(time) &&
-        days.isNotEmpty() && days.length<=7 && days.all {it in '1'..'7'}
+        days.isNotEmpty() && days.length<=7 && days.all {it in '1'..'7'} && (session==null || type=="Workout") &&
+        (once==null || session!=null && runCatching {LocalDate.parse(once).toString()==once}.getOrDefault(false))
 }
 internal fun quietAt(time:String,from:String,to:String)=when {
     from==to->false
@@ -44,11 +47,14 @@ private fun Context.scheduleOne(i:Int,r:Reminder){
         manager.cancel(op);return
     }
     val excluded=if(r.type=="Workout")reminderData.getStringSet("exclude",null).orEmpty() else emptySet()
-    val stamp=nextAlarm(r.time,r.days,ZonedDateTime.now(),excluded)
+    val stamp=if(r.once==null)nextAlarm(r.time,r.days,ZonedDateTime.now(),excluded)
+        else nextScheduledAlarm(r.time,setOf(r.once)-excluded,ZonedDateTime.now())?:run {
+            manager.cancel(op);reminderData.edit().remove("at$i").apply();return
+        }
     reminderData.edit().putLong("at$i",stamp).apply()
     if(r.type=="Workout" && (Build.VERSION.SDK_INT<31 || manager.canScheduleExactAlarms())){
         try {
-            manager.setAlarmClock(AlarmManager.AlarmClockInfo(stamp,reminderTarget("train")),op)
+            manager.setAlarmClock(AlarmManager.AlarmClockInfo(stamp,reminderTarget(if(r.session==null)"train" else "scheduled/$i")),op)
             return
         }catch(_:SecurityException){ /* Permission revoked. */ }
     }
@@ -73,6 +79,7 @@ internal fun Context.receiveReminder(intent:Intent){
     if(intent.action!=REMIND){entries.forEachIndexed {i,r->scheduleOne(i,r)};return}
     val i=intent.getIntExtra("index",-1)
     val r=entries.getOrNull(i)?:return
+    if(r.once!=null && r.once!=today())return
     if(!r.enabled || reminderData.getLong("at$i",Long.MAX_VALUE)>now())return
     scheduleOne(i,r)
     val time=clockNow()
@@ -86,8 +93,8 @@ internal fun Context.receiveReminder(intent:Intent){
         if(workout)NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT))
     val message=Notification.Builder(this,channel).setSmallIcon(R.drawable.steps).setAutoCancel(true)
         .setVisibility(Notification.VISIBILITY_PRIVATE).setContentTitle(r.name).setContentText(r.type)
-        .setContentIntent(reminderTarget(reminderTypes.getValue(r.type)))
-    if(workout)message.workoutActions(this)
+        .setContentIntent(reminderTarget(if(r.session==null)reminderTypes.getValue(r.type) else "scheduled/$i"))
+    if(workout && r.session==null)message.workoutActions(this)
     if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)
         manager.notify("reminder",i,message.build())
 }
@@ -95,7 +102,7 @@ internal fun Context.receiveReminder(intent:Intent){
 internal fun MainActivity.reminderList()=open("Named alarms & reminders"){
     val state=app.s
     state.reminders.forEachIndexed {i,r->
-        Entry("Timer",r.name,r.type+" · "+r.time+" · "+if(r.enabled)r.days.map {weekLabels[it-'1']}.joinToString() else "Off","Pencil"){editReminder(i)}
+        Entry("Timer",r.name,r.type+" · "+r.time+" · "+if(r.enabled)r.once?:r.days.map {weekLabels[it-'1']}.joinToString() else "Off","Pencil"){editReminder(i)}
     }
     Link("Add reminder","Plus"){editReminder(-1)}
     var from by remember {mutableStateOf(state.quietFrom)}
@@ -109,26 +116,56 @@ internal fun MainActivity.reminderList()=open("Named alarms & reminders"){
     if(!getSystemService(NotificationManager::class.java).areNotificationsEnabled())
         Link("Notifications blocked · settings"){systemSettings()}
 }
-private fun MainActivity.editReminder(i:Int)=open("Reminder"){
+internal fun Store.extraSessions(date:String)=reminders.withIndex().filter {it.value.scheduled(date)}.sortedBy {it.value.time}
+internal fun MainActivity.sessionPreview(i:Int){
+    val r=s.reminders.getOrNull(i)?:return
+    val program=r.session?:return
+    val moves=if(program in types)s.routine(types.indexOf(program)) else s.savedRoutines[program.removePrefix("My · ")]?:return
+    open(r.name+" · "+r.time){
+        Note("Extra session · $program. Your regular program stays in place.")
+        val skip=remember {mutableStateListOf<Int>()}
+        moves.forEachIndexed {n,m->
+            if(m.optional)Tick(m.exercise.name,n !in skip){if(it)skip.remove(n) else skip.add(n)}
+            else Detail(m.exercise.name,"${m.sets} × ${m.lo}–${m.hi}")
+        }
+        val chosen=moves.mapIndexedNotNull {n,m->if(n in skip)null else m.copy(pair=m.pair && n+1 !in skip)}
+        Wide("Start session","Play",enabled=validRoutine(chosen)){freeWorkout(r.name,chosen)}
+        Link("Edit schedule"){editReminder(i)}
+    }
+}
+internal fun MainActivity.editReminder(i:Int,date:String?=null):Unit=open("Reminder"){
     val old=s.reminders.getOrNull(i)
     var name by remember {mutableStateOf(old?.name.orEmpty())}
     var type by remember {mutableStateOf(old?.type?:"Workout")}
     var enabled by remember {mutableStateOf(old?.enabled?:true)}
     var time by remember {mutableStateOf(old?.time?:"07:00")}
     var days by remember {mutableStateOf(old?.days?:"12345")}
+    val plain="Regular workout"
+    var program by remember {mutableStateOf(old?.session?:if(date!=null)types.first() else plain)}
+    var single by remember {mutableStateOf(old?.once!=null || date!=null)}
+    var exact by remember {mutableStateOf(old?.once?:date?:today())}
     Tick("Enabled",enabled){enabled=it}
     Choice("For",type,reminderTypes.keys.toList()){type=it}
-    Input("Name",name,hint=type,next=true){name=it}
+    if(type=="Workout")Choice("Start from reminder",program,(listOf(plain)+types+s.visibleNames().map {"My · $it"}+program).distinct()){program=it}
+    val session=program.takeIf {type=="Workout" && it!=plain}
+    if(session!=null){
+        Note("Starts an extra session independent of the regular plan. Add another reminder for a second session.")
+        Tick("One date only",single){single=it}
+    }
+    Input("Name",name,hint=session?:type,next=true){name=it}
     Input("Time (HH:mm)",time,issue=time.timeError()){time=it}
-    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
+    if(session!=null && single)DateBox(exact,"Workout date"){exact=it}
+    else Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){
         weekLabels.forEachIndexed {j,label->
             val day='1'+j
             Chip(label,day in days){days=if(day in days)days.replace(day.toString(),"") else (days+day).toList().sorted().joinToString("")}
         }
     }
-    if(days.isEmpty())Note("Select a weekday.")
+    if(days.isEmpty() && !(single && session!=null))Note("Select a weekday.")
     if(quietAt(time,s.quietFrom,s.quietTo))Note("This time is inside quiet hours.")
-    val entry=Reminder(name.trim().ifEmpty {type},type,time,days,enabled)
+    val once=exact.takeIf {session!=null && single}
+    val entry=Reminder(name.trim().ifEmpty {session?.removePrefix("My · ")?:type},type,time,if(once!=null)"1234567" else days,enabled,session,once)
+    if(once!=null && (once<today() || once==today() && time<=clockNow()))Note("Past times do not send reminders.")
     Wide("Save reminder",enabled=entry.valid()){
         if(i<0)s.reminders.add(entry) else s.reminders[i]=entry
         save();back()

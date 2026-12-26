@@ -169,7 +169,10 @@ fun MainActivity.calendar(){
     val day=selection.toString()
     H(day.date("EEEE, d MMM"),size=17)
     val planned=scheduled[day].orEmpty()
-    if(planned.isEmpty() && day !in logged)Note("No workout scheduled")
+    val extra=state.extraSessions(day)
+    extra.forEach {(i,r)->Entry("Timer",r.time+" · "+r.name,r.session.orEmpty()){sessionPreview(i)}}
+    Link("Schedule another session","Plus"){editReminder(-1,day)}
+    if(planned.isEmpty() && extra.isEmpty() && day !in logged)Note("No workout scheduled")
     for(i in planned){
         val p=state.plan[i]
         val done=state.done(i)

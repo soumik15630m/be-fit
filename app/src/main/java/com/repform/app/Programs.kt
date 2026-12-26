@@ -49,6 +49,7 @@ internal fun MainActivity.copyWeek()=open("Copy seven days"){
     Wide("Apply copies",enabled=copies.isNotEmpty()){s.dayRoutines.putAll(copies);save();back()}
 }
 internal fun Store.renameProgram(old:String,name:String){
+    reminders.replaceAll {if(it.session=="My · $old")it.copy(session="My · $name") else it}
     if(pinnedRoutines.remove(old))pinnedRoutines.add(name)
     if(archivedRoutines.remove(old))archivedRoutines.add(name)
     folders.remove(old)?.let {folders[name]=it}

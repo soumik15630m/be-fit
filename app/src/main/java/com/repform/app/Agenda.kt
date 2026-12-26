@@ -37,6 +37,7 @@ internal fun MainActivity.pauseCalendar()=open("Pause program"){
 }
 internal fun Store.markers(date:String,planned:List<Int>,log:List<Session>):String{
     val codes=mutableListOf<String>()
+    if(extraSessions(date).isNotEmpty())codes+="+"
     if(planned.any {it in retired})codes+="×"
     if(planned.any {pending(it) && date<today()})codes+="!"
     if(planned.any {pending(it) && date>=today() || active?.i==it})codes+="P"

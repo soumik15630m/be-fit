@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Choose Schedule another session on a calendar date to add a named workout with its own reminder. Add multiple times on one date or repeat on weekdays. Extra sessions log independently of the regular cycle.
+
 - Exercise details and the player include interactive equipment diagrams, variations and personal references. Attach a photo, video or HTTPS link. References stay on this device and are excluded from routine exports and backups.
 
 - Weekly review explains changes in working sets and links to individual load decisions. Confirm step and meal totals, including zero, under Log coverage. Daily CSV marks gaps. Private journal includes endurance, race and sport entries, omitted from portable backups by default.
