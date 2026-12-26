@@ -62,7 +62,8 @@ class WalkService:Service(),SensorEventListener {
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         val action=intent?.action
-        val existing=current?:storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java)}
+        val existing=current?:storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java).recover()}
+        if(existing==null && intent==null){stopSelf();return START_NOT_STICKY}
         if(action==STOP || action==DISCARD){
             getSystemService(SensorManager::class.java).unregisterListener(this)
             releaseCpu()
@@ -81,10 +82,11 @@ class WalkService:Service(),SensorEventListener {
         if(current!=null && action!=TOGGLE)return START_STICKY
         if(action==TOGGLE && existing==null){stopSelf();return START_NOT_STICKY}
         val w=when {
-            existing==null->Walk(now(),0)
+            existing==null->Walk(now(),0,environment=intent?.getStringExtra("mode"),
+                autoPause=intent?.getBooleanExtra("auto",false)==true,movingAt=now())
             action==TOGGLE->existing.toggle()
             existing.paused>0->existing
-            else->existing.copy(paused=existing.reading.takeIf {it>=existing.id}?:existing.id)
+            else->existing.recover()
         }
         val sensor=stepSensor()
         val started=runCatching {
@@ -126,8 +128,7 @@ class WalkService:Service(),SensorEventListener {
         if(w.paused>0)return
         keepCounting()
         val raw=event.values[0].toInt()
-        val next=if(event.sensor.type==Sensor.TYPE_STEP_DETECTOR)w.copy(steps=w.steps+1) else w.count(raw)
-        update(next.copy(reading=now()))
+        update(w.sample(raw,event.sensor.type==Sensor.TYPE_STEP_DETECTOR,now()))
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int)=Unit
     override fun onBind(intent:Intent?)=null

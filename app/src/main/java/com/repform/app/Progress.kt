@@ -26,6 +26,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.layout.ContentScale
 import java.io.ByteArrayOutputStream
 
+internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
+    val dates=series.map {java.time.LocalDate.parse(it.first).toEpochDay()}
+    val first=dates.minOrNull()?:return emptyList()
+    val span=dates.max()-first
+    return dates.map {if(span==0L).5f else (it-first).toFloat()/span}
+}
 @Composable fun Chart(series:List<Pair<String,Double>>,unit:String){
     if(series.isEmpty()){Empty("No entries yet");return}
     var index by remember(series){ mutableIntStateOf(series.lastIndex) }
@@ -33,20 +39,26 @@ import java.io.ByteArrayOutputStream
     val line=theme.line
     val low=series.minOf { it.second }
     val high=series.maxOf { it.second }
+    val positions=remember(series){pointsByDate(series)}
+    Detail("Range","${low.fmt()}–${high.fmt()} $unit")
     Canvas(Modifier.fillMaxWidth().height(164.dp).padding(12.dp,20.dp).pointerInput(series){
-        detectTapGestures { index=(it.x/size.width*series.lastIndex).roundToInt().coerceIn(series.indices) }
+        detectTapGestures {tap->index=positions.indices.minBy {abs(positions[it]*size.width-tap.x)}}
     }){
         for(i in 0..4)drawLine(line,Offset(0f,size.height*i/4),Offset(size.width,size.height*i/4),1.dp.toPx())
         var prev:Offset?=null
         series.forEachIndexed { i,(_,value)->
-            val pt=Offset(if(series.size==1)center.x else size.width*i/series.lastIndex,
+            val pt=Offset(size.width*positions[i],
                 if(high==low)center.y else (size.height*(high-value)/(high-low)).toFloat())
             prev?.let { drawLine(accent,it,pt,2.dp.toPx()) }
             drawCircle(accent,if(index==i)6.dp.toPx() else 3.dp.toPx(),pt);prev=pt
         }
     }
     val v=series[index]
-    Txt(v.first.date()+" · "+v.second.fmt()+" "+unit,14,color=accent,modifier=Modifier.fillMaxWidth(),align=TextAlign.Center)
+    Flex {
+        Round("ChevronLeft"){index=(index-1).coerceAtLeast(0)}
+        Txt(v.first.date("d MMM yyyy")+" · "+v.second.fmt()+" "+unit,14,color=accent,modifier=Modifier.weight(1f),align=TextAlign.Center)
+        Round("ChevronRight"){index=(index+1).coerceAtMost(series.lastIndex)}
+    }
 }
 @Composable fun Body(){
     val c=app

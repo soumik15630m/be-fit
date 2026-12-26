@@ -11,6 +11,7 @@ fun backup(text:String):Store{
     for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
     val s=gson.fromJson(obj,Store::class.java)
     require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
+    require(s.walkMode in walkModes)
     s.timedWalk?.let {require(it.timerOnly && it.id>0 && it.breaks>=0 && it.paused>=0 && LocalDate.parse(it.date).toString()==it.date)}
     require(s.myExercises.all { (id,e)->id==e.id && s.validExercise(e) })
     val library=s.catalogWithCustom()
@@ -88,6 +89,7 @@ fun backup(text:String):Store{
         d.cardio.forEach {
             require((it.min>0 || it.activeMs>0) && it.min>=0 && it.activeMs>=0 && it.steps>=0 && it.kind.length<=80)
             require(it.distanceKm in 0.0..10000.0 && it.note.orEmpty().length<=2000)
+            require(it.environment==null || it.environment in walkModes)
         }
     }
     s.pics.forEach { checkDate(it.date);require(it.data.startsWith("data:image/jpeg;base64,/9j/")) }

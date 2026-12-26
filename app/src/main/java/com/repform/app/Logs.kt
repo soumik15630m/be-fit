@@ -28,7 +28,10 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
         Row(Modifier.weight(1f).clickable {c.log("cardio")}.padding(4.dp),verticalAlignment=Alignment.CenterVertically){
             Icon("Footprints",21,theme.accent);Space(9)
             Column {
-                Txt("$steps steps · Repform",15,true)
+                val reading=c.healthSteps[today()]
+                if(c.preferHealth && reading!=null)Txt("${reading.first} steps · Health Connect",15,true)
+                Txt("$steps steps · Repform",if(c.preferHealth)13 else 15,true)
+                if(reading!=null)Txt("Health Connect · ${reading.first} since midnight through "+stampTime(reading.second),12,color=Sub)
                 if(w!=null){
                     c.tick
                     Txt(w.status(),13,color=Sub)
@@ -38,12 +41,13 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
         when {
             w!=null->Btn("Stop & save",icon="CircleStop",start=true){c.stopWalk()}
             sensor->Chip("Start walk",true){c.track()}
-            else->Chip("Start timer",true){c.s.timedWalk=Walk(now(),0,timerOnly=true);c.save()}
+            else->Chip("Start timer",true){c.s.timedWalk=Walk(now(),0,timerOnly=true,environment=c.s.walkMode);c.save()}
         }
     }
     if(c.s.stepGoal>0){
-        Gap(6);Bar(steps,c.s.stepGoal)
-        Txt("${(c.s.stepGoal-steps).coerceAtLeast(0)} steps left · ${c.s.stepGoal} goal",13,color=Sub)
+        val source=if(c.preferHealth)c.healthSteps[today()]?.first?.toInt()?:steps else steps
+        Gap(6);Bar(source,c.s.stepGoal)
+        Txt("${(c.s.stepGoal-source).coerceAtLeast(0)} steps left · ${c.s.stepGoal} goal · ${c.s.stepPace(source)}",13,color=Sub)
     }
     if(WalkService.error.isNotEmpty())Txt(WalkService.error,13,color=Red)
 }
@@ -68,7 +72,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
             Wide("Start walk","Footprints",false){c.track()}
             Note("Tracking continues with the screen locked. Allow notifications to stop and save without reopening Repform.")
         }else Note("No step sensor detected. Time your walk or add minutes and steps manually.")
-        Link("Start a timer-only walk","Timer"){c.s.timedWalk=Walk(now(),0,timerOnly=true);c.save()}
+        Link("Start a timer-only walk","Timer"){c.s.timedWalk=Walk(now(),0,timerOnly=true,environment=c.s.walkMode);c.save()}
         if(WalkService.error!="")Note(WalkService.error)
     }
     Link("Walk history & goals","History"){c.activityHistory()}
@@ -127,7 +131,12 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 }
                 val count=if(type!="Walk" || steps.isEmpty())0 else steps.toIntOrNull()
                 Wide("Log activity",enabled=min.toIntOrNull() in 1..600 && count!=null){
-                    d.cardio+=Cardio(type,min.toInt(),requireNotNull(count));submit()
+                    fun add(){d.cardio+=Cardio(type,min.toInt(),requireNotNull(count),environment=if(type=="Walk")s.walkMode else null);submit()}
+                    if((count?:0)>0 && (d.steps()>0 || healthSteps[date]!=null || WalkService.current?.date==date))open("Check for duplicate steps"){
+                        Note("You already have activity this day. Add only steps outside recorded walks. Health Connect stays separate.")
+                        Wide("Add separate entry"){back();add()}
+                        Link("Cancel"){back()}
+                    } else add()
                 }
                 d.cardio.forEachIndexed { i,x->
                     Entry("Footprints",x.kind,x.durationLabel()+" · ${x.steps} steps","Pencil",i==0){editActivity(d,i)}

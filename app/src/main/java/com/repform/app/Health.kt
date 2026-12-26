@@ -76,8 +76,20 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
     }
     val read=HealthPermissions.READ_STEPS
     Detail("Repform steps today",c.s.day().steps())
-    Wide(if(allowed(read))"Read today’s steps" else "Allow reading steps","Footprints",enabled=!busy){
-        perform(read){c.readSteps(::finish)}
+    var from by remember {mutableStateOf(today())}
+    var until by remember {mutableStateOf(today())}
+    DateBox(from,"Steps from",max=until){from=it}
+    DateBox(until,"Through",min=from,max=today()){until=it}
+    val valid=until<=from.add(29)
+    if(!valid)Note("Read up to 30 days at once.")
+    Wide(if(allowed(read))"Read steps" else "Allow reading steps","Footprints",enabled=!busy && valid){
+        perform(read){c.readSteps(from,until,::finish)}
+    }
+    if(c.healthSteps.isNotEmpty() && allowed(read)){
+        Note("These on-demand totals are held in memory. They can include Repform walks. The sources are never added together.")
+        if(today() in c.healthSteps)Tick("Use Health Connect for today’s step goal",c.preferHealth){c.preferHealth=it}
+        for((date,r) in c.healthSteps.toSortedMap().filterKeys {it in from..until})Detail(date,"${r.first} steps")
+        Link("Clear readings"){c.healthSteps.clear();c.preferHealth=false}
     }
     Note("Share the last 30 days on demand. Grant access, then tap Sync. Each record has a stable ID for repeat syncs.")
     for(walk in listOf(false,true)){
@@ -100,15 +112,21 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
 }
 
 @RequiresApi(34)
-private fun MainActivity.readSteps(finish:(String)->Unit){
-    val start=LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant()
-    val range=TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(Instant.now()).build()
+private fun MainActivity.readSteps(date:String,until:String,finish:(String)->Unit){
+    val day=LocalDate.parse(date)
+    val start=day.atStartOfDay(ZoneId.systemDefault()).toInstant()
+    val end=minOf(Instant.now(),day.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant())
+    val range=TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(end).build()
     val total=StepsRecord.STEPS_COUNT_TOTAL
     val query=AggregateRecordsRequest.Builder<Long>(range).addAggregationType(total).build()
     getSystemService(HealthConnectManager::class.java).aggregate(query,mainExecutor,
         object:OutcomeReceiver<AggregateRecordsResponse<Long>,HealthConnectException>{
             override fun onResult(result:AggregateRecordsResponse<Long>){
-                finish("Health Connect today · ${result.get(total)?:0} steps")
+                if(isDestroyed)return
+                val count=result.get(total)
+                if(count==null)healthSteps.remove(date) else healthSteps[date]=count to end.toEpochMilli()
+                if(date==until)finish("Read through $date. Days without records are omitted.")
+                else runCatching {readSteps(date.add(1),until,finish)}.onFailure {finish("Read through $date. Check access and retry.")}
             }
             override fun onError(error:HealthConnectException){finish("Could not read steps. Check Health Connect access.")}
         })

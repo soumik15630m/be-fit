@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun walkRecoveryAndAutomaticPauseRespectMotionBoundaries(){
+        val w=Walk(1000,0,autoPause=true,movingAt=1000,environment="Indoor")
+            .sample(100,false,2000).sample(110,false,11000)
+        assertEquals(10000L,w.recover().activeMs(500000))
+        val next=w.sample(120,false,111000)
+        assertEquals(20,next.steps)
+        assertEquals(70000L,next.activeMs(111000))
+        assertEquals("Indoor",next.entry(111000).environment)
+        assertEquals(70000L,next.toggle(111000).toggle(221000).recover().activeMs())
+        assertEquals("100 steps/h to midnight",Store().apply {stepGoal=1400}.stepPace(200,java.time.LocalTime.NOON))
+    }
+    @Test fun chartSpacingReflectsCalendarGaps(){
+        val dates=listOf("2026-01-01","2026-01-02","2026-01-11")
+        assertEquals(listOf(0f,.1f,1f),pointsByDate(dates.map {it to 1.0}))
+        assertEquals(listOf(.5f),pointsByDate(listOf(today() to 2.0)))
+    }
     @Test fun practiceAndEarlyFinishesDoNotChangeProgression(){
         val s=Store()
         val x=exercises.getValue("floor")

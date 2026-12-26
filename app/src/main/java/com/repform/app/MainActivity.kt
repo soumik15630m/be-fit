@@ -47,6 +47,8 @@ class MainActivity:ComponentActivity() {
     var idx by mutableIntStateOf(0)
     var foodDate by mutableStateOf(today())
     var tick by mutableLongStateOf(now())
+    val healthSteps=mutableStateMapOf<String,Pair<Long,Long>>()
+    var preferHealth by mutableStateOf(false)
     var fullscreen by mutableStateOf(false)
     val modals=mutableStateListOf<Modal>()
     val updates=Updater(this)
@@ -93,14 +95,18 @@ class MainActivity:ComponentActivity() {
         if(needed.isEmpty())startWalk() else permissions.launch(needed.toTypedArray())
     }
     private fun startWalk(){
-        runCatching { startForegroundService(Intent(this,WalkService::class.java)) }.onFailure {msg("Unable to start walk tracking")}
+        runCatching { startForegroundService(Intent(this,WalkService::class.java).putExtra("mode",s.walkMode).putExtra("auto",s.autoPause)) }.onFailure {msg("Unable to start walk tracking")}
     }
     fun walkCommand(action:String){
         val w=s.timedWalk
         if(w==null){
             startService(Intent(this,WalkService::class.java).setAction(action))
         }else{
-            if(action==WalkService.STOP)s.day(w.date).cardio+=w.entry()
+            if(action==WalkService.STOP){
+                val entry=w.entry()
+                s.day(w.date).cardio+=entry
+                walkSummary(w.date,entry)
+            }
             s.timedWalk=if(action==WalkService.TOGGLE)w.toggle() else null
             save()
         }
@@ -112,7 +118,10 @@ class MainActivity:ComponentActivity() {
             val w=gson.fromJson(json as String,Walk::class.java)
             val entry=w.entry(storage.getLong("end.${w.id}",now()))
             val log=s.day(w.date).cardio
-            if(log.none { it.walkId==w.id })log+=entry
+            if(log.none { it.walkId==w.id }){
+                log+=entry
+                if(page!=5)walkSummary(w.date,entry)
+            }
             save {storage.edit().remove(key).remove("end.${w.id}").apply()}
             msg("Walk saved · ${w.steps} steps · ${entry.durationLabel()}")
         }
@@ -195,6 +204,7 @@ class MainActivity:ComponentActivity() {
             syncRest(restart=true)
             page=if(s.active?.paused==0L)5 else 0
             widgetAction(intent)
+            recoverInterruptedWalk()
             setContent {
                 revision
                 CompositionLocalProvider(LocalApp provides this@MainActivity,LocalPalette provides remember(revision){Palette(s.prefs)}){
@@ -212,7 +222,12 @@ class MainActivity:ComponentActivity() {
     override fun onResume(){
         super.onResume()
         RestAlerts.foreground=true
-        if(::s.isInitialized){reconcileRest();revision++}
+        if(::s.isInitialized){
+            if(Build.VERSION.SDK_INT>=34 && checkSelfPermission(android.health.connect.HealthPermissions.READ_STEPS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                healthSteps.clear();preferHealth=false
+            }
+            reconcileRest();revision++
+        }
     }
     override fun onPause(){RestAlerts.foreground=false;super.onPause()}
     override fun onDestroy(){voice?.shutdown();tone?.release();super.onDestroy()}

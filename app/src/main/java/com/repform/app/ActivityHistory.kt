@@ -9,6 +9,7 @@ import java.time.ZoneId
 fun Walk.status()=when{
     paused>0 -> "Paused · $steps steps"
     timerOnly -> "Timer · "+clock((activeMs()/1000).toInt())
+    idleMs(now())>0 -> "Auto-paused · $steps steps"
     reading==0L -> "Waiting for first step reading"
     else -> "$steps this walk · "+clock((activeMs()/1000).toInt())
 }
@@ -23,6 +24,19 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
     val time=last.sumOf {it.minutes()}
     Detail("7 days · Repform","$steps steps")
     Detail("Daily average","${steps/7} steps")
+    if(state.stepGoal>0)Detail("7-day goal pace","${(steps*100L/(state.stepGoal*7))}% · ${state.stepGoal*7} target")
+    var month by remember {mutableStateOf(false)}
+    Tabs(listOf("7 days","30 days"),if(month)1 else 0,true){month=it==1}
+    val range=days(if(month)30 else 7)
+    H("Steps · Repform",size=16)
+    Chart(range.mapNotNull {date->state.days[date]?.takeIf {d->d.cardio.any {it.kind=="Walk"}}?.let {date to it.steps().toDouble()}},"steps")
+    H("Walking time",size=16)
+    Chart(range.mapNotNull {date->state.days[date]?.cardio?.filter {it.kind=="Walk"}?.takeIf {it.isNotEmpty()}?.let {xs->date to xs.sumOf {it.millis()}/60000.0}},"min")
+    val hc=healthSteps.toSortedMap().filterKeys {it in range}
+    if(hc.isNotEmpty()){
+        H("Steps · Health Connect",size=16)
+        Chart(hc.map {(date,data)->date to data.first.toDouble()},"steps")
+    }
     Detail("Cardio · 7 days","$time min")
     if(state.weeklyMinutes>0){Bar(time,state.weeklyMinutes);Note("${maxOf(0,state.weeklyMinutes-time)} minutes remaining")}
     Note("Includes logged walks and manual entries. Health Connect totals are separate. Enter zero to disable a goal or estimate.")
@@ -31,7 +45,13 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
         Column(Modifier.weight(1f)){Input("Minutes per week",minutes,true){minutes=it}}
     }
     Gap(10);Input("Length of one step (cm)",stride,true){stride=it}
+    var mode by remember {mutableStateOf(state.walkMode)}
+    var auto by remember {mutableStateOf(state.autoPause)}
+    Choice("Next walk",mode,walkModes){mode=it}
+    Tick("Auto-pause sensor walks after 60 seconds",auto){auto=it}
+    if(auto)Note("Time beyond one minute without a new step is excluded. Delayed readings can reduce measured time. Timer-only walks pause manually.")
     Wide("Save preferences","Check",enabled=goal.toIntOrNull() in 0..999999 && minutes.toIntOrNull() in 0..10080 && stride.toIntOrNull() in 0..250){
+        state.walkMode=mode;state.autoPause=auto
         state.stepGoal=goal.toInt();state.weeklyMinutes=minutes.toInt();state.strideCm=stride.toInt();save();msg("Saved")
     }
     Gap(12);H("Activities")
@@ -39,7 +59,7 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
         val source=when {x.timerOnly->"Timer";x.walkId>0->"Sensor";else->"Manual"}
         val km=if(x.distanceKm>0)x.distanceKm else x.steps*state.strideCm/100000.0
         val detail=buildList {
-            add("$source · "+x.durationLabel()+" · ${x.steps} steps")
+            add(listOfNotNull(source,x.environment,x.durationLabel(),"${x.steps} steps").joinToString(" · "))
             if(x.walkId>0 && x.end>x.walkId){
                 fun stamp(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).toLocalTime().toString().take(5)
                 add(stamp(x.walkId)+" – "+stamp(x.end)+" · "+clock(((x.end-x.walkId)/1000).toInt())+" elapsed")
@@ -60,6 +80,11 @@ fun MainActivity.editActivity(day:Day,index:Int)=open("Edit activity"){
     var count by remember {mutableStateOf(x.steps.toString())}
     var km by remember {mutableStateOf(x.distanceKm.fmt())}
     var note by remember {mutableStateOf(x.note.orEmpty())}
+    var mode by remember {mutableStateOf(x.environment?:"Unspecified")}
+    if(x.kind=="Walk"){
+        Choice("Environment",mode,walkModes+"Unspecified"){mode=it}
+        Link("View walk summary"){walkSummary(day=day,x=x)}
+    }
     if(x.walkId==0L){
         Input("Minutes",minutes,true){minutes=it};Gap(10)
     }else Detail("Recorded time",x.durationLabel())
@@ -69,7 +94,7 @@ fun MainActivity.editActivity(day:Day,index:Int)=open("Edit activity"){
     Gap(10);Input("Notes",note,multi=true){note=it}
     Wide("Save changes","Check",enabled=(x.walkId>0L || minutes.toIntOrNull() in 1..600) &&
         count.toIntOrNull() in 0..999999 && (km.toDoubleOrNull()?:-1.0) in 0.0..10000.0){
-        day.cardio[index]=x.copy(min=minutes.toInt(),steps=count.toInt(),distanceKm=km.toDouble(),note=note.trim().ifEmpty {null})
+        day.cardio[index]=x.copy(min=minutes.toInt(),steps=count.toInt(),distanceKm=km.toDouble(),note=note.trim().ifEmpty {null},environment=mode.takeIf {it in walkModes})
         save();back()
     }
     Link("Remove activity","Trash2",Red){

@@ -31,7 +31,7 @@ fun Food.n(i:Int) = (this[i] as Number).toDouble()
 val Food.title get()=first() as String
 data class Meal(val food:Food,val g:Double,val meal:String)
 data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0,val activeMs:Long=0,
-    val end:Long=0,val distanceKm:Double=0.0,val note:String?=null,val timerOnly:Boolean=false){
+    val end:Long=0,val distanceKm:Double=0.0,val note:String?=null,val timerOnly:Boolean=false,val environment:String?=null){
     fun millis()=if(activeMs>0)activeMs else min*60000L
     fun durationLabel()=if(activeMs>0)clock((activeMs/1000).toInt()) else "$min min"
 }
@@ -201,6 +201,8 @@ class Store {
     var stepGoal=0
     var weeklyMinutes=0
     var strideCm=0
+    var walkMode="Outdoor"
+    var autoPause=false
     var timedWalk:Walk?=null
     val savedRoutines=mutableMapOf<String,List<Move>>()
     val days= mutableMapOf<String,Day>()
@@ -398,13 +400,25 @@ class Store {
 }
 
 data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=today(),val paused:Long=0,
-    val breaks:Long=0,val reading:Long=0,val timerOnly:Boolean=false){
-    fun activeMs(time:Long=now())=((if(paused>0)paused else time)-id-breaks).coerceAtLeast(0)
+    val breaks:Long=0,val reading:Long=0,val timerOnly:Boolean=false,val environment:String?=null,
+    val autoPause:Boolean=false,val movingAt:Long=0){
+    fun idleMs(time:Long)=if(autoPause && movingAt>0)(time-movingAt-60000).coerceAtLeast(0) else 0L
+    fun activeMs(time:Long=now()):Long{
+        val until=if(paused>0)paused else time
+        return (until-id-breaks-idleMs(until)).coerceAtLeast(0)
+    }
+    fun recover()=if(paused>0)this else copy(paused=maxOf(id,reading,movingAt,id+breaks))
+    fun sample(raw:Int,detector:Boolean,time:Long):Walk{
+        if(paused>0)return this
+        val next=if(detector)copy(steps=steps+1) else count(raw)
+        if(next.steps==steps)return next.copy(reading=time)
+        return next.copy(reading=time,movingAt=time,breaks=breaks+idleMs(time))
+    }
     fun toggle(time:Long=now())=if(paused==0L)copy(paused=time)
-        else copy(paused=0,breaks=breaks+(time-paused).coerceAtLeast(0),baseline=-1,reading=0)
+        else copy(paused=0,breaks=breaks+idleMs(paused)+(time-paused).coerceAtLeast(0),baseline=-1,reading=0,movingAt=time)
     fun entry(time:Long=now()):Cardio {
         val ms=activeMs(time).coerceAtLeast(1)
-        return Cardio("Walk",(ms/60000).toInt(),steps,id,ms,time.coerceAtLeast(id+1),timerOnly=timerOnly)
+        return Cardio("Walk",(ms/60000).toInt(),steps,id,ms,time.coerceAtLeast(id+1),timerOnly=timerOnly,environment=environment)
     }
     // Android reports a device-wide total since boot. The first sample sets zero.
     fun count(raw:Int)=copy(steps=steps+if(baseline<0)0 else (raw-baseline).coerceAtLeast(0),baseline=raw)

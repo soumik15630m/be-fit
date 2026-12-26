@@ -31,6 +31,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Walk history & goals** includes indoor, outdoor and treadmill modes, daily pacing and weekly or 30-day charts. Sensor auto-pause is optional and subtracts time beyond a minute without a new step. Delayed sensor reports may undercount moving time. A recovered walk pauses at its last reading. Summary comparisons use similar duration and environment.
+- **Health Connect** can read up to 30 days at a time on demand. Readings stay in memory. Choose which source drives today's goal. Imported and local counts remain separate. Chart points are spaced by calendar date.
+
 - **Set table** keeps the current row at the bottom. Tap the previous result to copy it, or fill remaining sets with that target. Tap the effort scale to switch between RIR, estimated RPE or no effort input. Long-press the guided player's plus and minus controls to repeat.
 - **Exercise note** stores dated notes, cue versions and a rest default. A routine-specific rest takes precedence. Practice sessions stay out of records and progression. Partial and intentionally shortened sessions retain their logged sets without determining the next weight. Filter history by location, date, type or records. Older sessions have unknown location.
 
