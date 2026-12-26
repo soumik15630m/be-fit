@@ -92,7 +92,7 @@ internal fun Context.receiveReminder(intent:Intent){
     manager.createNotificationChannel(NotificationChannel(channel,if(workout)"Named workouts" else "Daily reminders",
         if(workout)NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT))
     val message=Notification.Builder(this,channel).setSmallIcon(R.drawable.steps).setAutoCancel(true)
-        .setVisibility(Notification.VISIBILITY_PRIVATE).setContentTitle(r.name).setContentText(r.type)
+        .setVisibility(Notification.VISIBILITY_PRIVATE).setContentTitle(notice(r.name)).setContentText(notice(r.type,"Open app"))
         .setContentIntent(reminderTarget(if(r.session==null)reminderTypes.getValue(r.type) else "scheduled/$i"))
     if(workout && r.session==null)message.workoutActions(this)
     if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)

@@ -61,8 +61,8 @@ class WalkService:Service(),SensorEventListener2 {
         val finish=PendingIntent.getService(this,1,walkIntent(w,STOP),flags)
         val toggle=PendingIntent.getService(this,2,walkIntent(w,TOGGLE),flags)
         val paused=w.paused!=0L
-        return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps).setContentTitle(if(paused)"Repform · Walk paused" else "Repform · Walking")
-            .setContentText(w.goalText()?:"${w.steps} steps").setWhen(w.id+w.breaks).setUsesChronometer(!paused)
+        return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps).setContentTitle(notice(if(paused)"Repform · Walk paused" else "Repform · Walking"))
+            .setContentText(notice(w.goalText()?:"${w.steps} steps","Tracking active")).setWhen(w.id+w.breaks).setUsesChronometer(!paused && !privateNotices()).setShowWhen(!privateNotices())
             .setOnlyAlertOnce(true).setOngoing(true).setContentIntent(launch)
             .addAction(Notification.Action.Builder(null,if(paused)"Resume" else "Pause",toggle).build())
             .addAction(Notification.Action.Builder(null,"Stop & save",finish).build()).build()

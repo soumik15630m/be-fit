@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Under Privacy, require Android authentication at launch and optionally whenever leaving the app. Use the device credential or a strong biometric on Android 11 and newer, and the device credential on older versions. Screen protection also blocks screenshots. This UI lock does not encrypt files or revoke previous exports.
+
 - Privacy → Erase records previews matching sessions, photos and daily entries. Type ERASE for a selected range or RESET for Android to remove the entire local app store. External exports and Health Connect records survive both operations. Private backup copies survive selective deletion.
 
 - Choose Dark, AMOLED, Light, System or High contrast under Settings → Appearance. Light mode uses deeper shades of each accent for readability. Photos and movement demos keep dark backdrops.

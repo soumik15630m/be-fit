@@ -46,6 +46,9 @@ class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit){
 val LocalSheet=compositionLocalOf<Modal?> {null}
 internal val writer=Executors.newSingleThreadExecutor()
 class MainActivity:ComponentActivity() {
+    internal var appLocked by mutableStateOf(true)
+    internal var authCallback:(()->Unit)?=null
+    internal val credential=registerForActivityResult(StartActivityForResult()){authenticated(it.resultCode==RESULT_OK)}
     lateinit var s:Store
     internal val bootNumber by lazy {readBootNumber()}
     var revision by mutableIntStateOf(0)
@@ -237,6 +240,7 @@ class MainActivity:ComponentActivity() {
         syncRest()
         WorkoutControls.show(this)
         val pending=SaveSnapshot(s)
+        if(shielded("lock"))s.widgetPrivate=true
         val snapshot=s.widgetView(widgetWalks(),WalkService.current)
         writer.execute {
             runCatching {
@@ -363,6 +367,7 @@ class MainActivity:ComponentActivity() {
     }
     override fun onCreate(state:Bundle?){
         super.onCreate(state)
+        appLocked=shielded("lock");secureWindow()
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         fun asset(name:String)=assets.open("$name.json").bufferedReader().use { it.readText() }
         exercises=readExercises(asset("exercises"))+gymCatalog().associateBy {it.id}
@@ -393,7 +398,7 @@ class MainActivity:ComponentActivity() {
                 revision
                 val dark=androidx.compose.foundation.isSystemInDarkTheme()
                 CompositionLocalProvider(LocalApp provides this@MainActivity,LocalPalette provides remember(revision,dark){Palette(s.prefs,dark)}){
-                    Repform()
+                    if(appLocked)LockScreen() else Repform()
                 }
             }
             if(s.startConfirmed)updates.automatic()
@@ -418,6 +423,10 @@ class MainActivity:ComponentActivity() {
             recoverInterruptedWalk()
             revision++
         }
+    }
+    override fun onStop(){
+        if(shielded("lock") && shielded("auto"))appLocked=true
+        super.onStop()
     }
     override fun onPause(){
         RestAlerts.foreground=false

@@ -18,6 +18,7 @@ internal fun MainActivity.permissionHelp(reason:String)=open("Permission not gra
 }
 
 internal fun MainActivity.privacy()=open("Privacy & permissions"){
+    ShieldOptions()
     Note("On this device · Your profile, workouts, routines, timers, measurements, meals, photos, notes, preferences and local backup copies are stored in app-private files. The local store is readable to Repform without a separate PIN.")
     Note("Walking uses motion sensors and a foreground notification. No GPS location is requested. Widgets and notifications can display activity on your home or lock screen.")
     Detail("Motion",if(canTrack())"Allowed" else "Unavailable or denied")

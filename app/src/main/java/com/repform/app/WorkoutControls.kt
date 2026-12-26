@@ -28,7 +28,7 @@ class WorkoutControls:BroadcastReceiver(){
             since=SystemClock.elapsedRealtime()
             val version=++generation
             val a=c.s.active
-            if(a==null || !c.s.prefs.workoutControls || !manager.areNotificationsEnabled()){
+            if(a==null || c.shielded("lock") || !c.s.prefs.workoutControls || !manager.areNotificationsEnabled()){
                 manager.cancel(ID);return
             }
             val channel="training_actions"
@@ -36,9 +36,9 @@ class WorkoutControls:BroadcastReceiver(){
             val open=PendingIntent.getActivity(c,ID,Intent(c,MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
             val n=Notification.Builder(c,channel).setSmallIcon(R.drawable.steps).setContentIntent(open)
-                .setContentTitle(if(confirm!=null)"Confirm $confirm?" else if(a.paused>0)"Workout paused" else "Repform workout")
+                .setContentTitle(if(c.privateNotices())"Repform" else if(confirm!=null)"Confirm $confirm?" else if(a.paused>0)"Workout paused" else "Repform workout")
                 .setContentText(if(confirm!=null)"Tap again within 10 seconds" else "Tap an action twice to confirm")
-                .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true).setOnlyAlertOnce(true)
+                .setVisibility(if(c.privateNotices())Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC).setOngoing(true).setOnlyAlertOnce(true)
             fun button(action:String,label:String=action){
                 val intent=Intent(c,WorkoutControls::class.java).setAction(action)
                     .setData(android.net.Uri.parse("repform:control/$version")).putExtra("version",version)

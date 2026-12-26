@@ -74,6 +74,7 @@ internal fun MainActivity.widgetSettings()=open("Home screen widget"){
 
 private const val PREFIX="com.repform.app.widget."
 fun MainActivity.widgetAction(intent:Intent){
+    if(appLocked)return
     val target=intent.action?.takeIf {it.startsWith(PREFIX)}?.removePrefix(PREFIX)?:return
     intent.action=null
     if(!s.startConfirmed)return

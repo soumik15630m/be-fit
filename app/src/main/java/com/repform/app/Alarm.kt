@@ -127,7 +127,7 @@ private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getStri
     notices.createNotificationChannel(channel)
     val message=Notification.Builder(this,id).setSmallIcon(R.drawable.steps)
         .setCategory(Notification.CATEGORY_ALARM).setAutoCancel(true)
-        .setContentTitle(if(test)"Repform · Test alarm" else "Time to train").setContentText("Open Repform for your workout")
+        .setContentTitle(notice(if(test)"Repform · Test alarm" else "Time to train")).setContentText(notice("Open Repform for your workout","Open app"))
         .setContentIntent(if(test)openWorkout() else reminderTarget("workoutOptions"))
         .apply {
             val timeout=alarmTimeout(test,ringing)
