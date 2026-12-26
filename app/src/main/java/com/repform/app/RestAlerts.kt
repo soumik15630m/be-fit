@@ -27,7 +27,27 @@ internal fun restActionDeadline(deadline:Long,at:Long,extend:Boolean,time:Long):
 // Android clears scheduled alarms on reboot or when exact access is revoked.
 internal fun Context.restoreRestAlarm(){
     val at=restState.getLong("at",0)
-    if(at>now())scheduleRest(at) else restNotifications.cancel(TICKING)
+    val time=now()
+    if(at>time)scheduleRest(at) else {
+        restNotifications.cancel(TICKING)
+        if(shouldCatchUp(at,restState.getLong("delivered",0),time) && !RestAlerts.foreground){
+            restState.edit().putLong("delivered",at).apply()
+            notifyRest(at,true)
+        }
+    }
+}
+
+internal fun shouldCatchUp(at:Long,delivered:Long,time:Long)=at>0 && delivered!=at && time-at in 0L until 60000L
+
+internal fun Store.applyRestAction(origin:Long,at:Long):Boolean{
+    val t=timer?:return false
+    if(origin<=0 || origin!=t.deadline() || at<0 || at in 1 until origin)return false
+    if(at==0L)timer=null else {
+        val more=(at-origin)/1000.0
+        t.initial+=more
+        t.left+=more
+    }
+    return true
 }
 
 fun Timer.deadline()=if(kind=="Rest" && !paused)start+(left*1000).toLong() else 0L
@@ -60,7 +80,10 @@ private fun Context.scheduleRest(at:Long){
     restNotifications.cancel(FINISHED)
     val precise=Build.VERSION.SDK_INT<31 || restAlarms.canScheduleExactAlarms()
     if(precise)try{
-        restAlarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)
+        // Allow consecutive short user-initiated rests even during device idle.
+        val show=PendingIntent.getActivity(this,7,Intent(this,MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
+        restAlarms.setAlarmClock(AlarmManager.AlarmClockInfo(at,show),operation)
     }catch(_:SecurityException){
         restAlarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)
     }else restAlarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)
@@ -101,18 +124,14 @@ fun MainActivity.syncRest(restart:Boolean=false){
 
 // The receiver can outlive the activity. Only apply a notification command
 // to the timer whose deadline produced that notification.
-fun MainActivity.reconcileRest(){
+fun MainActivity.reconcileRest(persist:Boolean=true){
     val timer=s.timer?:return
     if(timer.kind!="Rest" || timer.paused)return
     val previous=restState.getLong("changed",0)
     if(previous==0L || previous!=timer.deadline())return
     val at=restState.getLong("at",0)
     restState.edit().remove("changed").putLong("origin",at).apply()
-    if(at==0L)s.timer=null else {
-        val seconds=(at-previous)/1000.0
-        timer.initial+=seconds;timer.left+=seconds
-    }
-    save()
+    if(s.applyRestAction(previous,at) && persist)save()
 }
 fun MainActivity.wasDelivered(t:Timer)=t.kind=="Rest" && t.deadline()==restState.getLong("delivered",-1)
 @Composable fun RestOptions(){
@@ -123,7 +142,7 @@ fun MainActivity.wasDelivered(t:Timer)=t.kind=="Rest" && t.deadline()==restState
             c.alarmPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
     if(c.s.prefs.restAlerts){
-        Note("Notification controls add 15 seconds or skip rest. Android can delay alerts in power saving mode. Check alarm access for precise timing.")
+        Note("Precise rests can appear as the next alarm in Android. Notification controls add 15 seconds or skip rest. Android can delay alerts in power saving mode. Check alarm access for precise timing.")
         val manager=c.restNotifications
         val blocked=listOf("rest_countdown","rest_complete").filter {manager.getNotificationChannel(it)?.importance==NotificationManager.IMPORTANCE_NONE}
         val precise=Build.VERSION.SDK_INT<31 || c.restAlarms.canScheduleExactAlarms()

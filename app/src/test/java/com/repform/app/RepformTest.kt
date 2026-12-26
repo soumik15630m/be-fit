@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun consecutiveLockedRestCommandsAndRecentRecovery(){
+        val s=Store()
+        s.timer=Timer("Rest",90.0,start=10000)
+        assertFalse(s.applyRestAction(90000,0))
+        assertTrue(s.applyRestAction(100000,130000))
+        assertEquals(130000L,s.timer!!.deadline())
+        assertFalse(s.applyRestAction(100000,0))
+        assertTrue(s.applyRestAction(130000,0))
+        assertNull(s.timer)
+        assertTrue(shouldCatchUp(100000,0,105000))
+        assertFalse(shouldCatchUp(100000,100000,105000))
+        assertFalse(shouldCatchUp(100000,0,160000))
+    }
     @Test fun splittingMergingAndMovingQuickLogsPreserveVolume(){
         val s=Store()
         val stamp=now()-120000

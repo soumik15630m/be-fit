@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- With precise rest alerts enabled, Android may show the next rest as an alarm. The notification can extend or skip rest. Repform reconciles controls before saving and recovers recent missed completions after reboot or upgrade.
+
 - From workout history, split at a set boundary, merge compatible sessions or move a quick log into a workout. Review both sides before confirming. Undo is available immediately. These are local corrections and do not update prior Health Connect exports.
 
 - Build a circuit from at least three routine slots. The rounds expand into editable stations within the 48-slot limit. Use Set method → Generate for rest-pause, cluster or pyramid targets. Count completed rounds during a countdown in Timers.

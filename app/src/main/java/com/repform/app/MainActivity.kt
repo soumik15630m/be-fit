@@ -228,6 +228,7 @@ class MainActivity:ComponentActivity() {
     fun save(complete:()->Unit={}){
         val number=++saveNumber
         saving=true
+        reconcileRest(persist=false)
         s.active?.measureRest(s.timer)
         revision++
         syncAlarm()
