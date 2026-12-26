@@ -155,6 +155,7 @@ fun backup(text:String):Store{
         require(it.g in 1.0..10000.0 && it.meal.length<=80 && (it.time==null || validClock(it.time)))
     }
     s.plannedMeals.forEach {(date,entries)->checkDate(date);entries.forEach(::meal)}
+    require(s.barcodes.all {(code,name)->validProductCode(code) && s.recipes.any {it.title==name}})
     s.labels.forEach {(key,label)->require(key.length<=100 && label.valid())}
     s.units.forEach {(key,p)->require(key.length<=100 && p.name in household && p.grams in 1.0..10000.0)}
     s.batches.forEach {(key,b)->

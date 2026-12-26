@@ -42,3 +42,4 @@ paused until they resume it.
 Gradle 8.11.1, Android Gradle Plugin 8.8.2, Kotlin and Compose compiler 2.1.10,
 Activity Compose 1.10.1, Compose Foundation 1.7.8, Core KTX 1.16.0, Gson 2.11.0,
 JUnit 4.13.2 and test JSON 20240303.
+Google ML Kit barcode-scanning 17.3.0 and text-recognition 16.0.1.

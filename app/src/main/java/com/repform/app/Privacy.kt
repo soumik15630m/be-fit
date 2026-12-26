@@ -34,6 +34,7 @@ internal fun MainActivity.privacy()=open("Privacy & permissions"){
         }
     }
     Link("Health Connect access"){health()}
+    Note("Barcode and Latin label recognition use Google ML Kit on the device. No product lookup is sent to a server. Google SDKs can send diagnostics and usage metrics.")
     Note("Network · GitHub receives normal web request information such as IP address and app user agent for release checks and APK downloads. No workout database is sent. Automatic checks are optional.")
     Link("Update preferences"){updates.show()}
     Note("Exports · Android sends only the document you select to the file provider you choose. That provider may sync it. Plain backups include health data, photos and notes. Use a protected backup for sensitive data. Removing the app leaves exported files and existing Health Connect writes in place.")

@@ -155,6 +155,11 @@ class MainActivity:ComponentActivity() {
         if(text==null)msg("Cannot read this file. Choose another copy.") else previewFile(text)
     }}
     private val photoFiles by lazy {PhotoFiles(File(filesDir,"progress-photos"))}
+    internal var scanCode=""
+    internal val scanPermission=registerForActivityResult(RequestPermission()){allowed->
+        if(allowed)privateCamera(true) else permissionHelp("Choose a label image or enter the values manually.")
+    }
+    internal val scanPicker=registerForActivityResult(GetContent()){uri->if(uri!=null)scanUri(uri)}
     private val camera=registerForActivityResult(RequestPermission()){allowed->
         if(allowed)privateCamera() else permissionHelp("Camera access is optional. Choose an existing photo instead.")
     }

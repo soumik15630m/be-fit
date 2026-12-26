@@ -47,6 +47,7 @@ internal fun Store.updateFood(index:Int,food:Food,history:Boolean){
     if(history)for(d in days.values)d.meals.replaceAll {x->if(!x.quick && x.food==old)x.copy(food=food) else x}
     if(old.title!=food.title){
         if(favoriteFoods.remove(old.title))favoriteFoods.add(food.title)
+        barcodes.replaceAll {_,name->if(name==old.title)food.title else name}
         labels.remove(old.title)?.let {labels[food.title]=it}
         units.remove(old.title)?.let {units[food.title]=it}
         batches.remove(old.title)?.let {batches[food.title]=it}
@@ -56,18 +57,27 @@ internal fun Store.updateFood(index:Int,food:Food,history:Boolean){
 internal fun Store.uniqueFood(label:String,index:Int)=label.isNotBlank() && label.length<=100 &&
     foods.none {it.title.equals(label,true)} && recipes.indices.none {it!=index && recipes[it].title.equals(label,true)}
 
-fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
+fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false,scan:LabelScan?=null){
     val old=s.recipes.getOrNull(index)
     val dest=if(duplicate)-1 else index
     open(if(duplicate)"Duplicate food" else "Custom food"){
         var name by remember {mutableStateOf(old?.title.orEmpty()+if(duplicate)" copy" else "")}
         var history by remember {mutableStateOf(false)}
         val label=old?.let {s.labels[it.title]}
-        var size by remember {mutableStateOf(label?.grams?.toString()?:"100")}
+        var size by remember {mutableStateOf(scan?.size?:label?.grams?.toString()?:"100")}
         var state by remember {mutableStateOf(label?.state?:"Unspecified")}
         Choice("Preparation",state,preparations){state=it}
         if(label!=null)Note("Original · "+label.text())
-        val values=remember { (1..4).map {label?.values?.get(it-1)?.toString()?:old?.n(it)?.fmt().orEmpty()}.toMutableStateList() }
+        val values=remember { (1..4).map {scan?.values?.get(it-1)?:label?.values?.get(it-1)?.toString()?:old?.n(it)?.fmt().orEmpty()}.toMutableStateList() }
+        val prior=if(dest>=0)s.barcodes.entries.firstOrNull {it.value==old?.title}?.key else null
+        var code by remember {mutableStateOf(scan?.code?:prior.orEmpty())}
+        var checked by remember {mutableStateOf(false)}
+        if(scan!=null){
+            Note("Review every field against the printed label. Check grams, kcal and which column is per serving. Do not enter ml as grams.")
+            Note(scan.raw.ifBlank {"No readable panel. Enter the details manually."})
+        }
+        val codeOk=code.isEmpty() || validProductCode(code) && (code==prior || code !in s.barcodes)
+        Input("Product barcode · optional",code,issue=if(codeOk)null else "Use a valid, unassigned EAN, UPC-A or GTIN"){code=it.trim()}
         Input("Food name",name,issue=if(s.uniqueFood(name.trim(),dest))null else "Enter a unique food name"){name=it}
         Input("Label serving (g)",size,true,next=true,issue=size.amount(1.0,10000.0)){size=it}
         Note("Enter the numbers for the label serving. For a per-100-g label leave 100 above.")
@@ -89,7 +99,10 @@ fun MainActivity.newFood(index:Int=-1,duplicate:Boolean=false){
         else Note("Per 100 g · "+v.mapIndexed {i,n->(100*n/g).fmt()+nutrientUnits[i]}.joinToString(" · "))
         if(g!=100.0)Note("Check that these are serving values. They will be converted to 100 g.")
         if(dest>=0)Tick("Also correct matching historical servings",history){history=it}
-        Wide("Save food",enabled=valid && unique){
+        if(scan!=null)Tick("I checked the serving size and values",checked){checked=it}
+        Wide("Save food",enabled=valid && unique && codeOk && (scan==null || checked)){
+            if(prior!=null)s.barcodes.remove(prior)
+            if(code.isNotBlank())s.barcodes[code]=name.trim()
             s.updateFood(dest,listOf(name.trim())+v.map {100*it/g},history)
             val updated=FoodLabel(g,v,state,extra)
             s.labels[name.trim()]=updated

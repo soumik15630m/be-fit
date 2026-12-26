@@ -53,9 +53,9 @@ private class Lens(private val owner:MainActivity,private val id:Int,
     override fun onSurfaceTextureUpdated(surface:SurfaceTexture)=Unit
 }
 
-internal fun MainActivity.privateCamera()=open("Private camera"){
+internal fun MainActivity.privateCamera(scan:Boolean=false)=open(if(scan)"Scan label" else "Private camera"){
     val count=remember {runCatching {Camera.getNumberOfCameras()}.getOrDefault(0)}
-    if(count==0){Note("No available camera.");Link("Choose photo"){back();addPhoto()};return@open}
+    if(count==0){Note("No available camera.");Link("Choose photo"){back();if(scan)scanPicker.launch("image/*") else addPhoto()};return@open}
     var index by remember {mutableIntStateOf(0)}
     var guides by remember {mutableStateOf(true)}
     var delayed by remember {mutableStateOf(false)}
@@ -84,6 +84,7 @@ internal fun MainActivity.privateCamera()=open("Private camera"){
         fun capture(){
             val bitmap=view.bitmap
             if(bitmap==null || ratio==null){msg("Wait for the preview.");return}
+            if(scan){lens.close();back();scanImage(bitmap);return}
             val pic=bitmap.photo()
             lens.close();back();photoDetails(pic)
         }

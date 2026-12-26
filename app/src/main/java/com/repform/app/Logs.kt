@@ -230,6 +230,7 @@ fun MainActivity.recovery()=open("Muscle workload"){
     val date=c.foodDate
     val d=c.s.day(date)
     Heading("Nutrition","Food & hydration"){Round("Plus",label="Create a food"){c.newFood()}}
+    Link("Scan barcode or nutrition label"){c.scanOptions()}
     Flex(Modifier.padding(top=12.dp,bottom=24.dp)){
         Round("ChevronLeft"){ c.foodDate=date.add(-1) }
         Txt((if(date==today())"Today · " else "")+date.date(),15,true)
@@ -293,8 +294,10 @@ fun MainActivity.recovery()=open("Muscle workload"){
                     Link("Duplicate food"){c.newFood(i,true)}
                 }
                 Link("Remove from my foods",color=Red){
+                    val codes=c.s.barcodes.filterValues {it==f.title}
+                    c.s.barcodes.keys.removeAll(codes.keys)
                     c.s.recipes.removeAt(i);c.s.batches.remove(f.title);c.s.labels.remove(f.title);c.save();c.close()
-                    c.undoRemoval("Food"){c.s.recipes.add(i,f);if(b!=null)c.s.batches[f.title]=b;if(label!=null)c.s.labels[f.title]=label}
+                    c.undoRemoval("Food"){c.s.barcodes.putAll(codes);c.s.recipes.add(i,f);if(b!=null)c.s.batches[f.title]=b;if(label!=null)c.s.labels[f.title]=label}
                 }
             }
         } }

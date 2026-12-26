@@ -6,6 +6,16 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun labelPreviewChecksCodesAndKeepsUnknownFieldsBlank(){
+        assertTrue(validProductCode("4006381333931"))
+        assertFalse(validProductCode("4006381333930"))
+        val scan=parseNutrition("Serving size 25 g\nEnergy 100 kcal\nProtein 2,5 g\nTotal carbohydrate 12 g\nTotal fat 4 g\nSaturated fat 1 g")
+        assertEquals("25",scan.size)
+        assertEquals(listOf("100","2.5","12","4"),scan.values)
+        val unknown=parseNutrition("Saturated fat 5 g\nEnergy 520 kJ")
+        assertEquals("",unknown.size)
+        assertTrue(unknown.values.all {it.isBlank()})
+    }
     @Test fun partnerTurnsKeepLoadsClocksAndUndoIndependent(){
         val turns=Turns()
         val a=PartnerSet(today(),"Curl",12.5,8,false)

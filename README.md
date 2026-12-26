@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Nutrition → Scan barcode or nutrition label uses bundled Google ML Kit barcode 17.3.0 and Latin text recognition 16.0.1. Photograph the package or select an image. Link valid codes to your custom foods. Check all values and the gram serving before saving. No online product database is consulted.
+
 - Today → Partner training alternates turns with separate weights, rest timers and password-protected A/B histories. Current entries are shared on screen. Finish and save before leaving. Partner books stay separate from solo history and require explicit inclusion in portable exports. Keep both passwords safe.
 
 - Food search now has 130 entries. Added estimates are per 100 g, rounded to two decimals where needed, with record IDs from the [Indian Nutrient Databank, November 2024](https://www.anuvaad.org.in/indian-nutrient-databank/) and [USDA FoodData Central SR Legacy, April 2018](https://fdc.nal.usda.gov/download-datasets/). Use the current pack or restaurant label when available. Your existing foods take priority on name collisions.
