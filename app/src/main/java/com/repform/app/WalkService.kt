@@ -5,6 +5,8 @@ import android.app.*
 import android.content.*
 import android.hardware.*
 import android.os.*
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.core.content.ContextCompat
 import android.content.pm.PackageManager
 import androidx.compose.runtime.*
@@ -60,12 +62,39 @@ class WalkService:Service(),SensorEventListener2 {
         val toggle=PendingIntent.getService(this,2,walkIntent(w,TOGGLE),flags)
         val paused=w.paused!=0L
         return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps).setContentTitle(if(paused)"Repform · Walk paused" else "Repform · Walking")
-            .setContentText("${w.steps} steps").setWhen(w.id+w.breaks).setUsesChronometer(!paused)
+            .setContentText(w.goalText()?:"${w.steps} steps").setWhen(w.id+w.breaks).setUsesChronometer(!paused)
             .setOnlyAlertOnce(true).setOngoing(true).setContentIntent(launch)
             .addAction(Notification.Action.Builder(null,if(paused)"Resume" else "Pause",toggle).build())
             .addAction(Notification.Action.Builder(null,"Stop & save",finish).build()).build()
     }
     private val handler=Handler(Looper.getMainLooper())
+    private var goalTone:ToneGenerator?=null
+    private val goalTick=object:Runnable{
+        override fun run(){
+            val w=current?:return
+            if(w.paused!=0L || stoppingAt!=0L || w.goal?.unit!="Minutes")return
+            if(checkGoal(w)!=w)notifications.notify(17,notification(current?:return))
+            if(w.goal.progress(w,now())<w.goal.amount)handler.postDelayed(this,1000)
+        }
+    }
+    private fun checkGoal(w:Walk):Walk{
+        val g=w.goal?:return w
+        if(w.paused!=0L || stoppingAt!=0L)return w
+        val at=g.progress(w,now())
+        val cue=g.next(w.goalMark,at)?:return w
+        if(g.level>0)runCatching {
+            val tone=goalTone?:ToneGenerator(AudioManager.STREAM_MUSIC,g.level).also {goalTone=it}
+            when(cue){
+                "Goal reached"->tone.startTone(ToneGenerator.TONE_DTMF_9,650)
+                "Halfway"->tone.startTone(ToneGenerator.TONE_PROP_BEEP2,300)
+                else->tone.startTone(ToneGenerator.TONE_PROP_BEEP,120)
+            }
+        }
+        val updated=w.copy(goalMark=at)
+        current=updated
+        storage.edit().putString("active",gson.toJson(updated)).apply()
+        return updated
+    }
     private var stoppingAt=0L
     private val timeout=Runnable {completeStop(true)}
     override fun onFlushCompleted(sensor:Sensor){completeStop(false)}
@@ -121,6 +150,7 @@ class WalkService:Service(),SensorEventListener2 {
         if(action==TOGGLE && existing==null){stopSelf();return START_NOT_STICKY}
         val w=when {
             existing==null->Walk(now(),0,environment=intent?.getStringExtra("mode"),
+                goal=intent?.getStringExtra("goal")?.let {gson.fromJson(it,WalkGoal::class.java)}?.takeIf {it.valid()},
                 autoPause=intent?.getBooleanExtra("auto",false)==true,movingAt=now())
             action==TOGGLE->existing.toggle()
             existing.paused>0->existing
@@ -151,9 +181,12 @@ class WalkService:Service(),SensorEventListener2 {
         }
         error=""
         update(w)
+        handler.removeCallbacks(goalTick)
+        if(w.goal?.unit=="Minutes" && w.paused==0L)handler.postDelayed(goalTick,1000)
         return START_STICKY
     }
-    private fun update(w:Walk){
+    private fun update(raw:Walk){
+        val w=checkGoal(raw)
         val refresh=current?.paused!=w.paused || SystemClock.elapsedRealtime()-lastWidget>=15000
         current=w
         storage.edit().putString("active",gson.toJson(w)).apply()
@@ -187,6 +220,8 @@ class WalkService:Service(),SensorEventListener2 {
         releaseCpu()
         getSystemService(SensorManager::class.java).unregisterListener(this)
         current=null
+        handler.removeCallbacks(goalTick)
+        goalTone?.release()
         super.onDestroy()
     }
 }

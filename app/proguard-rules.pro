@@ -29,6 +29,7 @@
             com.repform.app.Portion,
             com.repform.app.Drink,
             com.repform.app.Pic,
+            com.repform.app.WalkGoal,
             com.repform.app.Walk {
     <fields>;
     <init>(...);

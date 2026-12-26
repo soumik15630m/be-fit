@@ -151,7 +151,7 @@ class MainActivity:ComponentActivity() {
     }
     fun timerWalk(){
         if(s.timedWalk!=null || WalkService.current!=null || recoverInterruptedWalk())return
-        s.timedWalk=Walk(now(),0,timerOnly=true,environment=s.walkMode);save()
+        s.timedWalk=Walk(now(),0,timerOnly=true,environment=s.walkMode,goal=s.walkGoal?.takeIf {it.unit=="Minutes"});save()
     }
     fun track(){
         if(recoverInterruptedWalk())return
@@ -171,7 +171,8 @@ class MainActivity:ComponentActivity() {
         }
     }
     private fun startWalk(){
-        runCatching { startForegroundService(Intent(this,WalkService::class.java).putExtra("mode",s.walkMode).putExtra("auto",s.autoPause)) }.onFailure {msg("Unable to start walk tracking")}
+        runCatching { startForegroundService(Intent(this,WalkService::class.java).putExtra("goal",gson.toJson(s.walkGoal?.copy(stride=if(s.strideCm>0)s.strideCm else s.walkGoal?.stride?:0,
+            level=if(s.prefs.sound)s.prefs.cueLevel else 0))).putExtra("mode",s.walkMode).putExtra("auto",s.autoPause)) }.onFailure {msg("Unable to start walk tracking")}
     }
     fun walkCommand(action:String){
         val w=s.timedWalk
@@ -313,6 +314,14 @@ class MainActivity:ComponentActivity() {
     fun updateClock(){
         if(!RestAlerts.foreground)return
         reconcileRest()
+        s.timedWalk?.let {w->
+            w.goal?.let {g->
+                val at=g.progress(w,now())
+                g.next(w.goalMark,at)?.let {label->
+                    s.timedWalk=w.copy(goalMark=at);feedback(label);save()
+                }
+            }
+        }
         for(t in s.allClocks()){
             if(t.paused || t.kind=="Stopwatch")continue
             val left=t.seconds()

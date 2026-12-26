@@ -11,7 +11,7 @@ fun backup(text:String):Store{
     for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
     val s=gson.fromJson(obj,Store::class.java)
     require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
-    require(s.walkMode in walkModes)
+    require(s.walkMode in walkModes && s.walkGoal?.valid()!=false)
     require(s.reminders.all {it.valid()} && validClock(s.quietFrom) && validClock(s.quietTo))
     for(h in s.personalHabits){
         require(h.name.isNotBlank() && h.name.length<=100 && h.days.isNotEmpty() && h.days.all {it in 0..6})
@@ -27,6 +27,7 @@ fun backup(text:String):Store{
     require(s.targets.size==4 && s.trainingTargets.size in listOf(0,4) && (s.targets+s.trainingTargets).all {it in 0..50000})
     s.lastDrink?.let {require(it.validDrink())}
     s.timedWalk?.let {w->
+        require(w.goalMark.isFinite() && w.goalMark>=0 && w.goal?.valid()!=false)
         w.zoneId?.let {java.time.ZoneId.of(it)}
         require(w.dayTimes.orEmpty().keys==w.daySteps.orEmpty().keys)
         w.dayTimes.orEmpty().forEach {(d,ms)->require(LocalDate.parse(d).toString()==d && ms>=0)}

@@ -6,6 +6,21 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun walkCuesCrossOnceAndExcludePauses(){
+        val g=WalkGoal("Metres",1000,75,true,250,true,65)
+        val w=Walk(1000,800,goal=g)
+        assertEquals(600.0,g.progress(w,1000),0.0)
+        assertEquals("Lap 1",g.next(0.0,250.0))
+        assertEquals("Halfway",g.next(250.0,600.0))
+        assertNull(g.next(600.0,620.0))
+        assertEquals("Goal reached",g.next(600.0,1020.0))
+        assertNull(g.next(1020.0,1500.0))
+        assertEquals(1.0,g.copy(unit="Minutes").progress(w.copy(paused=61000),121000),0.0)
+        val s=Store()
+        s.walkGoal=g
+        assertEquals(g,backup(gson.toJson(s)).walkGoal)
+        assertFalse(g.copy(stride=0).valid())
+    }
     @Test fun widgetPrivacyAndQuickActions(){
         val s=Store()
         s.startConfirmed=true

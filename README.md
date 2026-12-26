@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- In Walking & cardio set a goal for future walks in minutes, steps or estimated metres. Sensor walks use the tracking service for halfway, lap and finish cues. Timer-only walks support minute goals with in-app cues.
+
 - Choose Compact, Week or Live walk under Profile → Home screen widget. The widget can resume a workout, start walking and log a custom water serving with Undo. Quiet mode or widget privacy hides totals.
 
 - Timers keep rest, holds, countdown, stopwatch laps and named interval rounds separate. Build a saved preset with a preparation period and one phase per line. Interval cues run while the app is open.

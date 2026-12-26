@@ -57,6 +57,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
     val steps=c.s.day().steps()
     if(w!=null){
         c.tick
+        w.goalText()?.let {Note(it)}
         Detail(w.status(),clock((w.activeMs()/1000).toInt()))
         if(w.reading>0)Txt("Last reading · "+java.time.Instant.ofEpochMilli(w.reading).atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString().take(8),13,color=Sub)
         PairRow {
@@ -67,6 +68,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
             c.open("Discard this walk?"){Wide("Discard",primary=false){c.walkCommand(WalkService.DISCARD);c.back()}}
         }
     }else{
+        Link(c.s.walkGoal?.let {"Walk goal · ${it.amount} ${it.unit.lowercase()}"}?:"Set a walk goal"){c.walkGoalEditor()}
         Detail("Repform steps today",steps)
         if(c.stepSensor()!=null){
             Wide("Start walk","Footprints",false){c.track()}

@@ -257,6 +257,7 @@ class Store {
     val savedMeals=mutableMapOf<String,List<Meal>>()
     val plannedMeals=mutableMapOf<String,MutableList<Meal>>()
     val favoriteFoods=mutableSetOf<String>()
+    var walkGoal:WalkGoal?=null
     var walkMode="Outdoor"
     var autoPause=false
     var timedWalk:Walk?=null
@@ -515,7 +516,8 @@ data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=to
     val breaks:Long=0,val reading:Long=0,val timerOnly:Boolean=false,val environment:String?=null,
     val autoPause:Boolean=false,val movingAt:Long=0,
     val zoneId:String?=java.time.ZoneId.systemDefault().id,val dayTimes:Map<String,Long>?=null,
-    val daySteps:Map<String,Int>?=null,val uncertain:Boolean=false,val interrupted:Boolean=false){
+    val daySteps:Map<String,Int>?=null,val uncertain:Boolean=false,val interrupted:Boolean=false,
+    val goal:WalkGoal?=null,val goalMark:Double=0.0){
     fun idleMs(time:Long)=if(autoPause && movingAt>0)(time-movingAt-60000).coerceAtLeast(0) else 0L
     fun activeMs(time:Long=now()):Long{
         val until=if(paused>0)paused else time
