@@ -165,7 +165,7 @@ fun MainActivity.manageLineup(a:Session)=open("Manage exercises"){
             }
         }
         Flex {
-            Txt("$done / ${x.sets} sets",14,color=Sub)
+            Txt("$done / ${x.sets.setCountLabel()}",14,color=Sub)
             if(x.sets>maxOf(done,1))Link("− Set"){
                 x.sets--
                 if(a.sets(a.item).size>=a.item.sets && a.next()>=0)a.pos=a.next()

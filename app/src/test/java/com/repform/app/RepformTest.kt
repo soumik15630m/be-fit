@@ -6,6 +6,15 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun restPreviewListsTheEquipmentOnceAndShowsLoadedTargets(){
+        val s=Store()
+        val plain=s.guide(exercises.values.first {it.gear==0}.id)
+        assertEquals("${plain.e.name} · Bodyweight",plain.restPreview())
+        val lift=s.guide("floor")
+        assertEquals("${lift.e.name} · Dumbbell · ${lift.weight()}",lift.restPreview())
+        assertEquals("1 set",1.setCountLabel())
+        assertEquals("2 sets",2.setCountLabel())
+    }
     @Test fun screenReaderLabelsDescribeIconActions(){
         assertEquals("Substitute exercise",actionName("Repeat2"))
         assertEquals("Show choices",actionName("ChevronDown"))

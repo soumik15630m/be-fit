@@ -22,13 +22,16 @@ import kotlin.math.*
         Icon(icon,19,Dark);Space(8);Txt(text,14,true,Dark)
     }
 }
+internal fun Item.restPreview()=listOfNotNull(e.name,e.equipmentName,weight().takeIf {e.gear>0}).joinToString(" · ")
+internal fun Int.setCountLabel()=if(this==1)"1 set" else "$this sets"
+
 @Composable fun MiniPlayer(){
     val c=app
     c.tick
     val s=c.s
     val a=s.active
     val time=s.timer?.let{"${it.kind} ${it.display()}"}.orEmpty()
-    if(a!=null)Floating("Play","Resume ${a.label(s)} · ${a.logged().size}/${a.total()} sets $time"){c.resumeWorkout()}
+    if(a!=null)Floating("Play","Resume ${a.label(s)} · ${a.logged().size}/${a.total().setCountLabel()} $time"){c.resumeWorkout()}
     else Floating("Timer",time){c.tools()}
 }
 @Composable fun TimerView(t:Timer){
@@ -50,7 +53,7 @@ import kotlin.math.*
                 Link("Restart"){c.s.timer=Timer("Rest",t.initial);c.save()}
             }
             c.s.active?.takeIf {it.next()>=0}?.item?.let {next->
-                Txt("Next · ${next.e.name} · ${next.e.equipmentName} · ${next.weight()}",13,true)
+                Txt("Next · ${next.restPreview()}",13,true)
             }
         }
         if(t.kind=="Hold"){
@@ -91,7 +94,7 @@ fun MainActivity.tools()=open("Timers"){
     val e=x.e
     Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically){
         Round("Pause",32){c.pause()}
-        Column(Modifier.weight(1f)){Txt(a.label(s),15,true);Txt("${a.logged().size} / ${a.total()} sets",13,color=Sub)}
+        Column(Modifier.weight(1f)){Txt(a.label(s),15,true);Txt("${a.logged().size} / ${a.total().setCountLabel()}",13,color=Sub)}
         Elapsed(a)
         if(LocalConfiguration.current.screenWidthDp>355)Round(if(c.fullscreen)"Minimize" else "Maximize",32){c.fullscreen=!c.fullscreen}
         Round("Timer",32){c.tools()};Round("ListChecks",32){c.queue(a)}
