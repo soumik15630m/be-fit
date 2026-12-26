@@ -192,7 +192,7 @@ fun MainActivity.tools()=open("Timers"){
             Link("Skip set",color=Sub){c.record(true)}
             Link("Finish",color=Sub){c.reviewRemaining(a)}
         }
-        Txt(x.why,14,color=Sub)
+        if(!s.prefs.quiet)Txt(x.why,14,color=Sub)
         Link(if(a.tempo)"Tempo cues on" else "Tempo cues off",if(a.tempo)"Volume2" else "VolumeX"){a.tempo=!a.tempo;c.save()}
     }
 }

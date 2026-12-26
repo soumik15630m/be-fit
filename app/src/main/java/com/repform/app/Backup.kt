@@ -24,6 +24,8 @@ fun backup(text:String):Store{
     s.timedWalk?.let {require(it.timerOnly && it.id>0 && it.breaks>=0 && it.paused>=0 && LocalDate.parse(it.date).toString()==it.date)}
     require(s.myExercises.all { (id,e)->id==e.id && s.validExercise(e) })
     val library=s.catalogWithCustom()
+    require(s.preferredMoves.all {(id,v)->id in library && v in library && id!=v})
+    require(s.excludedMoves.all {it in library} && s.avoidUntil.all {(k,v)->k in library && LocalDate.parse(v).toString()==v})
     require(s.archived.all {it in s.myExercises} && s.favorites.all {it in library})
     require(s.version==1)
     require(obj["prefs"].asJsonObject.keySet().containsAll(listOf("name","height","accent","plates","tempo","rest","limit","rod")))

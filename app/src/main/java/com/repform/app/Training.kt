@@ -113,7 +113,11 @@ import kotlin.math.*
     }
     val recent=remember(c.revision){c.s.trainingLog().flatMap {it.logged()}.asReversed().map {it.id}.distinct()}
     val frequency=remember(c.revision){c.s.trainingLog().flatMap {a->a.logged().map {it.id}.distinct()}.groupingBy {it}.eachCount()}
+    val source=if(swap)c.s.active?.item else null
+    var local by remember {mutableStateOf(!c.s.atGym)}
+    if(swap && !c.s.prefs.body)Tick("Only bodyweight and my dumbbells",local){local=it}
     val items=exercises.values.filter { e->
+        (source==null || (e.id!=source.id && c.s.available(e) && (!local || e.dumbbell || e.equipmentName=="Bodyweight"))) &&
         filters.all {(k,v)->v in e.tags(k)} &&
         (e.id in c.s.archived)==(f==9) && (!swap||!c.s.prefs.body||e.gear==0) && e.matches(q) && when(f){
             in 1..4->c.s.routine(f-1).any {it.id==e.id}
@@ -124,19 +128,30 @@ import kotlin.math.*
             10->e.id in frequency
             else->true
         }
-    }.sortedBy { if(f==10)-(frequency[it.id]?:0) else if(f==8)recent.indexOf(it.id) else if(it.id in c.s.favorites)0 else 1 }
-    if(items.isEmpty())Empty("No exercises match")
+    }.sortedBy { if(source!=null){
+        if(c.s.preferredMoves[source.id]==it.id)-100 else -source.e.similarity(it)
+    }else if(f==10)-(frequency[it.id]?:0) else if(f==8)recent.indexOf(it.id) else if(it.id in c.s.favorites)0 else 1 }
+    if(items.isEmpty())Link("No matches · clear filters"){filters.clear();q="";f=0;local=false}
     for(e in items)key(e.id){
         Row(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).semantics {
             contentDescription=if(swap)"Replace current exercise with ${e.name}" else "Open ${e.name} instructions"
         }.clickable {
             if(!swap)c.info(e) else c.s.active?.let { a->
-                a.items[a.pos]=c.s.guide(e.id,a.item.slot).apply {sets=min(a.item.sets,e.sets);pair=a.item.pair}
+                a.items[a.pos]=c.s.replacement(a.item,e)
                 c.s.timer=null;a.second=false;c.save();c.close()
             }
         }.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
             Thumb(e.id);Space(10)
-            Column(Modifier.weight(1f)){Txt(e.name,15,true);Gap(3);Txt(e.muscles[0]+" · "+e.equipmentName,14,color=Sub)}
+            Column(Modifier.weight(1f)){
+                Txt(e.name,15,true);Gap(3);Txt(e.muscles[0]+" · "+e.equipmentName,14,color=Sub)
+                if(source!=null){
+                    val shared=e.muscles.intersect(source.e.muscles.toSet())
+                    val next=c.s.replacement(source,e)
+                    Txt((if(c.s.preferredMoves[source.id]==e.id)"Preferred · " else "")+
+                        e.tags("Pattern").first()+" · "+shared.joinToString().ifEmpty {"Different muscles"}+
+                        "\n${next.sets} × ${next.range()} · ${next.weight()}",13,color=Sub)
+                }
+            }
             Space(10);Icon(if(swap)"Repeat2" else "CirclePlay")
         };Gap(10)
     }
@@ -146,6 +161,7 @@ fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
     val x=entry?.let { c.s.lineup(idx).find { it.id==e.id } }?:c.s.guide(e.id)
     Scene(e);Cues(e)
     LibraryActions(e)
+    Link("Exclusions & preferred substitute"){avoidance(e)}
     Link("Log sets now","Plus"){quickLift(e)}
     ExerciseNote(e)
     Detail(if(entry==null)"Suggested" else "Day "+s.plan[idx].num,"${x.sets} × ${x.range()} · ${x.weight()}")
@@ -206,7 +222,7 @@ fun MainActivity.start(i:Int){
         Entry("HeartPulse","Readiness",state.day().energy?.plus(" energy")?:"Optional check-in",first=true){log("sleep")}
         if(!state.prefs.body)Entry("Dumbbell",if(state.prefs.configured)"Plate setup" else "Set up your dumbbells",if(state.prefs.configured)"Using available balanced weights" else "Weights are estimates until you enter your plates."){equipment()}
         var adjust by remember {mutableStateOf(true)}
-        if(state.day().level()>0){
+        if(state.day().level()>0 || state.day().ratings.isNotEmpty()){
             Tick("Use today’s readiness adjustments",adjust){adjust=it}
             val d=state.day()
             Note("Sleep ${d.sleep?.let {it.fmt()+"h"}?:"unlogged"} · ${d.quality} quality · ${d.sore} soreness · ${d.energy?:"unlogged"} energy. Adjusted targets use the low end of the range and avoid raising the load.")
@@ -220,8 +236,13 @@ fun MainActivity.start(i:Int){
         }
         var practice by remember {mutableStateOf(false)}
         Tick("Technique practice · no records or progression",practice){practice=it}
-        fun begin(){s.active=Session(i,s.lineup(i,adjust),title=p.named,practice=practice,location=s.locationName());s.timer=null;resumeWorkout()}
-        Wide("Begin "+state.lineup(i,adjust).size.quantity("exercise"),"Play"){
+        val full=state.lineup(i,adjust)
+        val skipped=state.scheduledMoves(i).filter {state.avoiding(it.id)}
+        if(skipped.isNotEmpty())Note("Exclusions · "+skipped.joinToString {it.exercise.name})
+        val chosen=Budget(full)
+        if(chosen.isEmpty())Note("No exercises selected. Check your time budget, exclusions or routine.")
+        fun begin(){s.active=Session(i,chosen.toMutableList(),title=p.named,practice=practice,location=s.locationName());s.timer=null;resumeWorkout()}
+        Wide("Begin "+chosen.size.quantity("exercise"),"Play",enabled=chosen.isNotEmpty()){
             if(s.timer!=null)open("Timer running"){Note("Starting this session will stop the current timer.");Wide("Stop timer and begin"){begin()}}
             else begin()
         }

@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun shortSessionsKeepPairsAndLocalSorenessStaysLocal(){
+        val s=Store()
+        s.dayRoutines[0]=listOf(Move("floor",3,8,10,pair=true),Move("row",2,8,10),Move("calf",3,8,10))
+        val muscle=exercises.getValue("calf").muscles.first()
+        s.day().ratings=mapOf("$muscle · Left" to 5)
+        val items=s.lineup(0,true)
+        assertEquals(listOf(3,2,1),items.map {it.sets})
+        assertEquals(listOf("floor","row"),s.shortened(items,1,setOf("row")).map {it.id})
+        s.avoidUntil["floor"]=today()
+        s.preferredMoves["floor"]="push"
+        s.excludedMoves+="calf"
+        val restored=backup(gson.toJson(s))
+        assertEquals(listOf("push","row"),restored.lineup(0).map {it.id})
+        assertFalse(restored.avoiding("floor",today().add(1)))
+        assertEquals(3,s.replacement(items[0],exercises.getValue("push")).sets)
+    }
     @Test fun starterPlansRespectTimeEquipmentAndWeekdays(){
         val s=Store()
         s.prefs.body=true

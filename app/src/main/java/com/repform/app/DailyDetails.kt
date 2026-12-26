@@ -48,7 +48,7 @@ internal val ratings=listOf("Stress","Mood","Fatigue")
     var expanded by remember {mutableStateOf(fields.isNotEmpty())}
     Link(if(expanded)"Hide personal ratings" else "Add personal ratings and soreness"){expanded=!expanded}
     if(!expanded)return
-    Note("1 = low, 5 = high. Local ratings do not change exercise targets.")
+    Note("1 = low, 5 = high. Muscle soreness of 3 lowers matching targets. Ratings of 4–5 suggest one set for matching exercises. Other ratings are for your reference.")
     val muscles=exercises.values.flatMap {it.muscles}.distinct().sorted()
     var muscle by remember {mutableStateOf(muscles.first())}
     var side by remember {mutableStateOf("Both")}

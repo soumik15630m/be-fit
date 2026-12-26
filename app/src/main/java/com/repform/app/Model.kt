@@ -255,6 +255,9 @@ class Store {
     val noteHistory=mutableMapOf<String,MutableList<String>>()
     val myExercises=mutableMapOf<String,Exercise>()
     val favorites=mutableSetOf<String>()
+    val preferredMoves=mutableMapOf<String,String>()
+    val excludedMoves=mutableSetOf<String>()
+    val avoidUntil=mutableMapOf<String,String>()
     val archived=mutableSetOf<String>()
     val versions=mutableMapOf<String,MutableList<TemplateVersion>>()
     val routines=mutableMapOf<Int,List<Move>>()
@@ -332,7 +335,7 @@ class Store {
         val last=(work.lastOrNull { (a,rows)->a.i!=-1 && rows.size>=rows.first().sets }
             ?:work.lastOrNull {it.first.i!=-1}?:work.lastOrNull())?.second.orEmpty()
         val prev=last.groupBy {it.kg}.maxWithOrNull(compareBy({it.value.size},{it.key}))?.value?.last()
-        val low=adjust && day().level()>0
+        val low=adjust && day().readiness(e)>0
         val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom && !e.assisted
         val goal=custom[id]?:prev?.kg?:e.kg
         val limit=e.limit(prefs)
@@ -407,13 +410,20 @@ class Store {
         val moves=scheduledMoves(i)
         val ids=moves.map { it.id }
         val list=moves.mapIndexedNotNull { slot,move->
-            val sub=if(prefs.body)swaps[move.id] else null
+            val blocked=avoiding(move.id)
+            val sub=if(blocked)preferredMoves[move.id]?.takeIf {available(exercises.getValue(it))}
+                ?:return@mapIndexedNotNull null else if(prefs.body)swaps[move.id] else null
+            if(sub!=null && avoiding(sub))return@mapIndexedNotNull null
             if(sub in ids)return@mapIndexedNotNull null
             // A substitute may use seconds instead of reps. Use its own range.
-            val target=if(sub==null)move else exercises.getValue(sub).move().copy(rest=move.rest)
+            val target=if(sub==null)move else {
+                val e=exercises.getValue(sub)
+                if(blocked && e.sec==move.exercise.sec && e.side==move.exercise.side)move.copy(id=sub)
+                else e.move().copy(rest=move.rest)
+            }
             guide(target.id,slot,target,adjust).apply {
                 if(!customOrder && p.num<=7 && e.gear>0)sets=min(2,sets)
-                if(adjust && day().level()==2)sets=1
+                if(adjust && day().readiness(e)==2)sets=1
             }
         }.distinctBy { it.id }
         list.zipWithNext { a,b->a.pair=moves[a.slot].pair && b.slot==a.slot+1 }
