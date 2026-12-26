@@ -10,7 +10,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
-internal fun Store.locationName()=if(atGym)"Gym" else "Home"
+internal fun Store.locationName()=profileName.ifBlank {if(atGym)"Gym" else "Home"}
 internal fun Store.restFor(x:Item)=x.rest?:exerciseRest[x.id]?:prefs.rest
 internal fun Store.saveCue(id:String,draft:String,journal:String){
     val text=draft.trim()

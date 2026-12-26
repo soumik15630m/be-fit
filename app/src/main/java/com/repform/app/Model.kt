@@ -63,7 +63,7 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     var alarmDays:String="",
     var restAlerts:Boolean=false,var followPlan:Boolean=false,var snooze:Int=10,
     var effortMode:String="RIR",
-    var quiet:Boolean=false,var demoSpeed:Float=1f,
+    var quiet:Boolean=false,var demoSpeed:Float=1f,var rack:Map<Double,Int> = emptyMap(),
     var alarmSound:String="Alarm",var alarmBuzz:Boolean=true,var snoozeLimit:Int=3,
     var excludedDates:Set<String> = emptySet(),
     var tempo:List<Int> = listOf(2,1,2),var motion:Boolean=false,var alarm:String="",var sound:Boolean=true,var voice:Boolean=false,
@@ -71,6 +71,7 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     var rod:Double=0.0,var plates:List<List<Double>> = listOf(listOf(2.0,4.0),listOf(3.0,4.0)),var limit:Double=10.0,var configured:Boolean=false) {
     // Counts are per end of each handle. Keep the fewest plates for each reachable weight.
     fun loads(handles:Int):Map<Double,List<Int>> {
+        if(rack.isNotEmpty())return rack.filter {it.value>=handles && it.key<=limit}.toSortedMap().mapValues {emptyList()}
         var options=mapOf(rod to emptyList<Int>())
         plates.forEach { (kg,count) ->
             val next=sortedMapOf<Double,List<Int>>()
@@ -85,7 +86,10 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     }
 }
 data class Kit(val body:Boolean=false,val order:Boolean=false,val rod:Double=0.0,
-    val plates:List<List<Double>> = Prefs().plates,val limit:Double=10.0,val configured:Boolean=false)
+    val plates:List<List<Double>> = Prefs().plates,val limit:Double=10.0,val configured:Boolean=false,
+    val rack:Map<Double,Int> = emptyMap(),val defaults:Map<String,Double> = emptyMap(),
+    val steps:Map<String,Double> = emptyMap(),val bar:Double=20.0,val collar:Double=0.0,
+    val disks:List<Double> = listOf(20.0,15.0,10.0,5.0,2.5,1.25),val pairs:List<Int> = listOf(2,1,1,1,1,1))
 data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int,val named:String?=null){
     val label get()=named?:types[type]
 }
@@ -260,13 +264,9 @@ class Store {
     var atGym=false
     var otherKit=Kit()
     var muteRecords=false
-    fun switchKit(){
-        val p=prefs
-        val k=otherKit
-        otherKit=Kit(p.body,p.order,p.rod,p.plates,p.limit,p.configured)
-        prefs=p.copy(body=k.body,order=k.order,rod=k.rod,plates=k.plates,limit=k.limit,configured=k.configured)
-        atGym=!atGym
-    }
+    var profileName=""
+    val profiles=mutableMapOf<String,Kit>()
+    fun switchKit()=selectProfile(if(atGym)"Home" else "Gym")
     var alerted=""
     fun day(date:String=today())=days.getOrPut(date){ Day() }
     fun done(i:Int)=sessions.find { it.i==i }
@@ -325,7 +325,7 @@ class Store {
         val e=exercises.getValue(id)
         val target=move?:e.move()
         val history=history(id)
-        val work=history.filter { (a,_)->!a.practice && a.outcome !in listOf("Partial","Early") }
+        val work=history.filter { (a,_)->(a.location==null || a.location==locationName()) && !a.practice && a.outcome !in listOf("Partial","Early") }
             .map { (a,rows)->a to rows.filter {it.working()} }.filter {it.second.isNotEmpty()}
         // A quick log is useful for a new exercise, but should not overwrite a full workout.
         val last=(work.lastOrNull { (a,rows)->a.i!=-1 && rows.size>=rows.first().sets }
@@ -420,7 +420,7 @@ class Store {
     }
     private fun order(list:List<Item>):List<Item>{
         val weighted=list.filter { it.kg>0 }
-        if(!prefs.configured || weighted.size<2)return list.sortedByDescending { it.kg }
+        if(!prefs.configured || prefs.rack.isNotEmpty() || weighted.size<2)return list.sortedByDescending { it.kg }
         val blank=prefs.plates.map { 0 }
         val loads=weighted.associateWith { prefs.loads(it.e.gear)[it.kg]?:blank }
         var best=Int.MAX_VALUE

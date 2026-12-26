@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Under Dumbbells & plates, duplicate a location, switch profiles or define a fixed rack (e.g. `4, 5x1, 7.5`). Review load changes before switching. Preview bodyweight swaps by date. Plate setup in the player shows changes per end and checks the paired exercise against inventory.
+
 - Save a 1080 × 1350 PNG from workout review or Personal records. The preview and saved image share the same pixels. Weights, date and equipment profile start hidden. The workout image lists up to six exercises and the text export covers every set.
 
 - Numeric and clock fields show range or format errors in place. Focus a number to replace it, use Next in grouped inputs and Done to dismiss the keyboard. Keep editing in the measurement warning preserves all fields.

@@ -6,6 +6,33 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun profilesKeepRackGapsAndIndependentProgression(){
+        val s=Store()
+        val floor=exercises.getValue("floor")
+        s.setDefault(floor,5.0)
+        s.profiles["Studio"]=s.currentKit().copy(rack="2, 5, 7x1, 9".parseRack()!!,configured=true)
+        s.selectProfile("Studio")
+        assertEquals(listOf(2.0,5.0,9.0),s.prefs.loads(2).keys.toList())
+        assertTrue(7.0 in s.prefs.loads(1))
+        assertNull("2x0, 4".parseRack())
+        assertNull("2, 2".parseRack())
+        s.setDefault(floor,9.0)
+        s.logLift(floor,today(),9.0,10,2,2)
+        val copy=backup(gson.toJson(s))
+        copy.selectProfile("Gym")
+        assertNull(copy.custom["floor"])
+        copy.selectProfile("Home")
+        assertEquals(5.0,copy.guide("floor").kg,0.0)
+        copy.selectProfile("Studio")
+        assertEquals(9.0,copy.guide("floor").kg,0.0)
+        assertEquals(2,Prefs().plateChanges(4.0,6.0,2).size)
+    }
+    @Test fun duplicateBodyweightSwapsIdentifyLostPairs(){
+        val s=Store()
+        s.dayRoutines[0]=listOf(Move("press",3,8,10,pair=true),Move("triceps",2,10,12))
+        assertTrue(s.swapPreview(0).any {"2 sets removed" in it})
+        assertTrue(s.swapPreview(0).any {"Unpaired" in it})
+    }
     @Test fun recordAndWorkoutImagesOmitPrivateFieldsByDefault(){
         val a=Session(0,mutableListOf(Store().guide("floor").copy(kg=17.0)),notes="private",date=today(),location="Studio")
         a.record(false)

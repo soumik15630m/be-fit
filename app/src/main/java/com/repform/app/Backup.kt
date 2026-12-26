@@ -33,7 +33,7 @@ fun backup(text:String):Store{
     require(p.snoozeLimit in 0..10 && p.alarmSound in listOf("Alarm","Notification","Silent"))
     require(p.excludedDates.all {LocalDate.parse(it).toString()==it})
     require(p.effortMode in listOf("RIR","RPE","Off"))
-    require(s.machineSetup.all {(key,v)->key.substringBefore("/") in listOf("Home","Gym") &&
+    require(s.machineSetup.all {(key,v)->key.substringBefore("/") in s.locations() &&
         key.substringAfter("/") in library && v.size==4 && v.all {it.length<=100}})
     require(s.exerciseRest.all {(id,n)->id in library && n in 0..900})
     require(s.increments.all {(id,n)->id in library && n in .01..50.0})
@@ -47,7 +47,16 @@ fun backup(text:String):Store{
         require(limit in .25..100.0 && rod in 0.0..minOf(limit,25.0))
     }
     equipment(p.plates,p.limit,p.rod)
-    with(s.otherKit){equipment(plates,limit,rod)}
+    require(p.rack.validRack(p.limit))
+    require(s.locations().all {it.validLocation()})
+    for(kit in s.profiles.values+s.otherKit)with(kit){
+        equipment(plates,limit,rod)
+        require(rack.validRack(limit))
+        require(defaults.all {(id,n)->id in library && n in .1..100.0})
+        require(steps.all {(id,n)->id in library && n in .01..50.0})
+        require(bar in 0.0..100.0 && collar in 0.0..25.0 && disks.size in 1..10 &&
+            disks.size==pairs.size && disks.all {it in .1..50.0} && pairs.all {it in 0..40})
+    }
     require(p.height in 100..250 && p.rest in 0..900)
     require(p.sex in listOf("","Male","Female") && (p.alarm.isBlank() || java.time.LocalTime.parse(p.alarm).toString()==p.alarm))
     require(p.alarmDays.isEmpty() || (p.alarm.isNotBlank() && p.alarm.length==5 && p.alarmDays.length<=7 && p.alarmDays.all {it in '1'..'7'}))
@@ -86,7 +95,7 @@ fun backup(text:String):Store{
         }else require(a.i in s.plan.indices && seen.add(a.i))
         require((a.restMs?:0)>=0 && a.restFrom>=0 && a.restUntil>=0)
         require(a.items.size in 1..12 && a.rir in -1..4 && a.title.orEmpty().length<=100 && a.ended>=0)
-        require(a.outcome in listOf(null,"Complete","Partial","Early") && a.location in listOf(null,"Gym","Home"))
+        require(a.outcome in listOf(null,"Complete","Partial","Early") && (a.location==null || a.location in s.locations()))
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
         require(a.items.indices.all { !a.items[it].drop && (!a.items[it].pair || a.items.getOrNull(it+1)?.pair==false) })

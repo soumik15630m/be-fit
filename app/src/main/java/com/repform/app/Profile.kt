@@ -33,7 +33,7 @@ import android.os.Vibrator
             p.followPlan->p.alarm+" · Follows workout dates"
             else->p.alarm+" · "+p.alarmDays.length.quantity("day")+" a week"
         }){c.alarmEditor()}
-        Entry("Dumbbell","Dumbbells & plates",(if(s.atGym)"Gym" else "Home")+" · "+if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
+        Entry("Dumbbell","Dumbbells & plates",s.locationName()+" · "+if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}
         Entry("Timer","Timers & stopwatch"){c.tools()}
         Entry("HeartPulse","Health Connect","Steps & workout sync · Android 14+"){c.health()}
         Entry("ShieldCheck","Device check","Offline files, storage, voices and screen lock"){c.diagnostics()}
@@ -126,18 +126,10 @@ fun MainActivity.syncGear(){
 }
 fun MainActivity.equipment():Unit=open("Dumbbells & plates"){
     val p=s.prefs
-    val kit=if(s.atGym)"Gym" else "Home"
-    val other=if(s.atGym)"Home" else "Gym"
-    Flex {
-        H("$kit equipment",size=18)
-        Chip("Switch to $other"){
-            open("Use $other equipment?"){
-                Note("Switch to the saved $other setup. Unsaved edits here will be lost. Unfinished weights will update and logged sets will stay unchanged.")
-                Wide("Switch to $other"){s.switchKit();back();syncGear();equipment()}
-                Wide("Cancel",primary=false){back()}
-            }
-        }
-    }
+    Link(s.locationName()+" · Manage equipment profiles","Dumbbell"){profiles()}
+    Gap(12)
+    var fixed by remember {mutableStateOf(p.rack.isNotEmpty())}
+    var rack by remember {mutableStateOf(p.rack.entries.joinToString(", "){it.key.fmt()+"x"+it.value})}
     Gap(12)
     var body by remember {mutableStateOf(p.body)}
     var order by remember {mutableStateOf(p.order)}
@@ -146,6 +138,33 @@ fun MainActivity.equipment():Unit=open("Dumbbells & plates"){
     val weights=remember {p.plates.map {it[0].fmt()}.toMutableStateList()}
     val counts=remember {p.plates.map {it[1].fmt()}.toMutableStateList()}
     Tick("Use bodyweight alternatives",body){body=it}
+    if(body){
+        val upcoming=s.plan.indices.firstOrNull {s.pending(it) && s.active?.i!=it}
+        if(upcoming!=null){
+            var slot by remember {mutableIntStateOf(upcoming)}
+            var show by remember {mutableStateOf(false)}
+            Link("Preview swaps · day ${s.plan[slot].num}"){show=!show}
+            if(show){
+                val available=s.plan.indices.filter {s.pending(it) && s.active?.i!=it}
+                val options=available.associateBy {s.plan[it].date+" · "+s.plan[it].label}
+                Choice("Workout",s.plan[slot].date,options.keys.toList()){slot=options.getValue(it)}
+                Note("Exercises without a matching swap stay in the routine.")
+            }
+            s.swapPreview(slot).forEach {Note(it)}
+        }
+    }
+    Tick("Use a fixed dumbbell rack",fixed){fixed=it}
+    if(fixed){
+        val parsed=rack.parseRack()
+        Note("List kg per dumbbell. For example 2, 4, 6x1, 8 means 6 kg has no matching pair.")
+        Input("Available kg",rack,issue=if(parsed==null)"List distinct weights from 0.1 to 100 kg" else null){rack=it}
+        Wide("Apply rack",enabled=parsed!=null){
+            val available=requireNotNull(parsed)
+            s.prefs=p.copy(configured=true,rack=available,limit=maxOf(.25,p.rod,available.keys.max()),body=body,order=false)
+            syncGear()
+        }
+        return@open
+    }
     Tick("Minimize plate changes",order){order=it}
     Note("The example kit has four 2 kg and four 3 kg plates. Enter the handle weight including collars. Zero counts only the plates. Enter total plate counts across both dumbbells. Changing to bodyweight mode takes effect on the next new workout.")
     PairRow {
@@ -166,7 +185,7 @@ fun MainActivity.equipment():Unit=open("Dumbbells & plates"){
     Wide("Apply setup",enabled=valid){
         val grouped=weights.indices.filter {counts[it].toInt()>0}.groupBy {weights[it].toDouble()}.map { (k,v)->listOf(k,v.sumOf {counts[it].toDouble()}) }
         if(grouped.any {it[1]>80})msg("Check plate quantities.")
-        else { s.prefs=p.copy(configured=true,plates=grouped,rod=rod.toDouble(),limit=limit.toDouble(),body=body,order=order);syncGear() }
+        else { s.prefs=p.copy(configured=true,rack=emptyMap(),plates=grouped,rod=rod.toDouble(),limit=limit.toDouble(),body=body,order=order);syncGear() }
     }
     Entry("Calculator","View saved load options",first=true){plates(2,0.0)}
 }
@@ -185,6 +204,25 @@ fun MainActivity.plates(handles:Int,w:Double):Unit=open("Plate calculator"){
     val counts=options[kg]
     if(counts==null)Note("Choose an available weight or update your equipment.")
     else{
+        if(p.rack.isNotEmpty()){
+            Detail("Available",p.rack.getValue(kg).quantity("dumbbell"))
+            Link("Edit equipment"){equipment()}
+            return@open
+        }
+        val a=s.active
+        a?.log?.lastOrNull {!it.skip && it.e.dumbbell}?.let {previous->
+            val changes=p.plateChanges(previous.kg,kg,n)
+            Detail("From ${previous.kg.fmt()} kg",if(previous.kg==kg)"Same load" else changes.joinToString(" · ").ifEmpty {"Check previous setup"})
+            if(changes.isNotEmpty())Note("Changes per end of each handle in use.")
+        }
+        a?.partner()?.takeIf {it.e.dumbbell}?.let {partner->
+            val used=p.loads(partner.e.gear)[partner.kg]
+            Note("Reserved for ${partner.e.name} · "+(used?.mapIndexedNotNull {i,num->
+                if(num==0)null else "${num*2*partner.e.gear} × ${p.plates[i][0].fmt()} kg"
+            }?.joinToString()?.ifEmpty {"Handles only"}?:"Check load"))
+            if(used!=null && counts.indices.any {2*(used[it]*partner.e.gear+counts[it]*n)>p.plates[it][1]})
+                Note("Not enough plates to keep both loaded.")
+        }
         val side=counts.flatMapIndexed { i,count->List(count){p.plates[i][0]} }.sortedDescending()
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=18.dp),horizontalArrangement=Arrangement.spacedBy(3.dp),verticalAlignment=Alignment.CenterVertically){
             @Composable fun Plate(k:Double){Box(Modifier.height((40+min(55.0,k*10)).dp).widthIn(min=25.dp).background(Color(0xff494f57),soft),contentAlignment=Alignment.Center){Txt(k.fmt(),13)}}
