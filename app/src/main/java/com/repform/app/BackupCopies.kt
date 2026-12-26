@@ -105,6 +105,9 @@ fun MainActivity.backups()=open("Backups"){
         }
     }
     Gap(16)
+    H("Workout spreadsheets")
+    Note("Strong or Hevy style CSV, semicolon or tab-separated files. Use Date, Exercise, Weight, Reps or Seconds. Review mappings before import.")
+    Link("Choose a workout spreadsheet","Upload"){restore()}
     H("Move to another phone")
     Note("Keep the file somewhere safe. Test it with Restore backup and cancel at the preview. Forgotten passwords cannot be recovered.")
     var photos by remember {mutableStateOf(false)}
@@ -147,6 +150,10 @@ fun MainActivity.backups()=open("Backups"){
 }
 
 internal fun MainActivity.previewFile(text:String){
+    val clean=text.trimStart('\uFEFF',' ','\n','\r')
+    if(!clean.startsWith("{") && !clean.startsWith(prefix) && clean.lineSequence().first().contains(Regex("[,;\\t]"))){
+        previewTracker(clean);return
+    }
     if(!text.startsWith(prefix)){
         lifecycleScope.launch {
             val candidate=withContext(Dispatchers.Default){runCatching {backup(text)}.getOrNull()}

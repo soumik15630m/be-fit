@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun importMapsTrackerRowsAndConvertsUnitsOnce(){
+        val rows=splitCells("title,start_time,exercise_title,weight_lbs,reps\n\"A, B\",\"21 Mar 2025, 15:00\",Dumbbell,20,8\nA,\"21 Mar 2025, 15:00\",Dumbbell,10,8\nA,bad,curl,10,10")
+        val s=Store()
+        val map=mapOf("Dumbbell" to "curl")
+        val p=s.tracker(rows,map,false)
+        assertEquals(1,p.rejected.size)
+        val a=p.sessions.single()
+        assertEquals("A, B",a.title)
+        assertEquals(2,a.items.single().sets)
+        assertEquals(9.0718474,a.log.first().kg,.00001)
+        s.quickLogs+=a
+        assertEquals(1,s.tracker(rows,map,false).duplicates)
+        assertEquals(1,backup(gson.toJson(s)).quickLogs.size)
+        val tsv=splitCells("Date\tExercise Name\tWeight\tReps\n2025-01-20\tcurl\t12.5\t10")
+        assertEquals(12.5,s.tracker(tsv,emptyMap(),false).sessions.single().log.single().kg,.01)
+    }
     @Test fun healthFieldsAreOptInAndMissingDataIsNotZero(){
         val day=Day(weight=73.25,water=550)
         assertEquals(listOf(73.25),day.shareTotals("Weight"))

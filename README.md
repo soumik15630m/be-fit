@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Backups → Choose a workout spreadsheet accepts UTF-8 CSV, semicolon and TSV tables, including common Strong and Hevy headers. Export Excel sheets as CSV first. Map exercises and review rejected rows, units and matching start times. Only accepted sets import, without inferred workout duration.
+
 - Health Connect → Import a day reads other apps’ workouts, sleep, heart rate, distance or weight with separate permissions. These summaries are session-only. Daily sharing previews a single selected weight, hydration total or nutrition summary and does not run automatically.
 
 - Health Connect keeps a local activity write history from 1.8. Choose workouts or non-overlapping walks for quick sync, optionally on opening or saving. The 30-day review shows pending, failed and unchanged records. Confirm changes and removals individually. It does not infer ownership from other apps or earlier installations.
