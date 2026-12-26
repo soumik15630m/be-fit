@@ -63,6 +63,7 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     var alarmDays:String="",
     var restAlerts:Boolean=false,var followPlan:Boolean=false,var snooze:Int=10,
     var effortMode:String="RIR",
+    var availableGear:Set<String> = emptySet(),
     var quiet:Boolean=false,var demoSpeed:Float=1f,var rack:Map<Double,Int> = emptyMap(),
     var alarmSound:String="Alarm",var alarmBuzz:Boolean=true,var snoozeLimit:Int=3,
     var excludedDates:Set<String> = emptySet(),
@@ -89,7 +90,8 @@ data class Kit(val body:Boolean=false,val order:Boolean=false,val rod:Double=0.0
     val plates:List<List<Double>> = Prefs().plates,val limit:Double=10.0,val configured:Boolean=false,
     val rack:Map<Double,Int> = emptyMap(),val defaults:Map<String,Double> = emptyMap(),
     val steps:Map<String,Double> = emptyMap(),val bar:Double=20.0,val collar:Double=0.0,
-    val disks:List<Double> = listOf(20.0,15.0,10.0,5.0,2.5,1.25),val pairs:List<Int> = listOf(2,1,1,1,1,1))
+    val disks:List<Double> = listOf(20.0,15.0,10.0,5.0,2.5,1.25),val pairs:List<Int> = listOf(2,1,1,1,1,1),
+    val gear:Set<String> = emptySet())
 data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int,val named:String?=null){
     val label get()=named?:types[type]
 }

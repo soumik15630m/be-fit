@@ -115,7 +115,7 @@ import kotlin.math.*
     val recent=remember(c.revision){c.s.trainingLog().flatMap {it.logged()}.asReversed().map {it.id}.distinct()}
     val frequency=remember(c.revision){c.s.trainingLog().flatMap {a->a.logged().map {it.id}.distinct()}.groupingBy {it}.eachCount()}
     val source=if(swap)c.s.active?.item else null
-    var local by remember {mutableStateOf(!c.s.atGym)}
+    var local by remember {mutableStateOf(!c.s.atGym && c.s.prefs.availableGear.isEmpty())}
     if(swap && !c.s.prefs.body)Tick("Only bodyweight and my dumbbells",local){local=it}
     val items=exercises.values.filter { e->
         (source==null || (e.id!=source.id && c.s.available(e) && (!local || e.dumbbell || e.equipmentName=="Bodyweight"))) &&
@@ -240,7 +240,7 @@ fun MainActivity.start(i:Int){
         val full=state.lineup(i,adjust)
         val skipped=state.scheduledMoves(i).filter {state.avoiding(it.id)}
         if(skipped.isNotEmpty())Note("Exclusions · "+skipped.joinToString {it.exercise.name})
-        val chosen=Budget(full)
+        val chosen=budget(full)
         if(chosen.isEmpty())Note("No exercises selected. Check your time budget, exclusions or routine.")
         fun begin(){s.active=Session(i,chosen.toMutableList(),title=p.named,practice=practice,location=s.locationName());s.timer=null;resumeWorkout()}
         Wide("Begin "+chosen.size.quantity("exercise"),"Play",enabled=chosen.isNotEmpty()){

@@ -6,6 +6,18 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun equipmentFiltersFollowProfiles(){
+        val s=Store()
+        val floor=exercises.getValue("floor")
+        s.prefs.availableGear=setOf("Cable")
+        assertFalse(s.available(floor))
+        assertTrue(s.available(exercises.getValue("wall")))
+        s.switchKit()
+        assertTrue(s.available(floor))
+        val copy=backup(gson.toJson(s))
+        copy.switchKit()
+        assertFalse(copy.available(floor))
+    }
     @Test fun separateReminderSchedulesAndOvernightQuietHours(){
         val s=Store()
         s.reminders+=Reminder("Weekday","Workout","07:00","12345")

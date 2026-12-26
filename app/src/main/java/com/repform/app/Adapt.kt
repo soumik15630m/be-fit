@@ -10,6 +10,7 @@ internal fun Day.readiness(e:Exercise):Int{
 internal fun Store.avoiding(id:String,date:String=today())=id in excludedMoves || (avoidUntil[id]?:"")>=date
 internal fun Store.available(e:Exercise):Boolean{
     if(avoiding(e.id) || e.id in archived)return false
+    if(prefs.availableGear.isNotEmpty() && e.equipmentName !in prefs.availableGear && e.equipmentName!="Bodyweight")return false
     if(prefs.body)return e.gear==0 && e.equipmentName=="Bodyweight"
     if(e.dumbbell && prefs.configured)return prefs.loads(e.gear).isNotEmpty()
     return true
@@ -62,7 +63,7 @@ internal fun Store.shortened(items:List<Item>,minutes:Int,pins:Set<String>):List
     }
     return items.filter {it.slot in keep}
 }
-@Composable internal fun Budget(items:List<Item>):List<Item>{
+@Composable internal fun budget(items:List<Item>):List<Item>{
     val s=app.s
     var limit by remember {mutableStateOf("")}
     var enabled by remember {mutableStateOf(false)}

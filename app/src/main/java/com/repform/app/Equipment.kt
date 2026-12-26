@@ -5,7 +5,7 @@ import androidx.compose.runtime.*
 internal fun String.validLocation()=isNotBlank() && this==trim() && '/' !in this && length<=40
 internal fun Store.locations()=setOf("Home","Gym",locationName())+profiles.keys
 internal fun Store.currentKit()=with(prefs){
-    Kit(body,order,rod,plates,limit,configured,rack,custom.toMap(),increments.toMap(),barMass,collarMass,barPlates,barPairs)
+    Kit(body,order,rod,plates,limit,configured,rack,custom.toMap(),increments.toMap(),barMass,collarMass,barPlates,barPairs,availableGear)
 }
 internal fun Store.kitFor(name:String)=when(name){
     locationName()->currentKit()
@@ -22,7 +22,7 @@ internal fun Store.selectProfile(name:String){
     profileName=name
     atGym=name=="Gym"
     otherKit=profiles[if(atGym)"Home" else "Gym"]?:Kit()
-    prefs=prefs.copy(body=k.body,order=k.order,rod=k.rod,plates=k.plates,limit=k.limit,configured=k.configured,rack=k.rack)
+    prefs=prefs.copy(body=k.body,order=k.order,rod=k.rod,plates=k.plates,limit=k.limit,configured=k.configured,rack=k.rack,availableGear=k.gear)
     custom.clear();custom.putAll(k.defaults)
     increments.clear();increments.putAll(k.steps)
     barMass=k.bar;collarMass=k.collar;barPlates=k.disks;barPairs=k.pairs
@@ -43,6 +43,15 @@ internal fun String.parseRack():Map<Double,Int>?{
 
 internal fun MainActivity.profiles()=open("Equipment profiles"){
     val current=s.locationName()
+    Link("Available equipment · $current"){
+        open("Equipment for $current"){
+            val gear=remember {s.prefs.availableGear.toMutableStateList()}
+            Note("Select equipment for substitutions and shortened workouts. Bodyweight is always available. Leave all unchecked for no extra filter.")
+            for(type in exercises.values.map {it.equipmentName}.distinct().sorted().filterNot {it=="Bodyweight"})
+                Tick(type,type in gear){if(it)gear.add(type) else gear.remove(type)}
+            Wide("Save equipment list"){s.prefs=s.prefs.copy(availableGear=gear.toSet());save();back()}
+        }
+    }
     var name by remember {mutableStateOf("")}
     val key=name.trim()
     val valid=key.validLocation() && s.locations().none {it.equals(key,true)}

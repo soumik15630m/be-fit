@@ -59,11 +59,11 @@ fun backup(text:String):Store{
         require(limit in .25..100.0 && rod in 0.0..minOf(limit,25.0))
     }
     equipment(p.plates,p.limit,p.rod)
-    require(p.rack.validRack(p.limit))
+    require(p.rack.validRack(p.limit) && p.availableGear.all {it.length<=100})
     require(s.locations().all {it.validLocation()})
     for(kit in s.profiles.values+s.otherKit)with(kit){
         equipment(plates,limit,rod)
-        require(rack.validRack(limit))
+        require(rack.validRack(limit) && gear.all {it.length<=100})
         require(defaults.all {(id,n)->id in library && n in .1..100.0})
         require(steps.all {(id,n)->id in library && n in .01..50.0})
         require(bar in 0.0..100.0 && collar in 0.0..25.0 && disks.size in 1..10 &&
