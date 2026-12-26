@@ -93,6 +93,7 @@ class Updater(private val c:MainActivity){
         var enabled by remember { mutableStateOf(prefs.getBoolean("auto",false)) }
         Detail("Installed version","${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         if(installedNotes.isNotBlank())Note("What changed in this version\n"+installedNotes)
+        else if(BuildConfig.VERSION_CODE==8)Note("New in 1.7 · Training blocks, repeat slots, per-set targets, circuits, separate sides, walk goals, widget actions, interval timers and a private camera.")
         else if(BuildConfig.VERSION_CODE==7)Note("New in 1.6 · Equipment profiles, custom Today cards, planned meals, named reminders, weekly habits, photo comparisons and backdated sessions.")
         else if(BuildConfig.VERSION_CODE==6)Note("New in 1.5 · Routine revisions, set targets, walk day splits, recipe editing and measurement goals.")
         else if(BuildConfig.VERSION_CODE==5)Note("New in 1.4 · Flexible routines, exercise variants, compact logging, walk comparisons and more alarm controls.")

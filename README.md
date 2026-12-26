@@ -1,6 +1,6 @@
 # Repform for Android
 
-See the [272-item improvement tracker](docs/ROADMAP.md) for the 1.6.0 release, remaining features and device tests.
+See the [272-item improvement tracker](docs/ROADMAP.md) for the 1.7.0 release, remaining features and device tests.
 
 Repform runs on Android 9 or newer. Kotlin and Jetpack Compose render the phone interface. Workouts, the movement viewer, daily tracking and nutrition work offline.
 
@@ -99,7 +99,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - If a backup contains damaged log records, Repform lists the affected entries and offers a merge-only preview of the validated remainder. Recovery requires a readable file and a valid underlying plan and settings. Existing data takes priority.
 
-- Long-press the launcher icon for Walk, Workout, Water and Weigh in. Add Repform walk in Android’s Quick Settings editor to open walk controls. Starting the sensor still requires an explicit tap in the app.
+- Long-press the launcher icon for Walk, Workout, Water and Weigh in. Add Repform walk in Android’s Quick Settings editor to open walk controls. The widget can also start a walk directly once motion permission is granted.
 
 - Profile includes a privacy center, a training glossary and previews for single-category CSV exports. Device check can export a short report containing only the app version, Android API level, step sensor presence and notification status.
 
@@ -158,7 +158,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - **Profile → Health Connect** uses the Android 14+ system service. Grant each permission separately and tap Read or Sync. Today's aggregate step total is displayed separately and kept out of local records. Sync shares the last 30 days of finished, timed workouts or sensor-counted walks using stable IDs. Workout end times include pauses. Walk durations use logged minutes. Quick logs, notes, individual sets, photos and measurements stay private. Remove shared records or revoke access in Health Connect.
 
-- Add **Repform** from your launcher's Widgets menu for the next workout, today's Repform steps and water. Tap each field for the workout, walking controls or water log. It refreshes after saves, at walk completion and on the launcher's periodic refresh.
+- Add **Repform** from your launcher's Widgets menu for the next workout, today's Repform steps and water. Tap to resume a workout, start or view walking, or add the preferred serving of water. The widget refreshes after changes, on sensor updates, at walk completion and on the launcher's periodic refresh.
 
 - **Train → Plan → Weekly split** assigns any named routine, Push, Pull, Legs, Light or Rest to each weekday, starting on or after the chosen date. Each cycle contains 30 workouts. Past dates, ongoing sessions and completed workouts stay in place. Streaks count consecutive scheduled workouts and ignore rest dates. Future previews use normal targets. At workout start you can accept or decline readiness adjustments.
 - **Calendar** shows the month, logged days including quick logs and missed workouts. Tap a date for details, to revisit a missed workout or to review a session. With a weekly split, Today prioritizes upcoming workouts over missed dates.
