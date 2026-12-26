@@ -15,6 +15,9 @@ internal fun MainActivity.walkSummary(date:String="",x:Cardio,day:Day?=null):Uni
     val key=date.ifBlank {s.days.entries.firstOrNull {it.value===day}?.key.orEmpty()}
     Detail(key,x.environment?:"Walk")
     Detail("Steps",x.steps)
+    if(x.uncertain)Note("The sensor was quiet or did not finish sending updates. The last steps may be missing.")
+    if(x.walkId>0 && walkDate(x.walkId,ZoneId.systemDefault())!=walkDate(x.end-1,ZoneId.systemDefault()))
+        Note("This walk crossed midnight. Daily entries use the sensor event date. Delayed batches can shift steps between dates.")
     Detail("Moving time",x.durationLabel())
     if(x.end>x.walkId && x.walkId>0)Detail("Elapsed",clock(((x.end-x.walkId)/1000).toInt()))
     val distance=x.distanceKm.takeIf {it>0}?:x.steps*s.strideCm/100000.0

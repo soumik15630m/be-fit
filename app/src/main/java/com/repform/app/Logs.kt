@@ -23,7 +23,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
     val c=app
     val w=WalkService.current?:c.s.timedWalk
     val sensor=remember {c.stepSensor()!=null}
-    val steps=c.s.day().steps()+(w?.takeIf {it.date==today()}?.steps?:0)
+    val steps=c.s.day().steps()+(w?.stepsOn(today())?:0)
     Flex(Modifier.clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(10.dp)){
         Row(Modifier.weight(1f).clickable {c.log("cardio")}.padding(4.dp),verticalAlignment=Alignment.CenterVertically){
             Icon("Footprints",21,theme.accent);Space(9)

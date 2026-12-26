@@ -6,6 +6,17 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun walkSplitsBySensorTimeAcrossMidnightAndExcludesPausedTime(){
+        val start=java.time.Instant.parse("2026-06-01T23:55:00Z").toEpochMilli()
+        val w=Walk(start,0,date="2026-06-01",zoneId="UTC").sample(10,false,start)
+            .sample(20,false,start+60000).sample(40,false,start+360000)
+        val parts=w.parts(start+1200000)
+        assertEquals(listOf(10,20),parts.map {it.second.steps})
+        assertEquals(listOf(5,15),parts.map {it.second.min})
+        val paused=Walk(start,0,date="2026-06-01",zoneId="UTC",timerOnly=true).toggle(start+60000).toggle(start+420000)
+        assertEquals(listOf(1,2),paused.parts(start+540000).map {it.second.min})
+        assertEquals(20,w.stepsOn("2026-06-02"))
+    }
     @Test fun goalBaselineAndCalendarMeansSurviveGaps(){
         val day="2026-05-10"
         val s=Store()

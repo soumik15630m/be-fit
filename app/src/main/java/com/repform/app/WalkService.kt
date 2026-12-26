@@ -19,7 +19,7 @@ fun Context.stepSensor():Sensor? {
 }
 fun Context.canTrack()=Build.VERSION.SDK_INT<29 || ContextCompat.checkSelfPermission(this,Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED
 
-class WalkService:Service(),SensorEventListener {
+class WalkService:Service(),SensorEventListener2 {
     companion object {
         var current by mutableStateOf<Walk?>(null)
         var error by mutableStateOf("")
@@ -60,23 +60,44 @@ class WalkService:Service(),SensorEventListener {
             .addAction(Notification.Action.Builder(null,if(paused)"Resume" else "Pause",toggle).build())
             .addAction(Notification.Action.Builder(null,"Stop & save",finish).build()).build()
     }
+    private val handler=Handler(Looper.getMainLooper())
+    private var stoppingAt=0L
+    private val timeout=Runnable {completeStop(true)}
+    override fun onFlushCompleted(sensor:Sensor){completeStop(false)}
+    private fun completeStop(timeoutExpired:Boolean){
+        val stop=stoppingAt
+        if(stop==0L)return
+        handler.removeCallbacks(timeout)
+        stoppingAt=0
+        val w=current?:return
+        finish(w.copy(uncertain=timeoutExpired || w.reading==0L || stop-w.reading>60000),stop)
+    }
+    private fun finish(w:Walk?,end:Long){
+        getSystemService(SensorManager::class.java).unregisterListener(this)
+        releaseCpu()
+        val edit=storage.edit().remove("active")
+        if(w!=null)edit.putString("done.${w.id}",gson.toJson(w)).putLong("end.${w.id}",end)
+        edit.apply()
+        current=null
+        finished++
+        writer.execute {applicationContext.refreshWidget()}
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
+        if(stoppingAt!=0L)return START_STICKY
         val action=intent?.action
         val existing=current?:storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java).recover()}
         if(existing==null && intent==null){stopSelf();return START_NOT_STICKY}
         if(action==STOP || action==DISCARD){
-            getSystemService(SensorManager::class.java).unregisterListener(this)
-            releaseCpu()
-            existing?.let { w->
-                val edit=storage.edit().remove("active")
-                if(action==STOP)edit.putString("done.${w.id}",gson.toJson(w)).putLong("end.${w.id}",now())
-                edit.apply()
-            }
-            current=null
-            finished++
-            writer.execute { applicationContext.refreshWidget() }
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            if(action==STOP && current?.paused==0L){
+                stoppingAt=now()
+                if(runCatching {getSystemService(SensorManager::class.java).flush(this)}.getOrDefault(false)){
+                    handler.postDelayed(timeout,2000)
+                    return START_STICKY
+                }
+                completeStop(true)
+            }else finish(existing?.takeIf {action==STOP},now())
             return START_NOT_STICKY
         }
         if(current!=null && action!=TOGGLE)return START_STICKY
@@ -128,11 +149,19 @@ class WalkService:Service(),SensorEventListener {
         if(w.paused>0)return
         keepCounting()
         val raw=event.values[0].toInt()
-        update(w.sample(raw,event.sensor.type==Sensor.TYPE_STEP_DETECTOR,now()))
+        val time=now()-(SystemClock.elapsedRealtimeNanos()-event.timestamp).coerceAtLeast(0)/1000000L
+        if(stoppingAt>0 && time>stoppingAt)return
+        if(time<w.id || time<w.reading || time<w.movingAt){
+            // The cumulative counter may immediately return its last pre-walk value.
+            if(w.baseline<0 && event.sensor.type==Sensor.TYPE_STEP_COUNTER)update(w.count(raw))
+            return
+        }
+        update(w.sample(raw,event.sensor.type==Sensor.TYPE_STEP_DETECTOR,time))
     }
     override fun onAccuracyChanged(sensor:Sensor?,accuracy:Int)=Unit
     override fun onBind(intent:Intent?)=null
     override fun onDestroy(){
+        handler.removeCallbacks(timeout)
         releaseCpu()
         getSystemService(SensorManager::class.java).unregisterListener(this)
         current=null

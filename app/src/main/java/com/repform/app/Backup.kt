@@ -15,6 +15,12 @@ fun backup(text:String):Store{
     require(s.fluidGoal in 0..50000 && s.bottles.size in 1..6 && s.bottles.all {it in 1..5000})
     require(s.targets.size==4 && s.trainingTargets.size in listOf(0,4) && (s.targets+s.trainingTargets).all {it in 0..50000})
     s.lastDrink?.let {require(it.validDrink())}
+    s.timedWalk?.let {w->
+        w.zoneId?.let {java.time.ZoneId.of(it)}
+        require(w.dayTimes.orEmpty().keys==w.daySteps.orEmpty().keys)
+        w.dayTimes.orEmpty().forEach {(d,ms)->require(LocalDate.parse(d).toString()==d && ms>=0)}
+        require(w.daySteps.orEmpty().values.all {it in 0..w.steps})
+    }
     s.timedWalk?.let {require(it.timerOnly && it.id>0 && it.breaks>=0 && it.paused>=0 && LocalDate.parse(it.date).toString()==it.date)}
     require(s.myExercises.all { (id,e)->id==e.id && s.validExercise(e) })
     val library=s.catalogWithCustom()

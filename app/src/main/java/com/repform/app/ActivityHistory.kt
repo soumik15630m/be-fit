@@ -68,6 +68,7 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
                 add((if(x.distanceKm==0.0)"Estimated " else "")+km.fmt()+" km · "+clock((x.millis()/1000/km).toInt())+" / km")
             }
             if(x.steps>0 && x.millis()>0)add((x.steps*60000.0/x.millis()).fmt()+" steps/min")
+            if(x.uncertain)add("Final sensor count uncertain")
             x.note?.let {add(it)}
         }
         Entry("Footprints",x.kind+" · "+date.date("d MMM yyyy"),detail.joinToString("\n"),"Pencil"){editActivity(d,i)}

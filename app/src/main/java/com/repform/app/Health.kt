@@ -64,6 +64,8 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
     val c=app
     var status by remember {mutableStateOf("")}
     var busy by remember {mutableStateOf(false)}
+    var matches by remember {mutableStateOf<Map<ActivitySample,Long>?>(null)}
+    val include=remember {mutableStateListOf<String>()}
     fun allowed(permission:String)=c.checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED
     fun finish(message:String){busy=false;status=message}
     fun perform(permission:String,action:()->Unit){
@@ -96,9 +98,42 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
         val permission=if(walk)HealthPermissions.WRITE_STEPS else HealthPermissions.WRITE_EXERCISE
         val title=if(walk)"sensor walk" else "workout"
         val samples=c.s.samples(walk)
-        val label=if(allowed(permission))"Sync ${samples.size.quantity(title)}" else "Allow writing ${title}s"
-        Wide(label,"Upload",false,enabled=!busy && (samples.isNotEmpty() || !allowed(permission))){
-            perform(permission){c.sendSamples(samples,::finish)}
+        val checked=matches
+        val reviewed=walk && checked?.keys==samples.toSet()
+        if(walk && samples.isNotEmpty()){
+            Note("Check sensor walk times for existing steps. Matches may include your own earlier sync.")
+            Wide(if(allowed(read))"Check walk overlaps" else "Allow overlap checks","Footprints",false,!busy){
+                perform(read){
+                    include.clear();matches=null
+                    c.checkIntervals(samples,{result->
+                        matches=result
+                        finish("Checked ${samples.size.quantity("walk")}. Overlaps are excluded unless selected.")
+                    },::finish)
+                }
+            }
+            if(reviewed){
+                for((x,n) in checked.orEmpty())if(n>0){
+                    val day=Instant.ofEpochMilli(x.start).atZone(ZoneId.systemDefault()).toLocalDate()
+                    Tick("$day · ${stampTime(x.start)}–${stampTime(x.end)} · ${x.steps} local / $n Health Connect · include anyway",x.id in include){
+                        if(it)include.add(x.id) else include.remove(x.id)
+                    }
+                }
+                Link("Clear overlap check"){matches=null;include.clear()}
+            }
+        }
+        val selected=if(reviewed)samples.filter {checked?.get(it)==0L || it.id in include} else samples
+        val label=if(allowed(permission))"Sync ${selected.size.quantity(title)}" else "Allow writing ${title}s"
+        Wide(label,"Upload",false,enabled=!busy && (selected.isNotEmpty() || !allowed(permission))){
+            if(walk && !reviewed && allowed(permission)){
+                c.open("Overlaps not checked"){
+                    Note("Other apps or earlier syncs may already cover these steps. Check overlaps first to avoid duplicate entries.")
+                    Wide("Return to checks"){c.back()}
+                    Link("Sync without checking"){
+                        c.back()
+                        perform(permission){c.sendSamples(selected,::finish)}
+                    }
+                }
+            }else perform(permission){c.sendSamples(selected){message->matches=null;include.clear();finish(message)}}
         }
     }
     if(status.isNotEmpty())Note(status)
@@ -109,6 +144,30 @@ private fun MainActivity.healthAvailable()=runCatching {getSystemService(HealthC
         }.onFailure {c.msg("Open Health Connect in Android Settings")}
     }
     Note(c.getString(R.string.health_privacy))
+}
+
+@RequiresApi(34)
+private fun MainActivity.checkIntervals(samples:List<ActivitySample>,complete:(Map<ActivitySample,Long>)->Unit,fail:(String)->Unit){
+    val results=linkedMapOf<ActivitySample,Long>()
+    fun read(i:Int){
+        if(isDestroyed)return
+        if(i==samples.size){complete(results);return}
+        val x=samples[i]
+        val total=StepsRecord.STEPS_COUNT_TOTAL
+        runCatching {
+            val range=TimeInstantRangeFilter.Builder().setStartTime(Instant.ofEpochMilli(x.start)).setEndTime(Instant.ofEpochMilli(x.end)).build()
+            val query=AggregateRecordsRequest.Builder<Long>(range).addAggregationType(total).build()
+            getSystemService(HealthConnectManager::class.java).aggregate(query,mainExecutor,
+                object:OutcomeReceiver<AggregateRecordsResponse<Long>,HealthConnectException>{
+                    override fun onResult(result:AggregateRecordsResponse<Long>){
+                        results[x]=result.get(total)?:0L
+                        read(i+1)
+                    }
+                    override fun onError(error:HealthConnectException){fail("Overlap check incomplete. Check step access and retry.")}
+                })
+        }.onFailure {fail("Could not check all walk intervals. No records were written.")}
+    }
+    read(0)
 }
 
 @RequiresApi(34)

@@ -120,9 +120,10 @@ class MainActivity:ComponentActivity() {
             startService(Intent(this,WalkService::class.java).setAction(action))
         }else{
             if(action==WalkService.STOP){
-                val entry=w.entry()
-                s.day(w.date).cardio+=entry
-                walkSummary(w.date,entry)
+                val stop=now()
+                val parts=w.parts(stop)
+                for((date,x) in parts)s.day(date).cardio+=x
+                walkSummary(w.date,if(parts.size==1)parts.first().second else w.entry(stop))
             }
             s.timedWalk=if(action==WalkService.TOGGLE)w.toggle() else null
             save()
@@ -133,12 +134,15 @@ class MainActivity:ComponentActivity() {
         val storage=getSharedPreferences("walk",MODE_PRIVATE)
         for((key,json) in storage.all.filterKeys { it.startsWith("done.") }){
             val w=gson.fromJson(json as String,Walk::class.java)
-            val entry=w.entry(storage.getLong("end.${w.id}",now()))
-            val log=s.day(w.date).cardio
-            if(log.none { it.walkId==w.id }){
-                log+=entry
-                if(page!=5)walkSummary(w.date,entry)
+            val stop=storage.getLong("end.${w.id}",now())
+            val parts=w.parts(stop)
+            val entry=if(parts.size==1)parts.first().second else w.entry(stop)
+            var added=false
+            for((date,x) in parts){
+                val log=s.day(date).cardio
+                if(log.none {it.walkId==x.walkId}){log+=x;added=true}
             }
+            if(added && page!=5)walkSummary(w.date,entry)
             save {storage.edit().remove(key).remove("end.${w.id}").apply()}
             msg("Walk saved · ${w.steps} steps · ${entry.durationLabel()}")
         }

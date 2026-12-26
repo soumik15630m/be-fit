@@ -14,7 +14,11 @@ data class Snapshot(val workout:String,val steps:Int,val water:Int)
 fun Store.snapshot(walks:List<Walk>,date:String=today()):Snapshot {
     val day=days[date]?:Day()
     val recorded=day.cardio.map {it.walkId}.toSet()
-    val extra=walks.distinctBy {it.id}.filter {it.date==date && it.id !in recorded}.sumOf {it.steps}
+    val extra=walks.distinctBy {it.id}.filter {
+        val segment=if(it.date==date)it.id else java.time.LocalDate.parse(date).atStartOfDay(
+            it.zoneId?.let {id->java.time.ZoneId.of(id)}?:java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        segment !in recorded
+    }.sumOf {it.stepsOn(date)}
     val i=current()
     val p=plan[i]
     val workout=when {
