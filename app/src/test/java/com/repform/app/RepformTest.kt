@@ -6,6 +6,12 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun videoPairClampsOffsetsAndMapsDifferentFrameRates(){
+        assertEquals(0,compareFrame(-250,60,2000))
+        assertEquals(30,compareFrame(1000,60,2000))
+        assertEquals(24,compareFrame(1000,48,2000))
+        assertEquals(47,compareFrame(3000,48,2000))
+    }
     @Test fun speechRequiresRecognizedUnitsAndInRangeNumbers(){
         assertEquals(12 to 8.5,spokenSet("12 reps at 8 point 5 kilos",300,3.0,true,false))
         assertEquals(30 to 0.0,spokenSet("30 seconds",3600,0.0,false,true))

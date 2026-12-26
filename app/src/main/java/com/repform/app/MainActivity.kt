@@ -136,6 +136,9 @@ class MainActivity:ComponentActivity() {
         output=null
     }
     private var referenceId:String?=null
+    internal val videoPair=registerForActivityResult(OpenMultipleDocuments()){uris->
+        if(uris.size==2)compareVideos(uris) else if(uris.isNotEmpty())msg("Select exactly two clips")
+    }
     private val mediaPicker=registerForActivityResult(OpenDocument()){uri->
         val id=referenceId
         referenceId=null

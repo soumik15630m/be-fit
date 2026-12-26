@@ -63,6 +63,8 @@ internal fun MainActivity.movementGuide(e:Exercise)=open("Setup · "+e.name){
     hard?.let {Link("Explore "+it.name){info(it)}}
     H("Personal reference",size=17)
     Note("Repform remembers access to the original file on this phone. Links and files stay out of routine exports and backups. Viewing opens another app.")
+    Link("Compare two local set videos"){videoPair.launch(arrayOf("video/*"))}
+    Note("Select an earlier and a later clip together for silent frame review.")
     val media=references.getString("media/"+e.id,null)
     fun view(uri:Uri,file:Boolean){
         runCatching {
