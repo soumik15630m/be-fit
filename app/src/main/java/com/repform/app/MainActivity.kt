@@ -79,7 +79,7 @@ class MainActivity:ComponentActivity() {
         if(candidate==null)msg("Invalid Repform backup. Your current data was kept.")
         else open("Restore backup"){
             Note("Replace local data with ${candidate.sessions.size} workouts, ${candidate.quickLogs.size} quick logs, ${candidate.days.size} daily records and ${candidate.pics.size} photos?")
-            Wide("Restore backup","Upload"){s=candidate;s.startConfirmed=true;save();go(0)}
+            Wide("Restore backup","Upload"){s=candidate;s.activateLibrary();s.startConfirmed=true;save();go(0)}
             Wide("Cancel",primary=false){back()}
         }
     }}
@@ -168,7 +168,7 @@ class MainActivity:ComponentActivity() {
         super.onCreate(state)
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         fun asset(name:String)=assets.open("$name.json").bufferedReader().use { it.readText() }
-        exercises=readExercises(asset("exercises"))
+        exercises=readExercises(asset("exercises"))+gymCatalog().associateBy {it.id}
         foods=catalog(asset("foods"))
         @Suppress("UNCHECKED_CAST")
         icons=gson.fromJson(asset("icons"),Map::class.java) as Map<String,String>
@@ -179,6 +179,7 @@ class MainActivity:ComponentActivity() {
             s=withContext(Dispatchers.IO){
                 writer.submit<Store>{ if(data.baseFile.exists())gson.fromJson(String(data.readFully()),Store::class.java) else Store() }.get()
             }
+            s.activateLibrary()
             idx=s.current()
             syncAlarm(restart=true)
             page=if(s.active?.paused==0L)5 else 0

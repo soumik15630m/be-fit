@@ -79,13 +79,21 @@ import kotlin.math.*
     var q by remember { mutableStateOf("") }
     var f by remember { mutableIntStateOf(0) }
     Input("",q,hint="Find an exercise or muscle"){q=it}
+    if(!swap)Link("Create exercise","Plus"){c.customExercise {c.info(it)}}
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=14.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-        (listOf("All")+types+"Bodyweight").forEachIndexed { i,label-> Chip(label,f==i){f=i} }
+        (listOf("All")+types+listOf("Bodyweight","Favorites","My exercises","Recent","Archived")).forEachIndexed { i,label-> Chip(label,f==i){f=i} }
     }
+    val recent=remember(c.revision){c.s.trainingLog().flatMap {it.logged()}.asReversed().map {it.id}.distinct()}
     val items=exercises.values.filter { e->
-        (f==0 || f==5&&e.gear==0 || f in 1..4 && c.s.routine(f-1).any { it.id==e.id }) && (!swap||!c.s.prefs.body||e.gear==0) &&
-            (e.name+" "+e.muscles.joinToString()).contains(q,true)
-    }
+        (e.id in c.s.archived)==(f==9) && (!swap||!c.s.prefs.body||e.gear==0) && e.matches(q) && when(f){
+            in 1..4->c.s.routine(f-1).any {it.id==e.id}
+            5->e.gear==0
+            6->e.id in c.s.favorites
+            7->e.id in c.s.myExercises
+            8->e.id in recent
+            else->true
+        }
+    }.sortedBy { if(f==8)recent.indexOf(it.id) else if(it.id in c.s.favorites)0 else 1 }
     if(items.isEmpty())Empty("No exercises match")
     for(e in items)key(e.id){
         Row(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).clickable {
@@ -95,7 +103,7 @@ import kotlin.math.*
             }
         }.padding(15.dp),verticalAlignment=Alignment.CenterVertically){
             Thumb(e.id);Space(10)
-            Column(Modifier.weight(1f)){Txt(e.name,15,true);Gap(3);Txt(e.muscles[0]+" · "+if(e.gear>0)"Dumbbell" else "Bodyweight",14,color=Sub)}
+            Column(Modifier.weight(1f)){Txt(e.name,15,true);Gap(3);Txt(e.muscles[0]+" · "+e.equipmentName,14,color=Sub)}
             Space(10);Icon(if(swap)"Repeat2" else "CirclePlay")
         };Gap(10)
     }
@@ -104,6 +112,7 @@ fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
     val c=app
     val x=entry?.let { c.s.lineup(idx).find { it.id==e.id } }?:c.s.guide(e.id)
     Scene(e);Cues(e)
+    LibraryActions(e)
     Link("Log sets now","Plus"){quickLift(e)}
     ExerciseNote(e)
     Detail(if(entry==null)"Suggested" else "Day "+s.plan[idx].num,"${x.sets} × ${x.range()} · ${x.weight()}")

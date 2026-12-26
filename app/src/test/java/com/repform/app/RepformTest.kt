@@ -6,6 +6,31 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun customMovementsSurviveRestoreWithoutChangingLiveCatalog(){
+        val gym=gymCatalog()
+        assertEquals(gym.size,gym.distinctBy {it.id}.size)
+        assertTrue(gym.none {it.hasDemo})
+        assertTrue(exercises.getValue("rdl").matches("RDL"))
+        exercises=exercises+gym.associateBy {it.id}
+        val s=Store()
+        val row=gym.first {it.name=="Seated cable row"}.copy(id="own_custom")
+        s.myExercises[row.id]=row
+        s.favorites+=row.id
+        s.activateLibrary()
+        s.saveRoutine(1,null,listOf(row.move()))
+        s.prefs.configured=true
+        s.setDefault(row,42.5)
+        s.logLift(row,today(),42.5,10,2,1)
+        Store().activateLibrary()
+        val restored=backup(gson.toJson(s))
+        assertFalse(row.id in exercises)
+        restored.activateLibrary()
+        assertEquals(row,restored.lineup(1).single().e)
+        assertEquals(42.5,restored.nextLift(row.id).kg,0.0)
+        assertEquals(850.0,restored.quickLogs.single().volume(),0.0)
+        s.myExercises["push"]=row
+        assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
+    }
     @Test fun editsRecalculateChronologicalRecordsAndRespectDrops(){
         val s=Store()
         val e=exercises.getValue("floor")

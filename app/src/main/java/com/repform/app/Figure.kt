@@ -113,6 +113,12 @@ class Figure(bytes:ByteArray) {
 }
 private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
 @Composable fun Thumb(id:String){
+    if(!exercises.getValue(id).hasDemo){
+        Box(Modifier.size(68.dp,58.dp).background(theme.chip,soft),contentAlignment=Alignment.Center){
+            Icon("Dumbbell",24,theme.accent)
+        }
+        return
+    }
     val ctx=LocalContext.current
     val img by produceState(thumbnails[id],id) {
         if(value==null)value=withContext(Dispatchers.Default){
@@ -137,6 +143,10 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
 }
 
 @Composable fun Scene(e:Exercise,compact:Boolean=false,full:Boolean=false):Unit=key(e.id) {
+    if(!e.hasDemo){
+        Txt(e.equipmentName+" · "+e.muscles.joinToString(),14,color=Sub)
+        return@key
+    }
     val c=app
     val prefs=c.s.prefs
     val figure=remember { Figure(c.assets.open("poses/${e.id}.bin").use { it.readBytes() }) }
@@ -214,12 +224,12 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
         Dot(Color(0xffbef566));Txt(e.muscles.first(),12,color=Sub);Space(7);Dot(Color(0xff72afa9))
         Txt(e.muscles.drop(1).joinToString(),12,color=Sub,modifier=Modifier.weight(1f))
-        Link(if(bad)"Show correct" else "Form check"){bad=!bad;playing=false;frame=120f*(tempo[0]+tempo[1]/2f)/total}
+        Link(if(bad)"Show correct" else "Common mistake"){bad=!bad;playing=false;frame=120f*(tempo[0]+tempo[1]/2f)/total}
     }
     if(bad)Txt("Avoid • "+e.mistake,14,color=Red)
 }
 private data class Camera(val yaw:Float,val pitch:Float,val percent:Int,val bad:Boolean,val reverse:Boolean)
 @Composable fun Cues(e:Exercise){
     e.steps.forEachIndexed { i,s->Row(Modifier.padding(vertical=4.dp)){Txt("${i+1}.  ",16,color=theme.accent);Txt(s)} }
-    Note("Watch for "+e.mistake.replaceFirstChar { it.lowercase() }+". Drag the 3D model to rotate. Positions are illustrative. Stop if a movement hurts.")
+    if(e.hasDemo)Note("Watch for "+e.mistake.replaceFirstChar { it.lowercase() }+". Drag the 3D model to rotate. Positions are illustrative. Stop if a movement hurts.")
 }

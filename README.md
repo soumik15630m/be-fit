@@ -29,6 +29,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Train → Exercises** includes 31 animated movements, 28 additional gym movements and a personal library. Search by name, equipment, muscle or initials. Favorite or duplicate any exercise and archive your own without removing its history. Custom exercises support reps, time, per-side counts and paired or total weights. The adjustable dumbbell inventory applies to dumbbell exercises only.
+
 - **Train → History** searches workouts, dates, exercises and notes. Open a workout to correct an earlier set, add a note, restore a skip or remove the workout with immediate undo. Use the lineup menu to edit active sets. For a timed or bodyweight quick log, open the exercise and choose **Log sets now**.
 - **Personal records** tracks heavier lifts, set volume, reps at a load and timed holds in chronological order. First attempts establish a baseline. Warm-ups and drops count toward volume but stay out of progression and records. Effort starts blank. A quick log supplies a starting point until a regular workout exists.
 
@@ -59,7 +61,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 - Tap **+** beside a lift for sets performed outside the plan. Quick logs count toward strength, volume and training CSV exports. They do not complete a scheduled workout or advance the program streak.
 
 - Choose a start date or restore a Repform v1 JSON backup. Use **Train** to reschedule a day, browse exercises or review sessions.
-- Tap an exercise for the movement viewer. Drag to rotate, scrub to inspect a frame, or tap **Form check** to see the example mistake. The models are illustrative.
+- Open a movement with a demo to rotate, scrub through frames or tap **Common mistake**. The models are illustrative.
 - **Today → Start walk** starts a foreground sensor session. Tap the step total to log minutes and optional steps manually. Allow physical activity access and enable notifications to see the ongoing walk. Stop and save in the app or notification. A walk is assigned to its start date and saved to the nearest minute with a one-minute minimum.
 - You can lock the screen while walking. Repform prefers wake-up sensors. Other sensors use a partial CPU wake lock while tracking, renewed with activity and released when stopped. This may use more battery. After 30 minutes without events the lock expires. Device power restrictions can interrupt tracking.
 - On devices with a step counter, the first hardware reading establishes the baseline. The step detector is the fallback. Sensor updates can arrive in batches. Phones with neither sensor support manual minutes. Force-stopping the app interrupts tracking.

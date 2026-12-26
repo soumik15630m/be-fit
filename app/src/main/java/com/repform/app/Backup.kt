@@ -10,6 +10,9 @@ fun backup(text:String):Store{
     for(k in listOf("sessions","plan","pics","recipes"))require(obj[k].isJsonArray)
     for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
     val s=gson.fromJson(obj,Store::class.java)
+    require(s.myExercises.all { (id,e)->id==e.id && s.validExercise(e) })
+    val library=s.catalogWithCustom()
+    require(s.archived.all {it in s.myExercises} && s.favorites.all {it in library})
     require(s.version==1)
     require(obj["prefs"].asJsonObject.keySet().containsAll(listOf("name","height","accent","plates","tempo","rest","limit","rod")))
     val p=s.prefs
@@ -28,9 +31,9 @@ fun backup(text:String):Store{
     require(s.split.isEmpty() || validWeek(s.split))
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
     s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
-    require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves) })
-    require(s.cues.all { (id,text)->id in exercises && text.length<=2000 })
-    require(s.dayRoutines.all { (index,moves)->index in s.plan.indices && validRoutine(moves) })
+    require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves,library) })
+    require(s.cues.all { (id,text)->id in library && text.length<=2000 })
+    require(s.dayRoutines.all { (index,moves)->index in s.plan.indices && validRoutine(moves,library) })
     val seen=hashSetOf<Int>()
     for((index,a) in (s.sessions+listOfNotNull(s.active)+s.quickLogs).withIndex()){
         if(index>=s.sessions.size+(if(s.active==null)0 else 1)){
@@ -48,7 +51,7 @@ fun backup(text:String):Store{
         for(x in a.items+a.log){
             require(x.rest==null || x.rest in 0..900)
             require(x.note.orEmpty().length<=2000 && !(x.warmup && x.drop))
-            require(x.id in exercises && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0..11)
+            require(x.id in library && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0..11)
             require(x.lo in 1..3600&&x.hi in x.lo..3600 && x.why.length<=600)
         }
         require(a.log.all {l->l.rir in -1..4&&l.at>0&&a.items.any { it.id==l.id&&it.slot==l.slot }})
@@ -68,7 +71,7 @@ fun backup(text:String):Store{
         d.cardio.forEach { require(it.min>0&&it.steps>=0&&it.kind.length<=80) }
     }
     s.pics.forEach { checkDate(it.date);require(it.data.startsWith("data:image/jpeg;base64,/9j/")) }
-    s.custom.forEach { (id,kg)->require(id in exercises&&kg in .1..100.0) }
+    s.custom.forEach { (id,kg)->require(id in library&&kg in .1..100.0) }
     s.timer?.let { require(it.kind in listOf("Hold","Rest","Countdown","Stopwatch") && it.side in 0..2 && it.start>0 && it.left>=0 && (it.kind!="Hold"||s.active!=null)) }
     return s
 }

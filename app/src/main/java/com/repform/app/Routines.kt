@@ -132,7 +132,7 @@ private fun MainActivity.pickMove(moves:List<Move>,select:(Move)->Unit)=open("Ch
     var query by remember {mutableStateOf("")}
     Input("",query,hint="Find an exercise or muscle"){query=it}
     val items=exercises.values.filter { e->
-        moves.none { it.id==e.id } && (e.name+" "+e.muscles.joinToString()).contains(query,true)
+        moves.none { it.id==e.id } && e.id !in s.archived && e.matches(query)
     }
     if(items.isEmpty())Empty("No matches outside this routine")
     items.forEachIndexed { i,e->
@@ -141,7 +141,7 @@ private fun MainActivity.pickMove(moves:List<Move>,select:(Move)->Unit)=open("Ch
             Thumb(e.id);Space(10)
             Column(Modifier.weight(1f)){
                 Txt(e.name,15,true)
-                Txt(e.muscles.first()+" · "+if(e.gear>0)"Dumbbell" else "Bodyweight",13,color=Sub)
+                Txt(e.muscles.first()+" · "+e.equipmentName,13,color=Sub)
             }
             Icon("Plus")
         }

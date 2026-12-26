@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
     var filter by remember { mutableIntStateOf(0) }
     val recent=remember(c.revision){s.recentLifts()}
     val lifts=exercises.values.filter { e->
-        e.gear>0 && (e.name+" "+e.muscles.joinToString()).contains(query,true) &&
+        e.gear>0 && e.id !in s.archived && e.matches(query) &&
             when(filter){1->e.id in recent;2->e.id in s.custom;else->true}
     }.sortedBy { recent.keys.indexOf(it.id).takeIf { index->index>=0 }?:Int.MAX_VALUE }
     Input("",query,hint="Find an exercise or muscle"){query=it}
@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 @Composable private fun LoadOptions(e:Exercise,selected:Double?,select:(Double)->Unit) {
     val state=app.s
     val last=remember(app.revision,e.id){state.recentLifts()[e.id]?.firstOrNull()?.kg}
-    val loads=remember(state.prefs,e.id){ if(state.prefs.configured)state.prefs.loads(e.gear).keys else emptySet() }
+    val loads=remember(state.prefs,e.id){ if(e.dumbbell && state.prefs.configured)state.prefs.loads(e.gear).keys else emptySet() }
     if(last==null && loads.isEmpty())return
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(top=8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         if(last!=null)Chip("Last · ${last.fmt()} kg",selected==last,true){select(last)}
@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 }
 
 private fun Prefs.canUse(e:Exercise,kg:Double?) =
-    kg!=null && kg in .1..limit && (!configured || kg in loads(e.gear))
+    kg!=null && kg in .1..e.limit(this) && (!e.dumbbell || !configured || kg in loads(e.gear))
 
 fun MainActivity.weightDetails(e:Exercise)=open(e.name){
     val state=app.s
@@ -79,7 +79,7 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
         Gap(12);Input(e.loadUnit,text,true){text=it}
         LoadOptions(e,kg){text=it.fmt()}
         if(!valid){
-            Txt("Choose an available weight up to ${state.prefs.limit.fmt()} kg.",14,color=Red)
+            Txt("Choose an available weight up to ${e.limit(state.prefs).fmt()} kg.",14,color=Red)
             Link("Edit equipment","Dumbbell"){equipment()}
         }
     }else Note("Use the last logged weight and adjust it as you progress.")
@@ -112,7 +112,7 @@ fun MainActivity.setWeight(x:Item)=open(x.e.name){
     LoadOptions(e,kg){text=it.fmt()}
     Gap(10);Tick("Make this the default for every routine",pin){pin=it}
     val valid=(!pin && kg==0.0) || s.prefs.canUse(e,kg)
-    if(!valid)Note("Choose a balanced weight within your ${s.prefs.limit.fmt()} kg limit. Zero is available for unloaded practice.")
+    if(!valid)Note("Choose an available weight within your ${e.limit(s.prefs).fmt()} kg limit. Zero is available for unloaded practice.")
     else Note("This changes the current and remaining sets. Tap Log set after each set you complete.")
     Wide("Apply weight","Check",enabled=valid){
         if(pin)s.setDefault(e,kg) else x.kg=requireNotNull(kg)

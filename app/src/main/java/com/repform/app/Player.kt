@@ -128,19 +128,19 @@ fun MainActivity.tools()=open("Timers"){
             Stepper((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",x.value.toString(),Modifier.weight(1f)){
                 x.value=(x.value+it*if(e.sec)5 else 1).coerceIn(1,if(e.sec)3600 else 300);c.save()
             }
-            if(e.gear>0)Stepper(if(e.gear==2)"Per hand" else "One dumbbell",x.kg.fmt()+" kg",Modifier.weight(1f)){ dir->
-                if(s.prefs.configured){
+            if(e.gear>0)Stepper(if(e.gear==2)"Per hand" else "Load",x.kg.fmt()+" kg",Modifier.weight(1f)){ dir->
+                if(e.dumbbell && s.prefs.configured){
                     val loads=listOf(0.0)+s.prefs.loads(e.gear).keys
                     val next=if(dir>0)loads.firstOrNull {it>x.kg} else loads.lastOrNull {it<x.kg}
                     if(next==null)c.msg("No other balanced load available") else x.kg=next
-                }else x.kg=(x.kg+dir*.5).coerceIn(0.0,s.prefs.limit)
+                }else x.kg=(x.kg+dir*.5).coerceIn(0.0,e.limit(s.prefs))
                 c.save()
             }
         }
         Gap(8)
         if(e.gear>0)Flex {
             Link("Set weight","Pencil"){c.setWeight(x)}
-            Link("Plate setup","Dumbbell"){c.plates(e.gear,x.kg)}
+            if(e.dumbbell)Link("Plate setup","Dumbbell"){c.plates(e.gear,x.kg)}
         }
         if(e.sec&&s.timer==null)Btn(if(a.second)"Time second side" else if(e.side)"Start first side" else "Start timer",icon="Timer",primary=false){
             s.timer=Timer("Hold",x.value.toDouble(),if(!e.side)0 else if(a.second)2 else 1);c.save()
@@ -191,8 +191,8 @@ fun MainActivity.tools()=open("Timers"){
 
 private fun MainActivity.dropSet(a:Session,last:Item)=open("Drop set · "+last.e.name){
     val e=last.e
-    val lighter=if(s.prefs.configured)s.prefs.loads(e.gear).keys.lastOrNull {it<last.kg}
-        else min(s.prefs.limit,round(last.kg*80)/100)
+    val lighter=if(e.dumbbell && s.prefs.configured)s.prefs.loads(e.gear).keys.lastOrNull {it<last.kg}
+        else min(e.limit(s.prefs),round(last.kg*80)/100)
     var load by remember {mutableStateOf(lighter?.fmt().orEmpty())}
     var amount by remember {mutableStateOf(last.value.toString())}
     var left by remember {mutableIntStateOf(last.rir)}

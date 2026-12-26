@@ -75,8 +75,10 @@ data class Kit(val body:Boolean=false,val order:Boolean=false,val rod:Double=0.0
 data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int)
 data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false){
     val exercise get()=exercises.getValue(id)
-    fun valid()=id in exercises && sets in 1..20 && lo in 1..exercise.maxValue &&
-        hi in lo..exercise.maxValue && (rest==null || rest in 0..900)
+    fun valid(library:Map<String,Exercise> = exercises):Boolean{
+        val max=library[id]?.maxValue?:return false
+        return sets in 1..20 && lo in 1..max && hi in lo..max && (rest==null || rest in 0..900)
+    }
 }
 fun Exercise.move()=Move(id,sets,lo,hi)
 fun stockRoutine(type:Int)=templates[type].map { id->
@@ -86,12 +88,12 @@ fun stockRoutine(type:Int)=templates[type].map { id->
         else -> exercises.getValue(id).move()
     }
 }
-fun validRoutine(moves:List<Move>)=moves.size in 1..12 && moves.all {it.valid()} &&
+fun validRoutine(moves:List<Move>,library:Map<String,Exercise> = exercises)=moves.size in 1..12 && moves.all {it.valid(library)} &&
     moves.distinctBy { it.id }.size==moves.size &&
     moves.indices.all { !moves[it].pair || moves.getOrNull(it+1)?.pair==false }
 fun cycle(start:String,c:Int=0)=MutableList(30){ Plan(listOf(0,1,2,0,1,2,3)[(it+c%3*2)%7],start.add(it),it+1,c) }
 data class Exercise(val id:String,val name:String,val muscles:List<String>,val sets:Int,val lo:Int,val hi:Int,
-    val kg:Double,val gear:Int,val extra:String,val steps:List<String>,val mistake:String,val breath:String) {
+    val kg:Double,val gear:Int,val extra:String,val steps:List<String>,val mistake:String,val breath:String,val equipment:String?=null) {
     val sec get()='s' in extra
     val side get()='u' in extra
     val hold get()='h' in extra
@@ -182,6 +184,9 @@ class Store {
     val pics=mutableListOf<Pic>()
     val custom=mutableMapOf<String,Double>()
     val cues=mutableMapOf<String,String>()
+    val myExercises=mutableMapOf<String,Exercise>()
+    val favorites=mutableSetOf<String>()
+    val archived=mutableSetOf<String>()
     val routines=mutableMapOf<Int,List<Move>>()
     val dayRoutines=mutableMapOf<Int,List<Move>>()
     var active:Session?=null
@@ -264,12 +269,13 @@ class Store {
         val low=day().level()>0
         val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
         val goal=custom[id]?:prev?.kg?:e.kg
-        var kg=goal.coerceAtMost(prefs.limit)
+        val limit=e.limit(prefs)
+        var kg=goal.coerceAtMost(limit)
         var value=prev?.let { (it.value+if(!low&&it.rir>=2){ if(e.sec)5 else 1 }else 0).coerceIn(target.lo,target.hi) }?:target.lo
         var why=if(prev==null)"Start with a comfortable load. Leave 2–3 reps in reserve." else "Based on your last session. Repeat with steady form."
         if(prev?.rir==0 && !e.sec){ value=max(1,prev.value-1);why="You had no reps left. Try fewer reps or a lighter weight." }
         if(id in custom)why="Using your fixed weight."
-        if(e.gear>0 && prefs.configured){
+        if(e.dumbbell && prefs.configured){
             val options=prefs.loads(e.gear).keys
             kg=options.lastOrNull { it<=goal }?:0.0
             if(up){
@@ -279,7 +285,7 @@ class Store {
             }
             if(kg==0.0)why="No balanced load at this weight. Rehearse unloaded or choose a replacement."
         } else if(up) {
-            kg=min(prefs.limit,round(goal*105)/100);value=target.lo
+            kg=min(limit,round(goal*105)/100);value=target.lo
             why=if(kg>goal)"Optional 5% increase. Check your available plates before lifting." else "At your configured limit. Maintain control and repeat the load."
         }
         val scores=work.map { it.second.maxOf(Item::score) }
@@ -291,7 +297,7 @@ class Store {
     fun setDefault(e:Exercise,kg:Double?) {
         require(e.gear>0)
         if(kg==null) custom.remove(e.id) else {
-            require(kg in .1..prefs.limit && (!prefs.configured || kg in prefs.loads(e.gear)))
+            require(kg in .1..e.limit(prefs) && (!e.dumbbell || !prefs.configured || kg in prefs.loads(e.gear)))
             custom[e.id]=kg
         }
         active?.let { a->
@@ -371,7 +377,9 @@ data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=to
 }
 
 val Exercise.maxValue get()=if(sec)3600 else 300
-val Exercise.loadUnit get()=if(gear==2)"Per hand (kg)" else "One dumbbell (kg)"
+val Exercise.dumbbell get()=gear>0 && equipmentName=="Dumbbell"
+fun Exercise.limit(p:Prefs)=if(dumbbell)p.limit else 100.0
+val Exercise.loadUnit get()=if(gear==2)"Per hand (kg)" else if(dumbbell)"One dumbbell (kg)" else "Load (kg)"
 fun Exercise.loadLabel(kg:Double)=when {
     gear==0 -> "Bodyweight"
     kg==0.0 -> "Unloaded"
