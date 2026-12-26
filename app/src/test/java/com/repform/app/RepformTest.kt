@@ -6,6 +6,32 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun splittingMergingAndMovingQuickLogsPreserveVolume(){
+        val s=Store()
+        val stamp=now()-120000
+        val x=s.guide("floor").copy(kg=6.0,value=8,sets=2)
+        val a=Session(0,mutableListOf(x),start=stamp,duration=90,ended=stamp+90000,date=today())
+        a.log+=x.copy(at=stamp+40000)
+        a.addDrop(4.0,6,1)
+        a.log.last().at=stamp+43000
+        a.log+=x.copy(at=stamp+80000)
+        assertFalse(a.canDivide(1))
+        val parts=a.divide(2)
+        assertEquals(90,parts.sumOf {it.duration})
+        assertEquals(a.volume(),parts.sumOf {it.volume()},0.0)
+        s.sessions+=parts.first();s.quickLogs+=parts.last()
+        val restored=backup(gson.toJson(s))
+        val combined=restored.sessions.first().joinExtra(restored.quickLogs.first())
+        assertEquals(a.volume(),combined.volume(),0.0)
+        assertEquals(2,combined.items.map {it.slot}.distinct().size)
+        val moved=Store()
+        moved.logLift(x.e,today(),5.0,7,2,1)
+        val quick=moved.quickLogs.removeAt(0)
+        moved.sessions+=combined.joinExtra(quick)
+        val result=backup(gson.toJson(moved)).sessions.single()
+        assertEquals(a.volume()+quick.volume(),result.volume(),0.0)
+        assertEquals(90,result.duration)
+    }
     @Test fun circuitOrderTransitionsAndSetGenerators(){
         val m=Move("floor",3,6,12,load=10.0)
         val stations=listOf(m,Move("row",2,6,10),Move("push",2,5,10))

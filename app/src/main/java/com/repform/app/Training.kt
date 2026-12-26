@@ -306,6 +306,7 @@ fun MainActivity.review(a:Session){
         Link("Save as routine","ListChecks"){saveAsRoutine(a)}
         Wide("Edit sets","Pencil",false){editLoggedSets(a)}
         Link("Session notes","NotebookPen"){notes(a)}
+        Link(if(a.i==-1)"Move quick log" else "Split or merge workout"){organizeLog(a)}
         Link("Delete workout","Trash2",Red){deleteWorkout(a)}
         Wide("Log a walk","Footprints",false){log("cardio")};Wide("Back to today","House"){go(0)}
     }
