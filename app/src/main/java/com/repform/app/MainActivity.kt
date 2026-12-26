@@ -68,8 +68,22 @@ class MainActivity:ComponentActivity() {
     private val exportFile=registerForActivityResult(CreateDocument("*/*")){ uri->
         val text=output
         if(uri!=null && text!=null)lifecycleScope.launch {
-            val ok=withContext(Dispatchers.IO){runCatching { requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use { it.write(text) } }.isSuccess}
-            msg(if(ok)"Saved" else "Could not write file")
+            val copy=text.startsWith("Repform-locked-1.") || text.startsWith("{")
+            val status=withContext(Dispatchers.IO){
+                val ok=runCatching {requireNotNull(contentResolver.openOutputStream(uri,"wt")).bufferedWriter().use {it.write(text)}}.isSuccess
+                if(!ok)"Write failed"
+                else if(!copy)"Saved"
+                else {
+                    val verified=runCatching {requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use {it.readText()==text}}.getOrNull()
+                    val message=when(verified){true->"Verified";false->"Verification failed";null->"Saved · unable to verify"}
+                    getSharedPreferences("recovery",0).edit().putLong("exportTime",now()).putLong("bytes",text.toByteArray().size.toLong())
+                        .putString("provider",uri.authority).putString("status",message)
+                        .apply {if(verified==true)putLong("verifiedTime",now())}.apply()
+                    message
+                }
+            }
+            revision++
+            msg(status)
         }
         output=null
     }

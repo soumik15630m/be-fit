@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Backups** reports the latest export time, document provider, size and read-back status. Profile flags a portable backup after 30 days without a verified export. **Restore** can replace everything or merge selected categories after preview. Merging preserves the local plan and occupied dates. Imported planned workouts become extra sessions. The rollback slot holds the previous store.
+
 - **Workout alarm** previews the next routine, time and precision. Choose the alarm or notification sound, silent mode, vibration and a snooze limit. Test sound and vibration, skip one date or pause a week, then save. Follow the plan to skip rest days and completed workouts.
 
 - **Walk history & goals** includes indoor, outdoor and treadmill modes, daily pacing and weekly or 30-day charts. Sensor auto-pause is optional and subtracts time beyond a minute without a new step. Delayed sensor reports may undercount moving time. A recovered walk pauses at its last reading. Summary comparisons use similar duration and environment.

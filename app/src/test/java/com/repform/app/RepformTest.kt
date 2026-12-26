@@ -6,6 +6,29 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun selectiveRestorePreservesOccupiedDaysAndIsIdempotent(){
+        val original=Store()
+        original.day().water=500
+        val input=Store()
+        input.day().water=600
+        input.day(today().add(-1)).water=400
+        input.savedRoutines["A"]=listOf(Move("floor",2,8,12))
+        val a=Session(0,input.lineup(0),date=today())
+        a.record(false)
+        input.sessions+=a
+        val selected=setOf("Daily logs","Workouts")
+        val first=mergeBackup(gson.toJson(original),input,selected)
+        assertEquals(2,first.added)
+        assertEquals(1,first.skipped)
+        assertEquals(500,first.state.day().water)
+        assertEquals(400,first.state.day(today().add(-1)).water)
+        assertEquals(FREE_WORKOUT,first.state.quickLogs.single().i)
+        assertTrue(first.state.savedRoutines.isEmpty())
+        assertEquals(0,mergeBackup(gson.toJson(first.state),input,selected).added)
+        assertTrue(original.quickLogs.isEmpty())
+        assertTrue(backupOverdue(10,30L*86400000+10))
+        assertFalse(backupOverdue(10,100))
+    }
     @Test fun holidayAndSnoozePreferencesSurviveRestore(){
         val now=java.time.ZonedDateTime.parse("2026-01-05T06:00:00+05:30")
         val days=(0..13).map {"2026-01-05".add(it)}.toSet()

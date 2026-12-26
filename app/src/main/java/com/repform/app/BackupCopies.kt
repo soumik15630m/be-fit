@@ -53,6 +53,7 @@ internal fun portable(json:String,photos:Boolean,notes:Boolean):String {
 
 private val MainActivity.options get()=getSharedPreferences("recovery",0)
 internal fun MainActivity.automaticCopies()=options.getBoolean("daily",false)
+internal fun MainActivity.backupDue()=backupOverdue(options.getLong("verifiedTime",0))
 private val MainActivity.folder get()=File(noBackupFilesDir,"recovery")
 private fun File.verifiedCopy(text:String){
     backup(text)
@@ -70,6 +71,16 @@ internal fun MainActivity.dailyCopy(json:String){
         f.verifiedCopy(json)
 }
 fun MainActivity.backups()=open("Backups"){
+    app.revision
+    val last=options.getLong("exportTime",0)
+    if(last>0){
+        H("Last portable export")
+        Detail("Date",java.text.DateFormat.getDateTimeInstance().format(java.util.Date(last)))
+        Detail("Document provider",options.getString("provider",null)?:"Unknown")
+        Detail("Size","${options.getLong("bytes",0)} bytes")
+        Detail("Read back",options.getString("status",null)?:"Unknown")
+    }
+    if(backupDue())Note("No verified portable backup in 30 days. Save one outside the app before updating or changing phones.")
     var daily by remember {mutableStateOf(automaticCopies())}
     Tick("Automatic daily copies",daily){
         daily=it
@@ -157,18 +168,47 @@ internal fun MainActivity.previewFile(text:String){
         }
     }
 }
-private fun MainActivity.compareBackup(candidate:Store)=open("Verified backup"){
+private fun MainActivity.compareBackup(candidate:Store,merge:ImportResult?=null):Unit=open("Verified backup"){
     fun summary(data:Store)=with(data){
         "${sessions.size} planned workouts · ${quickLogs.size} extra logs · ${days.size} days · ${pics.size} photos\n"+
         "${plan.first().date} to ${plan.last().date} · ${savedRoutines.size} named routines · ${custom.size} weights\n"+
         "${prefs.name.ifBlank {"No name"}} · ${prefs.height} cm · ${prefs.rest}s rest · alarm ${prefs.alarm.ifBlank {"off"}}"
     }
     H("On this phone");Note(summary(s))
-    H("Incoming");Note(summary(candidate))
-    Note("Replace all records and settings? This saves your current data, including photos, in the local rollback slot, replacing the previous rollback.")
+    H(if(merge==null)"Incoming" else "After merge");Note(summary(candidate))
+    var selecting by remember {mutableStateOf(false)}
     var busy by remember {mutableStateOf(false)}
+    if(merge==null){
+        Tick("Merge selected categories instead of replacing",selecting){if(!busy)selecting=it}
+        if(selecting){
+            val categories=remember {parts.toMutableStateList()}
+            parts.forEach {name->Tick(name,name in categories){if(it)categories.add(name) else categories.remove(name)}}
+            Note("Keeps this phone’s plan, preferences and active workout. Finished sessions become extra workouts. Matching start times, occupied days, identical photos and duplicate names are skipped. Workouts and routines also import missing personal exercises.")
+            Wide("Preview merge",enabled=!busy && categories.isNotEmpty()){
+                val json=gson.toJson(s)
+                val selected=categories.toSet()
+                val rev=revision
+                val owner=modals.last()
+                busy=true
+                lifecycleScope.launch {
+                    val result=withContext(Dispatchers.Default){runCatching {mergeBackup(json,candidate,selected)}.getOrNull()}
+                    busy=false
+                    if(owner===modals.lastOrNull()){
+                        if(result==null || rev!=revision)msg("Could not merge. Check the file or retry.")
+                        else if(result.added==0)msg("No new entries. ${result.skipped} skipped.")
+                        else compareBackup(result.state,result)
+                    }
+                }
+            }
+            return@open
+        }
+    }else Note("${merge.added} additions · ${merge.skipped} duplicates or conflicts skipped")
+    Note("This saves your current data, including photos, in the local rollback slot, replacing the previous rollback.")
+    val previewRevision=remember {revision}
     if(WalkService.current!=null)Note("Finish your tracked walk first.")
-    Wide(if(busy)"Saving rollback…" else "Replace and keep rollback","Upload",enabled=!busy && WalkService.current==null){
+    if(merge!=null && previewRevision!=revision)Note("Local data changed. Go back and preview the merge again.")
+    Wide(if(busy)"Saving rollback…" else if(merge!=null)"Merge and keep rollback" else "Replace and keep rollback","Upload",
+        enabled=!busy && WalkService.current==null && (merge==null || previewRevision==revision)){
         busy=true
         val owner=modals.last()
         val rev=revision

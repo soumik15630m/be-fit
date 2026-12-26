@@ -42,8 +42,8 @@ import android.os.Vibrator
     }
     Gap(15);Panel("Your data"){
         Note("Stored on this device. Export before clearing app data, uninstalling or changing devices.")
-        Entry("Download","Backups","Automatic copies and protected exports",first=true){c.backups()}
-        Entry("Upload","Restore backup","Replaces local data after confirmation"){c.restore()}
+        Entry("Download","Backups",if(c.backupDue())"Portable backup due · Tap to export" else "Automatic copies and protected exports",first=true){c.backups()}
+        Entry("Upload","Restore backup","Preview, merge or replace with rollback"){c.restore()}
         Entry("ChartColumn","Export training CSV","One row per set, with skipped sets marked"){c.trainingCSV()}
         Entry("CalendarDays","Export daily CSV","Measurements, activity, sleep and nutrition"){c.dailyCSV()}
         Entry("BookOpen","Asset licenses"){c.open("Asset licenses"){Note(c.assets.open("licenses.txt").bufferedReader().use{it.readText()})}}
