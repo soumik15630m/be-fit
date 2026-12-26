@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Audio workout guides successive sets with spoken targets, timed prompts, local English recognition, readback and an explicit spoken confirm. Requires Android 12+, compatible on-device speech, microphone permission and an offline voice. Keep the player open. Separate-side and running hold entries use the manual controls.
+
 - Bodyweight squats have an experimental accelerometer counter for a waist-mounted phone. Leave the workout open, review the estimate and correct it before logging. Interruptions and irregular motion are flagged. Raw motion is not stored.
 
 - My routines → Desktop editor & print sheets exports an offline HTML training block. Open it in a desktop browser, change exercises, order, sets, targets, pairing or rest and print sheets. Download the changes and import on the phone. Review dates before applying. Stale or invalid edits are rejected.

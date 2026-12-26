@@ -163,6 +163,7 @@ class MainActivity:ComponentActivity() {
         val pic=withContext(Dispatchers.IO){ runCatching { readPhoto(uri) }.getOrNull() }
         if(pic!=null)photoDetails(pic) else msg("Choose a JPG, PNG or WebP image.")
     }}
+    internal val microphone=registerForActivityResult(RequestPermission()){revision++;if(!it)permissionHelp("Voice entry requires microphone access.")}
     internal val dailyPermission=registerForActivityResult(RequestMultiplePermissions()){beginDayCount()}
     private val permissions=registerForActivityResult(RequestMultiplePermissions()){
         if(canTrack())startWalk() else if(::s.isInitialized)permissionHelp("Allow physical activity to count steps. Use a timer-only walk or log minutes manually without this permission.")
@@ -308,7 +309,7 @@ class MainActivity:ComponentActivity() {
         }
         getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createWaveform(pattern,-1))
     }
-    private fun speakCue(text:String){
+    internal fun speakCue(text:String){
         if(s.prefs.cueLevel==0)return
         val args=Bundle().apply {putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,s.prefs.cueLevel/100f)}
         voice?.takeIf {it.voice?.isNetworkConnectionRequired==false && it.voice?.locale?.language=="en"}
