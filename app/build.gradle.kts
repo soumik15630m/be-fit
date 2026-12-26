@@ -11,6 +11,7 @@ android {
         applicationId = "com.repform.app"
         minSdk = 28
         targetSdk = 35
+        testInstrumentationRunner = "com.repform.app.LockScreenChecks"
         versionCode = providers.gradleProperty("buildNumber").orNull?.toInt() ?: 1
         versionName = providers.gradleProperty("releaseName").orNull ?: "1.0.0"
     }

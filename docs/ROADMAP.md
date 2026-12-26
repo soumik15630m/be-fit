@@ -1,10 +1,10 @@
-# Repform 1.8.0 improvement tracker
+# Repform improvement tracker
 
 The 272 requests below preserve the order and wording of the 1.2.0 review. References to current behavior describe that baseline. The first ten overlap the detailed requests. Counts describe requests, not distinct features.
 
-Implemented 255 · Verified 2 · Partial 3 · Open 0 · Verify 9 · Deferred 3
+Implemented 256 · Verified 2 · Partial 2 · Open 0 · Verify 9 · Deferred 3
 
-**Implemented** means the feature is available in 1.8.0. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
+**Implemented** means the feature is available in the current source. Changes after 1.8.0 are unreleased. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
 
 ### Changes in 1.8.0
 
@@ -98,7 +98,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **005 · Implemented** — Let me build my actual program. Save named routines such as Upper A, Upper B and Full Body. Schedule any of them, repeat last week or run an ongoing rotation beyond the four fixed labels.
 - **006 · Implemented** — Respect my rest days. Training Monday, Wednesday and Friday for four weeks should show 12 of 12 planned workouts. The current consecutive-day streak can reset every rest day.
 - **007 · Implemented** — Tell me what “steps today” counts. Repform walks and manual entries are local. A separate Health Connect reading is available in Profile. Show the source, time and coverage beside the number.
-- **008 · Partial** — Make rest alerts dependable with the screen locked. A scheduled workout alarm exists. A 90-second rest between sets needs its own background alert and lock-screen controls. *Rest commands are reconciled before unrelated saves. Recent missed alerts can catch up and consecutive exact countdowns use Android alarm access. Physical lock-screen delivery, vendor restrictions and real notification taps remain unverified.*
+- **008 · Implemented** — Make rest alerts dependable with the screen locked. A scheduled workout alarm exists. A 90-second rest between sets needs its own background alert and lock-screen controls. *After 1.8.0 the countdown has its own guarded Skip action even without a running activity. Exact and fallback alarms share a delivery guard. Android 14 screen-off instrumentation passed a 90-second alert, +15 s, stale action rejection and two-tap Skip. OEM lock screens, notification policy and battery restrictions still require hardware checks.*
 - **009 · Implemented** — Protect my training history. Offer automatic, versioned backup and a tested recovery path before I change phones. The current full export is manual, unencrypted and includes progress photos.
 - **010 · Implemented** — Give records one consistent meaning. A heavier single can trigger an alert but miss the summary. Drop sets can count in the summary while being excluded from alerts. Use the same definitions everywhere.
 

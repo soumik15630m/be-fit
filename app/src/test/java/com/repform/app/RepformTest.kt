@@ -6,6 +6,14 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun protectedRestSkipRequiresFreshSecondTap(){
+        assertTrue(confirmSkip(false,0,750))
+        assertFalse(confirmSkip(true,0,750))
+        assertFalse(confirmSkip(true,1000,999))
+        assertFalse(confirmSkip(true,1000,1000))
+        assertTrue(confirmSkip(true,1000,11000))
+        assertFalse(confirmSkip(true,1000,11001))
+    }
     @Test fun healthJournalFiltersDuplicatesAndRespectsDeletionAndExport(){
         val s=Store()
         val row=HealthReading(1700000000000,"test.source","25 m")
