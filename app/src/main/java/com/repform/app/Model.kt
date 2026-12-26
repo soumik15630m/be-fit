@@ -57,6 +57,7 @@ data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=
 data class Prefs(var name:String="",var height:Int=180,var sex:String="",var rest:Int=90,var accent:String="#c0fa55",
     var alarmDays:String="",
     var restAlerts:Boolean=false,var followPlan:Boolean=false,var snooze:Int=10,
+    var effortMode:String="RIR",
     var tempo:List<Int> = listOf(2,1,2),var motion:Boolean=false,var alarm:String="",var sound:Boolean=true,var voice:Boolean=false,
     var vibrate:Boolean=true,var wake:Boolean=true,var black:Boolean=false,var body:Boolean=false,var order:Boolean=false,
     var rod:Double=0.0,var plates:List<List<Double>> = listOf(listOf(2.0,4.0),listOf(3.0,4.0)),var limit:Double=10.0,var configured:Boolean=false) {
@@ -127,7 +128,8 @@ data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,va
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
     var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=-1,
     var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0,
-    var title:String?=null,var ended:Long=0) {
+    var title:String?=null,var ended:Long=0,var location:String?=null,var outcome:String?=null,
+    var practice:Boolean=false) {
     val item get()=items[pos]
     fun elapsed()=((paused.takeIf { it>0 }?:now())-start-breaks).coerceAtLeast(0).div(1000).toInt()
     fun total()=items.sumOf { it.sets }+log.count {it.drop}
@@ -206,6 +208,8 @@ class Store {
     val pics=mutableListOf<Pic>()
     val custom=mutableMapOf<String,Double>()
     val cues=mutableMapOf<String,String>()
+    val exerciseRest=mutableMapOf<String,Int>()
+    val noteHistory=mutableMapOf<String,MutableList<String>>()
     val myExercises=mutableMapOf<String,Exercise>()
     val favorites=mutableSetOf<String>()
     val archived=mutableSetOf<String>()
@@ -282,7 +286,8 @@ class Store {
         val e=exercises.getValue(id)
         val target=move?:e.move()
         val history=history(id)
-        val work=history.map { (a,rows)->a to rows.filter {it.working()} }.filter {it.second.isNotEmpty()}
+        val work=history.filter { (a,_)->!a.practice && a.outcome !in listOf("Partial","Early") }
+            .map { (a,rows)->a to rows.filter {it.working()} }.filter {it.second.isNotEmpty()}
         // A quick log is useful for a new exercise, but should not overwrite a full workout.
         val last=(work.lastOrNull { (a,rows)->a.i!=-1 && rows.size>=rows.first().sets }
             ?:work.lastOrNull {it.first.i!=-1}?:work.lastOrNull())?.second.orEmpty()
@@ -336,7 +341,7 @@ class Store {
         val stamp=if(date==today())now() else LocalDate.parse(date).atTime(java.time.LocalTime.now())
             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
         val x=Item(e.id,0,count,e.lo,e.hi,kg,value,"Quick log",rir=rir,at=stamp)
-        quickLogs+=Session(-1,mutableListOf(x),log=MutableList(count){x.copy()},start=stamp,date=date,rir=rir)
+        quickLogs+=Session(-1,mutableListOf(x),log=MutableList(count){x.copy()},start=stamp,date=date,rir=rir,location=locationName())
     }
     fun routine(type:Int)=routines[type]?:stockRoutine(type)
 

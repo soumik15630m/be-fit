@@ -69,11 +69,11 @@ import kotlin.math.*
             var query by remember {mutableStateOf("")}
             Input("",query,hint="Exercise, date, workout or notes"){query=it}
             Link("Personal records","Trophy"){c.recordBook()}
-            val log=s.trainingLog().filter {it.matches(s,query)}
+            val log=historyResults(s,query)
             if(log.isEmpty())Empty("No sessions logged yet\nYour finished workouts will appear here.")
             log.reversed().forEachIndexed { i,a->
                 val name=a.label(s)
-                val time=if(a.i==-1)"Quick log" else clock(a.duration)
+                val time=listOfNotNull(a.classification(),a.location,if(a.i==-1)null else clock(a.duration)).joinToString(" · ")
                 Entry(if(a.i==-1)"Weight" else "CircleCheck",name+" · "+a.date.date("d MMM yyyy"),"${a.logged().size.quantity("set")} · ${a.volume().fmt()} kg · $time",first=i==0){c.review(a)}
             }
         }
@@ -188,8 +188,21 @@ fun MainActivity.start(i:Int){
         Entry("HeartPulse","Readiness",state.day().energy?.plus(" energy")?:"Optional check-in",first=true){log("sleep")}
         if(!state.prefs.body)Entry("Dumbbell",if(state.prefs.configured)"Plate setup" else "Set up your dumbbells",if(state.prefs.configured)"Using available balanced weights" else "Weights are estimates until you enter your plates."){equipment()}
         var adjust by remember {mutableStateOf(true)}
-        if(state.day().level()>0)Tick("Use today’s readiness adjustments",adjust){adjust=it}
-        fun begin(){s.active=Session(i,s.lineup(i,adjust),title=p.named);s.timer=null;resumeWorkout()}
+        if(state.day().level()>0){
+            Tick("Use today’s readiness adjustments",adjust){adjust=it}
+            val d=state.day()
+            Note("Sleep ${d.sleep?.let {it.fmt()+"h"}?:"unlogged"} · ${d.quality} quality · ${d.sore} soreness · ${d.energy?:"unlogged"} energy. Adjusted targets use the low end of the range and avoid raising the load.")
+            val base=state.lineup(i,false)
+            state.lineup(i,true).forEach {x->
+                fun target(z:Item)="${z.sets} × ${z.result()}"
+                val before=base.first {it.slot==x.slot}
+                if(target(x)!=target(before))Detail(x.e.name,target(before)+" → "+target(x))
+            }
+            Link("Edit original lineup","Pencil"){editRoutine(p.type,i)}
+        }
+        var practice by remember {mutableStateOf(false)}
+        Tick("Technique practice · no records or progression",practice){practice=it}
+        fun begin(){s.active=Session(i,s.lineup(i,adjust),title=p.named,practice=practice,location=s.locationName());s.timer=null;resumeWorkout()}
         Wide("Begin ${state.lineup(i,adjust).size} exercises","Play"){
             if(s.timer!=null)open("Timer running"){Note("Starting this session will stop the current timer.");Wide("Stop timer and begin"){begin()}}
             else begin()
@@ -207,10 +220,11 @@ fun MainActivity.pause(){
     if(a.resumeClock)s.timer?.toggle()
     save();go(0)
 }
-fun MainActivity.finishWorkout(){
+fun MainActivity.finishWorkout(outcome:String="Complete"){
     val a=s.active?:return
     if(a.logged().isEmpty()){close();msg("Log a set or discard from the lineup menu");return}
     a.date=today();a.duration=a.elapsed();a.ended=now()
+    a.outcome=outcome
     if(a.i==FREE_WORKOUT)s.quickLogs+=a else s.sessions+=a
     s.active=null;s.timer=null;save();go(0);review(a)
 }
@@ -220,7 +234,9 @@ fun MainActivity.review(a:Session){
         app.revision
         val records=s.records().filter {it.session===a}
         Detail(a.date.date("d MMM yyyy"),records.size.quantity("record"))
-        records.forEach {Detail(it.item.e.name,it.description())}
+        Detail(a.classification(),a.location?:"Location unrecorded")
+        records.forEach {r->Detail(r.item.e.name+" · set "+(a.log.filter {it.slot==r.item.slot}.indexOfFirst {it===r.item}+1),r.description())}
+        Tick("Technique practice · exclude from records and progression",a.practice){a.practice=it;save()}
         if(a.i!=-1)Detail("Active time",clock(a.duration))
         if(p!=null && p.date!=a.date)Detail("Scheduled for",p.date.date("d MMM yyyy"))
         Summary(a)
@@ -240,7 +256,7 @@ fun MainActivity.review(a:Session){
 fun MainActivity.record(skip:Boolean=false){
     val a=s.active?:return
     if(a.next()<0 || now()-(a.log.lastOrNull()?.at?:0L) in 0L..350L)return
-    val rest=a.item.rest?:s.prefs.rest
+    val rest=s.restFor(a.item)
     val paired=a.record(skip);s.timer=null
     if(!paired && !skip && a.next()>=0 && rest>0)s.timer=Timer("Rest",rest.toDouble())
     a.log.lastOrNull()?.let {s.recordAlert(it)}?.let {msg(it)}
@@ -264,6 +280,7 @@ fun MainActivity.jump(a:Session,i:Int){
 fun MainActivity.queue(a:Session)=open("Workout lineup"){
     app.revision
     Link("Manage exercises","ListChecks"){manageLineup(a)}
+    Tick("Technique practice",a.practice){a.practice=it;save()}
     Link("Save as routine","Plus"){saveAsRoutine(a)}
     if(a.log.isNotEmpty())Link("Edit logged sets","Pencil"){editLoggedSets(a)}
     a.items.forEachIndexed { i,x->Entry("Dumbbell",x.e.name,"${a.sets(x).size}/${x.sets} sets",first=i==0){jump(a,i)} }

@@ -7,11 +7,15 @@ import androidx.compose.ui.Modifier
 fun Item.effort()=if(rir<0)"" else " · "+(if(rir==4)"4+" else rir.toString())+" left"
 
 @Composable fun Effort(value:Int,change:(Int)->Unit){
-    Tabs(listOf("—","0","1","2","3","4+"),value+1,true){change(it-1)}
+    val c=app
+    val mode=c.s.prefs.effortMode
+    Link("Effort · $mode · optional"){c.effortSettings()}
+    if(mode!="Off")Tabs(effortLabels(mode),value+1,true){change(it-1)}
+    else if(value>=0)Link("Clear previous effort"){change(-1)}
 }
 
 data class LiftRecord(val session:Session,val item:Item,val kind:String,val previous:Double,val value:Double,val unit:String){
-    fun description()="$kind · ${value.fmt()} $unit (+${(value-previous).fmt()})"
+    fun description()="$kind · ${previous.fmt()} → ${value.fmt()} $unit (+${(value-previous).fmt()})"
 }
 
 // Rebuild in training order so backdated corrections, deletes and restores all
@@ -38,17 +42,17 @@ private class RecordBook {
 }
 fun Store.records():List<LiftRecord>{
     val book=RecordBook()
-    return trainingLog().flatMap { a->a.log.flatMap {book.accept(a,it)} }
+    return trainingLog().filterNot {it.practice}.flatMap { a->a.log.flatMap {book.accept(a,it)} }
 }
 fun Store.recordAlert(x:Item):String? {
-    if(muteRecords || !x.working())return null
+    if(muteRecords || !x.working() || active?.practice==true)return null
     val book=RecordBook()
     val all=trainingLog()+listOfNotNull(active)
-    for(a in all)for(row in a.log){
+    for(a in all.filterNot {it.practice})for(row in a.log){
         val hit=book.accept(a,row).firstOrNull()
-        if(row===x)return hit?.let {"${it.kind} · ${x.e.name} · ${x.result()}"}
+        if(row===x)return hit?.let {"${it.description()} · ${x.e.name} · ${x.result()}"}
     }
-    return book.accept(Session(-1,mutableListOf(x)),x).firstOrNull()?.let {"${it.kind} · ${x.e.name}"}
+    return book.accept(Session(-1,mutableListOf(x)),x).firstOrNull()?.let {"${it.description()} · ${x.e.name}"}
 }
 
 fun Session.matches(state:Store,q:String):Boolean{
@@ -78,6 +82,15 @@ fun MainActivity.recordBook()=open("Personal records"){
     Note("First attempts set a baseline. Warm-ups, skipped sets and drops are excluded. Tap a record for its workout.")
     var q by remember {mutableStateOf("")}
     Input("",q,hint="Search exercise or record type"){q=it}
+    if(q.isBlank()){
+        state.trainingLog().filterNot {it.practice}.maxByOrNull {it.workingVolume()}?.takeIf {it.workingVolume()>0}?.let {a->
+            Entry("Trophy","Best session volume","${a.workingVolume().fmt()} kg · ${a.date}",first=true){review(a)}
+        }
+        val best=state.days.flatMap {(date,d)->d.cardio.map {date to it}}.filter {it.second.distanceKm>0}.groupBy {it.second.kind}
+        for((kind,entries) in best)entries.maxByOrNull {it.second.distanceKm}?.let { (date,x)->
+            Detail("Longest $kind","${x.distanceKm.fmt()} km · $date")
+        }
+    }
     val hits=remember(app.revision){state.records().asReversed()}.filter {(it.item.e.name+" "+it.kind).contains(q,true)}
     if(hits.isEmpty())Empty("No matching improvements yet")
     hits.forEach { r->Entry("Trophy",r.item.e.name,r.session.date.date("d MMM yyyy")+" · "+r.description()){review(r.session)} }
@@ -102,7 +115,7 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
         if(x.e.gear>0)Column(Modifier.weight(1f)){Input(x.e.loadUnit,load,true){load=it}}
         Column(Modifier.weight(1f)){Input(if(x.e.sec)"Seconds" else "Reps",reps,true){reps=it}}
     }
-    Gap(12);FieldLabel("Reps in reserve · optional");Effort(left){left=it}
+    Gap(12);Effort(left){left=it}
     if(!x.drop && a.log.getOrNull(index+1)?.drop!=true)Tick("Warm-up set",warm){warm=it}
     Gap(10);Input("Set note",note,multi=true){note=it}
     val ok=a.canCorrect(index,load.toDoubleOrNull()?:-1.0,reps.toIntOrNull()?:0,left)

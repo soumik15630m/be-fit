@@ -140,7 +140,7 @@ fun MainActivity.quickLift(e:Exercise)=open(e.name){
         Column(Modifier.weight(1f)){Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",reps,true){reps=it}}
     }
     if(!e.sec){
-        Gap(12);FieldLabel("Reps left in reserve")
+        Gap(12)
         Effort(rir){rir=it}
     }
     val valid=kg!=null && kg in 0.0..100.0 && sets.toIntOrNull() in 1..20 && reps.toIntOrNull() in 1..e.maxValue

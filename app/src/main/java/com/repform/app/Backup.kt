@@ -19,6 +19,9 @@ fun backup(text:String):Store{
     require(obj["prefs"].asJsonObject.keySet().containsAll(listOf("name","height","accent","plates","tempo","rest","limit","rod")))
     val p=s.prefs
     require(p.snooze in 1..60)
+    require(p.effortMode in listOf("RIR","RPE","Off"))
+    require(s.exerciseRest.all {(id,n)->id in library && n in 0..900})
+    require(s.noteHistory.all {(id,notes)->id in library && notes.all {it.length<=2200}})
     require(p.name.length<=100 && Regex("#[0-9a-fA-F]{6}").matches(p.accent))
     require(p.tempo.size==3 && p.tempo.indices.all { p.tempo[it] in (if(it==1)0 else 1)..10 })
     fun equipment(plates:List<List<Double>>,limit:Double,rod:Double){
@@ -54,6 +57,7 @@ fun backup(text:String):Store{
             require(a.log.isNotEmpty() && a.log.size==a.items.single().sets && a.log.none {it.skip})
         }else require(a.i in s.plan.indices && seen.add(a.i))
         require(a.items.size in 1..12 && a.rir in -1..4 && a.title.orEmpty().length<=100 && a.ended>=0)
+        require(a.outcome in listOf(null,"Complete","Partial","Early") && a.location in listOf(null,"Gym","Home"))
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
         require(a.items.indices.all { !a.items[it].drop && (!a.items[it].pair || a.items.getOrNull(it+1)?.pair==false) })

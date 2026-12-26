@@ -159,7 +159,7 @@ lateinit var icons:Map<String,String>
     }
 }
 @Composable fun FieldLabel(label:String){ if(label.isNotEmpty()){Txt(label,14,color=Sub);Gap(6)} }
-@Composable fun Input(label:String,value:String,number:Boolean=false,hint:String="",multi:Boolean=false,password:Boolean=false,change:(String)->Unit){
+@Composable fun Input(label:String,value:String,number:Boolean=false,hint:String="",multi:Boolean=false,password:Boolean=false,next:Boolean=false,change:(String)->Unit){
     var focused by remember { mutableStateOf(false) }
     FieldLabel(label)
     BasicTextField(value,{ if(!number || it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,3})?")))change(if(number)it.replace(',','.') else it.take(if(multi)2000 else 100)) },
@@ -167,7 +167,8 @@ lateinit var icons:Map<String,String>
             .background(Color(0xff101215),soft).border(1.dp,if(focused)theme.accent else Color(0xff3a4148),soft).padding(13.dp),
         textStyle=TextStyle(color=Ink,fontFamily=regular,fontSize=16.sp),singleLine=!multi,cursorBrush=SolidColor(theme.accent),
         visualTransformation=if(password)androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-        keyboardOptions=KeyboardOptions(keyboardType=if(password)KeyboardType.Password else if(number)KeyboardType.Decimal else KeyboardType.Text),
+        keyboardOptions=KeyboardOptions(keyboardType=if(password)KeyboardType.Password else if(number)KeyboardType.Decimal else KeyboardType.Text,
+            imeAction=when {next->androidx.compose.ui.text.input.ImeAction.Next;multi->androidx.compose.ui.text.input.ImeAction.Default;else->androidx.compose.ui.text.input.ImeAction.Done}),
         decorationBox={ inner->Box {if(value.isEmpty())Txt(hint,16,color=Sub,line=21f);inner()} })
 }
 @Composable fun Choice(label:String,value:String,options:List<String>,onSelect:(String)->Unit){

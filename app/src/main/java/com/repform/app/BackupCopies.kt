@@ -41,6 +41,7 @@ internal fun portable(json:String,photos:Boolean,notes:Boolean):String {
     if(!photos)copy.pics.clear()
     if(!notes){
         copy.cues.clear()
+        copy.noteHistory.clear()
         for(session in copy.sessions+copy.quickLogs+listOfNotNull(copy.active)){
             session.notes=""
             for(item in session.items+session.log)item.note=null

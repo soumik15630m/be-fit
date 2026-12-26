@@ -82,6 +82,8 @@ internal fun Store.mergeExercises(from:Exercise,to:Exercise){
     if(favorites.remove(from.id))favorites.add(to.id)
     custom[from.id]?.let {custom.putIfAbsent(to.id,it)}
     cues[from.id]?.let {cues.putIfAbsent(to.id,it)}
+    exerciseRest[from.id]?.let {exerciseRest.putIfAbsent(to.id,it)}
+    noteHistory[from.id]?.let {noteHistory.getOrPut(to.id){mutableListOf()}.addAll(it)}
     archived.add(from.id)
 }
 internal fun MainActivity.mergePreview(source:Exercise)=open("Merge ${source.name}"){

@@ -256,6 +256,7 @@ class MainActivity:ComponentActivity() {
                     }
                 }
                 if(c.page!=5)Navigation()
+                    else if(s.compactLog)s.active?.takeIf {it.next()>=0}?.let {CompactDock(it)}
             }
             if(c.page!=5){
                 Column(Modifier.padding(bottom=76.dp),horizontalAlignment=Alignment.CenterHorizontally){

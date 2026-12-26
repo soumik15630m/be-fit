@@ -50,7 +50,7 @@ import kotlin.math.*
                 Link("Restart"){c.s.timer=Timer("Rest",t.initial);c.save()}
             }
             c.s.active?.takeIf {it.next()>=0}?.item?.let {next->
-                Txt("Next · ${next.e.name} · ${next.weight()}",13,true)
+                Txt("Next · ${next.e.name} · ${next.e.equipmentName} · ${next.weight()}",13,true)
             }
         }
         if(t.kind=="Hold"){
@@ -80,7 +80,7 @@ fun MainActivity.tools()=open("Timers"){
 @Composable fun Stepper(label:String,value:String,modifier:Modifier,onStep:(Int)->Unit){
     Column(modifier.background(theme.chip,shape).padding(6.dp),horizontalAlignment=Alignment.CenterHorizontally){
         Txt(label,14,color=Sub);Gap(6)
-        Flex {Round("Minus",36,background=theme.panel){onStep(-1)};Txt(value,16,true);Round("Plus",36,background=theme.panel){onStep(1)}}
+        Flex {RepeatKey(-1,onStep);Txt(value,16,true);RepeatKey(1,onStep)}
     }
 }
 @Composable fun Player(){
@@ -172,7 +172,6 @@ fun MainActivity.tools()=open("Timers"){
         }
         if(e.side)Note("Complete both sides before logging one set.")
         if(!e.sec){
-            Txt("Reps left in reserve",14,color=Sub);Gap(7)
             Effort(a.rir){a.rir=it;c.save()}
         }
         Tick("Warm-up set",x.warmup){x.warmup=it;c.save()}
@@ -204,11 +203,18 @@ fun MainActivity.tools()=open("Timers"){
     Link(if(note.isEmpty())"Add exercise note" else "Edit exercise note","NotebookPen"){
         c.open(e.name){
             var draft by remember { mutableStateOf(note) }
+            var rest by remember {mutableStateOf(c.s.exerciseRest[e.id]?.toString().orEmpty())}
+            Input("Default rest in seconds",rest,true,hint="Global · ${c.s.prefs.rest}"){rest=it}
+            Note("Applies across routines. A routine-specific rest overrides this value.")
             Input("Setup & technique · shown every workout",draft,hint="Bench angle, grip, stance…",multi=true){draft=it}
-            Wide("Save note","Check"){
-                if(draft.isBlank())c.s.cues.remove(e.id) else c.s.cues[e.id]=draft.trim()
+            var journal by remember {mutableStateOf("")}
+            Input("Dated exercise note",journal,multi=true){journal=it}
+            Wide("Save exercise settings","Check",enabled=rest.isBlank() || rest.toIntOrNull() in 0..900){
+                if(rest.isBlank())c.s.exerciseRest.remove(e.id) else c.s.exerciseRest[e.id]=rest.toInt()
+                c.s.saveCue(e.id,draft,journal)
                 c.save();c.back()
             }
+            c.s.noteHistory[e.id].orEmpty().asReversed().forEach {Note(it)}
         }
     }
     if(note.isNotEmpty())Txt(note,14,color=theme.accent)
@@ -224,14 +230,14 @@ private fun MainActivity.dropSet(a:Session,last:Item)=open("Drop set · "+last.e
     Note("After ${last.result()}. Log the lighter set you completed. Your next working weight stays the same.")
     Input(e.loadUnit,load,true){load=it};Gap(10)
     Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",amount,true){amount=it}
-    Gap(10);FieldLabel("Reps left in reserve")
+    Gap(10)
     Effort(left){left=it}
     val kg=load.toDoubleOrNull()
     val valid=kg!=null && kg>=.1 && kg<last.kg && amount.toIntOrNull() in 1..e.maxValue
     if(!valid)Note("Enter a lower positive load and a count from 1 to ${e.maxValue}.")
     Wide("Log drop set","Check",enabled=valid){
         a.addDrop(requireNotNull(kg),amount.toInt(),left)
-        val rest=last.rest?:s.prefs.rest
+        val rest=s.restFor(last)
         if(a.next()>=0 && rest>0 && !last.pair)s.timer=Timer("Rest",rest.toDouble())
         save();back()
     }

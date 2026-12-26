@@ -31,6 +31,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Set table** keeps the current row at the bottom. Tap the previous result to copy it, or fill remaining sets with that target. Tap the effort scale to switch between RIR, estimated RPE or no effort input. Long-press the guided player's plus and minus controls to repeat.
+- **Exercise note** stores dated notes, cue versions and a rest default. A routine-specific rest takes precedence. Practice sessions stay out of records and progression. Partial and intentionally shortened sessions retain their logged sets without determining the next weight. Filter history by location, date, type or records. Older sessions have unknown location.
+
 - **Weekly split → Flexible rotation** repeats a sequence of workouts and rest days across cycles. Use two days for A/B or duplicate a week to alternate two weeks. **Copy seven days** previews matching planned dates before replacing unstarted lineups. Move just one workout from its calendar button. Archive remaining workouts from the cycle menu and reopen skipped days individually.
 - **My routines** supports folders, pins and archiving. In the routine editor, select several movements, copy a block, drag its number or use arrows to move a superset, and undo the last change. Preview affected dates before saving.
 

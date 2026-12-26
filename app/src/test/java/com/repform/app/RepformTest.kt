@@ -6,6 +6,37 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun practiceAndEarlyFinishesDoNotChangeProgression(){
+        val s=Store()
+        val x=exercises.getValue("floor")
+        s.logLift(x,today().add(-2),8.0,5,3,-1)
+        for(n in 0..1){
+            val date=today().add(-1+n)
+            val a=Session(n,mutableListOf(s.guide("floor")),date=date,practice=n==0,outcome=if(n==0)"Complete" else "Early")
+            a.item.kg=1.0
+            repeat(a.item.sets){a.record(false)}
+            s.sessions.add(a)
+        }
+        assertEquals(8.0,s.guide("floor").kg,0.0)
+        assertEquals("8",effortLabels("RPE")[3])
+        val a=s.sessions.first()
+        a.item.sets++
+        assertEquals(0,a.next())
+        a.record(false)
+        assertEquals(-1,a.next())
+        assertEquals(a.item.sets,a.log.size)
+    }
+    @Test fun exerciseRestAndNoteVersionsRoundTripPrivately(){
+        val s=Store()
+        s.saveCue("floor","narrow","note one")
+        s.saveCue("floor","wide","note two")
+        s.exerciseRest["floor"]=35
+        val recovered=backup(portable(gson.toJson(s),true,true))
+        assertEquals(4,recovered.noteHistory["floor"]!!.size)
+        assertEquals(35,recovered.restFor(s.guide("floor")))
+        assertEquals(0,recovered.restFor(s.guide("floor").copy(rest=0)))
+        assertTrue(backup(portable(gson.toJson(s),true,false)).noteHistory.isEmpty())
+    }
     @Test fun rotationsContinueAcrossCyclesAndSkipLockedWorkouts(){
         val s=Store()
         s.savedRoutines["A"]=listOf(Move("floor",3,8,10))

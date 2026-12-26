@@ -22,7 +22,7 @@ fun Store.beginFree(name:String,moves:List<Move>,source:Session?=null){
             source?.sets(source.items[index])?.firstOrNull {it.working()}?.let {kg=it.kg;value=it.value}
         }
     }
-    active=Session(FREE_WORKOUT,list.toMutableList(),title=name)
+    active=Session(FREE_WORKOUT,list.toMutableList(),title=name,location=locationName())
     timer=null
 }
 
@@ -191,8 +191,6 @@ fun MainActivity.extraSet(a:Session,x:Item){
     val e=x.e
     val history=c.s.history(x.id).lastOrNull()?.second.orEmpty().filter {it.working()}
     val logged=a.sets(x)
-    val last=logged.lastOrNull {it.working()}
-    val previous=history.getOrNull(logged.size)?:history.lastOrNull()
     ExerciseNote(e)
     Panel(pad=12){
         c.s.timer?.let {TimerView(it)}
@@ -209,30 +207,10 @@ fun MainActivity.extraSet(a:Session,x:Item){
         }
         Gap(12)
         Txt("Set ${logged.size+1} of ${x.sets} · ${x.range()}",15,true)
-        key(x.slot,logged.size,x.kg,x.value){
-            var kg by remember {mutableStateOf(x.kg.fmt())}
-            var amount by remember {mutableStateOf(x.value.toString())}
-            val load=kg.toDoubleOrNull()
-            val count=amount.toIntOrNull()
-            val valid=load!=null && load in 0.0..100.0 && count in 1..e.maxValue
-            Gap(10)
-            PairRow {
-                if(e.gear>0)Column(Modifier.weight(1f)){Input(e.loadUnit,kg,true){kg=it}}
-                Column(Modifier.weight(1f)){Input(if(e.sec)"Seconds" else "Reps",amount,true){amount=it}}
-            }
-            Flex {
-                if(previous!=null)Link("Last time · ${previous.value}"+if(e.gear>0)" × ${previous.kg.fmt()}" else ""){
-                    kg=previous.kg.fmt();amount=previous.value.toString()
-                }
-                if(last!=null)Link("Copy last set"){kg=last.kg.fmt();amount=last.value.toString()}
-            }
-            if(!e.sec){FieldLabel("Reps in reserve · optional");Effort(a.rir){a.rir=it;c.save()}}
-            Tick("Warm-up set",x.warmup){x.warmup=it;c.save()}
-            if(!valid)Note("Enter 0–100 kg and 1–${e.maxValue} counts.")
-            Wide("Log set ${logged.size+1}","Check",enabled=valid){
-                x.kg=requireNotNull(load);x.value=requireNotNull(count);c.record()
-            }
-        }
+        Tick("Warm-up set",x.warmup){x.warmup=it;c.save()}
+        if(e.side)Note("Complete both sides before logging.")
+        if(e.gear>0)Txt(e.loadUnit,13,color=Sub)
+        if(e.sec && c.s.timer==null)Link("Time hold","Timer"){c.s.timer=Timer("Hold",x.value.toDouble());c.save()}
         Flex {
             Link("Undo","Undo2"){c.undo()}
             Link("Skip"){c.record(true)}
@@ -246,5 +224,7 @@ fun MainActivity.reviewRemaining(a:Session)=open("Finish early?"){
     a.items.filter {a.sets(it).size<it.sets}.forEach {Detail(it.e.name,"${it.sets-a.sets(it).size} left")}
     Note("Saved sets stay in history. This finishes the workout with the remaining sets unlogged.")
     Wide("Keep training","Play"){back()}
-    Wide("Save partial workout",primary=false){finishWorkout()}
+    Note("Partial means interrupted. Finish early marks a deliberate shorter session. Both stay out of progression suggestions.")
+    Wide("Save partial workout",primary=false){finishWorkout("Partial")}
+    Wide("Finish early by choice",primary=false){finishWorkout("Early")}
 }
