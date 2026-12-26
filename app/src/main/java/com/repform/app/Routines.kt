@@ -28,7 +28,7 @@ fun MainActivity.routineList()=open("Edit routines"){
 
 // The draft lives in the editor's modal closure, so opening a picker never
 // loses unsaved changes and leaving the editor never modifies a routine.
-private class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
+internal class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
     var type by mutableIntStateOf(initialType)
     private fun inherited()=if(day==null)stockRoutine(type) else state.routine(type)
     private fun initialMoves()=if(day==null)state.routine(type) else state.scheduledMoves(day)
@@ -64,7 +64,8 @@ fun MainActivity.editRoutine(type:Int,day:Int?=null){
 
 fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
     val draft=RoutineDraft(s,0,null)
-    draft.change(original?.let {s.savedRoutines[it]}.orEmpty())
+    draft.moves=original?.let {s.savedRoutines[it]}.orEmpty()
+    draft.follow=false
     var name by mutableStateOf(original.orEmpty()+if(duplicate)" copy" else "")
     open("My routine"){
         Input("Name",name){name=it};Gap(12)

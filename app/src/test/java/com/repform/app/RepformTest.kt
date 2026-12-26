@@ -6,6 +6,14 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun namedPairsSurviveEditingUntilThePartnerChanges(){
+        val draft=RoutineDraft(Store(),0,null)
+        draft.moves=listOf(Move("cable",3,8,10,pair=true),Move("floor",3,8,10),Move("row",3,8,10))
+        draft.change(draft.moves.map {it.copy(sets=4)})
+        assertTrue(draft.moves.first().pair)
+        draft.shift(2,-1)
+        assertFalse(draft.moves.first().pair)
+    }
     @Test fun planAlarmsIgnoreCompletedAndActiveSessions(){
         val s=Store()
         s.plan=cycle("2026-01-01")
