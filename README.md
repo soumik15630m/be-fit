@@ -1,6 +1,6 @@
 # Repform for Android
 
-See the [272-item improvement tracker](docs/ROADMAP.md) for the 1.3.0 increment, remaining features and device tests.
+See the [272-item improvement tracker](docs/ROADMAP.md) for the 1.4.0 release, remaining features and device tests.
 
 Repform runs on Android 9 or newer. Kotlin and Jetpack Compose render the phone interface. Workouts, the movement viewer, daily tracking and nutrition work offline.
 
@@ -57,10 +57,10 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 - **Empty workout** starts an extra workout with any selected exercises. It leaves the scheduled day available. **My routines** creates, edits and duplicates named routines. Save a routine from a workout lineup or history. Repeat a workout using new suggestions or its first working weights.
 - In the player, **Set table** switches to a compact log with direct numeric entry and optional effort. Tap a completed row to correct it. Use **Exercises** to add movements, reorder the lineup, remove unstarted movements or adjust remaining sets. Finishing early shows the remaining work before you confirm.
 
-- **Train → Exercises** includes 31 animated movements and 41 more exercises. Filter by equipment, muscle, movement, difficulty and space. Difficulty and space are initial estimates. Override them on a personal variant. Search by aliases or rank by session frequency. Give variants the same family name for comparison. Merging personal exercises moves past logs and templates and archives the source. Back up first.
+- **Train → Exercises** includes 31 animated movements and 43 more exercises. Filter by equipment, muscle, movement, difficulty and space. Difficulty and space are initial estimates. Override them on a personal variant. Search by aliases or rank by session frequency. Give variants the same family name for comparison. Merging personal exercises moves past logs and templates and archives the source. Back up first.
 
 - **Train → History** searches workouts, dates, exercises and notes. Open a workout to correct an earlier set, add a note, restore a skip or remove the workout with immediate undo. Use the lineup menu to edit active sets. For a timed or bodyweight quick log, open the exercise and choose **Log sets now**.
-- **Personal records** tracks heavier lifts, set volume, reps at a load and timed holds in chronological order. First attempts establish a baseline. Warm-ups and drops count toward volume but stay out of progression and records. Effort starts blank. A quick log supplies a starting point until a regular workout exists.
+- **Personal records** tracks heavier lifts, set and session volume, reps at a load, distances, assistance reductions and timed holds in chronological order. First attempts establish a baseline. Warm-ups and drops count toward volume but stay out of progression and records. Effort starts blank. A quick log supplies a starting point until a regular workout exists.
 
 - After allowing notifications, use **Profile → Workout alarm → Test alarm notification** to check feedback without changing the saved schedule.
 
@@ -71,7 +71,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 - **Train → Plan → Weekly split** assigns any named routine, Push, Pull, Legs, Light or Rest to each weekday, starting on or after the chosen date. Each cycle contains 30 workouts. Past dates, ongoing sessions and completed workouts stay in place. Streaks count consecutive scheduled workouts and ignore rest dates. Future previews use normal targets. At workout start you can accept or decline readiness adjustments.
 - **Calendar** shows the month, logged days including quick logs and missed workouts. Tap a date for details, to revisit a missed workout or to review a session. With a weekly split, Today prioritizes upcoming workouts over missed dates.
 
-- **Today → Recovery → Muscle recovery map** shows the last 72 hours of logged work on front and back views. Color shows time since the latest set. The list includes weighted set counts for primary and supporting muscles.
+- **Today → Recovery → Muscle workload** shows the last 72 hours of logged work on front and back views. Color shows time since the latest set. The list includes weighted set counts for primary and supporting muscles.
 
 - **Profile → Dumbbells & plates** switches between Home and Gym. Each remembers its plates, handle, weight limit, sorting and bodyweight mode. Existing equipment starts in Home. Exercise defaults and history stay shared.
 
@@ -83,14 +83,14 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 - Use the arrows to reorder moves. Tap a move to edit sets, rep or hold ranges and rest time, replace it or remove it. Apply edits to the draft, then save the routine or day. The editor supports 1–12 distinct exercises. Existing sessions retain their original targets.
 - Custom lineups keep their order and set counts from the first week. Bodyweight mode and low-readiness adjustments still apply. **Restore original routine** brings back the built-in order, introductory set limits and optional plate sorting.
 
-- **Train → Weights** lists dumbbell exercises. Tap a lift to see its last set, heaviest set and history. Choose **Automatic** for history-based progression or **Fixed** for one shared weight across routines. The current equipment limit and plate setup apply to planned loads.
+- **Train → Weights** lists loaded exercises. Tap a lift to see its last set, heaviest set and history. Choose **Automatic** for history-based progression or **Fixed** for one shared weight across routines. The current equipment limit and plate setup apply to planned loads.
 - Use **Set weight** in the workout player to type the actual load, reuse the last weight or save a new default. **Log set** records the displayed weight and reps. Paired dumbbells use kg per hand. Volume counts both hands and both sides where applicable.
 - The Weights tab includes sets from paused workouts. The next weight reflects the unfinished set or the next scheduled target. Progression uses completed workouts and quick logs.
 - Tap **+** beside a lift for sets performed outside the plan. Quick logs count toward strength, volume and training CSV exports. They do not complete a scheduled workout or advance the program streak.
 
 - Choose a start date or restore a Repform v1 JSON backup. Use **Train** to reschedule a day, browse exercises or review sessions.
 - Open a movement with a demo to rotate, scrub through frames or tap **Common mistake**. The models are illustrative.
-- **Today → Start walk** starts a foreground sensor session. Pause, resume or finish from the notification. The Today total includes Repform walks and manual entries. Tap the step total to enter a walk, use a timer without a sensor, or open **Walk history & goals**. Set a daily step goal, rolling seven-day cardio target and optional step length. Distances based on step length are estimates. Times preserve seconds and exclude pauses. Walks belong to their start date.
+- **Today → Start walk** starts a foreground sensor session. Pause, resume or finish from the notification. Today defaults to Repform walks and manual entries. You can use a Health Connect reading for today's goal while keeping both totals visible. Tap the step total to enter a walk, use a timer without a sensor, or open **Walk history & goals**. Set a daily step goal, rolling seven-day cardio target and optional step length. Distances based on step length are estimates. Times preserve seconds and exclude pauses. Walks belong to their start date.
 - You can lock the screen while walking. Repform prefers wake-up sensors. Other sensors use a partial CPU wake lock while tracking, renewed with activity and released when stopped. This may use more battery. After 30 minutes without events the lock expires. Device power restrictions can interrupt tracking.
 - On devices with a step counter, the first hardware reading establishes the baseline. The step detector is the fallback. Sensor updates can arrive in batches. Phones with neither sensor support manual minutes. Force-stopping the app interrupts tracking.
 - **Body** has measurements, charts, photos and reports. **Nutrition** has servings, recipes and water. **Profile** has equipment, appearance, local data exports and update settings.
