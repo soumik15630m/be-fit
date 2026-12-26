@@ -3,7 +3,7 @@ package com.repform.app
 import android.app.ActivityManager
 import androidx.compose.runtime.*
 
-internal val erasable=listOf("Workouts","Activity","Nutrition","Hydration","Measurements","Readiness","Habits","Journal","Photos")
+internal val erasable=listOf("Workouts","Activity","Nutrition","Hydration","Measurements","Readiness","Habits","Journal","Photos","Health imports")
 internal fun Store.eraseRange(from:String,to:String,selected:Set<String>,applyChanges:Boolean=false):Map<String,Int>{
     require(from<=to && selected.all {it in erasable})
     val counts=linkedMapOf<String,Int>()
@@ -15,6 +15,9 @@ internal fun Store.eraseRange(from:String,to:String,selected:Set<String>,applyCh
     val dates=from..to
     for(list in listOf(sessions,quickLogs))match("Workouts",list.count {it.date in dates}){list.removeAll {it.date in dates}}
     match("Photos",pics.count {it.date in dates}){pics.removeAll {it.date in dates}}
+    match("Health imports",healthImports.keys.count {it.substringBefore('/') in dates}){
+        healthImports.keys.removeAll {it.substringBefore('/') in dates}
+    }
     match("Journal",journalEntries.keys.count {it in dates}){journalEntries.keys.removeAll {it in dates}}
     match("Nutrition",plannedMeals.keys.count {it in dates}){plannedMeals.keys.removeAll {it in dates}}
     for(h in personalHabits)match("Habits",h.amounts.keys.count {it in dates}){

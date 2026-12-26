@@ -66,7 +66,7 @@ internal fun MainActivity.shareDay()=open("Share daily totals"){
     }
 }
 
-internal data class HealthReading(val stamp:Long,val origin:String,val value:String)
+
 
 @RequiresApi(34)
 private fun Record.reading():HealthReading{
@@ -120,7 +120,7 @@ internal fun MainActivity.importDay()=open("Import a Health Connect day"){
     val permission=choices.getValue(kind)
     app.revision
     val allowed=checkSelfPermission(permission)==PackageManager.PERMISSION_GRANTED
-    Note("Review other apps’ records and source labels here. Imported summaries stay in memory until you leave this view or change date or type. No automatic merge, backup or re-export. Overlapping sources may describe the same activity.")
+    Note("Review other apps’ records. Only selected summaries are saved to the separate local journal. Private daily copies include them. Portable backups and Health Connect sync exclude them. Sources can overlap.")
     key(date,kind,allowed){
         var rows by remember {mutableStateOf<List<HealthReading>?>(null)}
         var busy by remember {mutableStateOf(false)}
@@ -138,11 +138,17 @@ internal fun MainActivity.importDay()=open("Import a Health Connect day"){
             }
         }
         rows?.let {list->
+            val chosen=remember(list){mutableStateListOf<HealthReading>()}
+            val saved=s.healthImports["$date/$kind"].orEmpty()
             Detail("Imported summaries",list.size)
+            Wide("Save ${chosen.size} to local journal",enabled=chosen.isNotEmpty() && !busy){
+                val n=s.keepReadings(date,kind,chosen.toList())
+                chosen.clear();saveWithMessage("$n new summaries saved")
+            }
             Link("Clear imported readings"){rows=null}
             for(row in list.take(count)){
                 Note(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(row.stamp))+" · "+row.origin)
-                Txt(row.value)
+                if(row in saved)Txt(row.value+" · Saved") else Tick(row.value,row in chosen){if(it)chosen.add(row) else chosen.remove(row)}
             }
             if(list.size>count)Link("More readings"){count+=20}
         }

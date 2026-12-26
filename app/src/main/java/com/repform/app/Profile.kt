@@ -49,6 +49,7 @@ import android.os.Vibrator
     Gap(15);Panel("Your data"){
         Note("Stored on this device. Export before clearing app data, uninstalling or changing devices.")
         Entry("Download","Backups",if(c.backupDue())"Portable backup due · Tap to export" else "Automatic copies and protected exports",first=true){c.backups()}
+        if(s.healthImports.isNotEmpty())Entry("HeartPulse","Health Connect journal","Saved summaries"){c.savedReadings()}
         Entry("Upload","Restore backup","Preview, merge or replace with rollback"){c.restore()}
         Entry("Download","Export one category","Activities, meals, recipes, routines or records"){c.exportCategory()}
         Entry("ChartColumn","Export training CSV","One row per set, with skipped sets marked"){c.trainingCSV()}

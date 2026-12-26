@@ -235,6 +235,7 @@ class Store {
     var cardOrder:List<String> = emptyList()
     var hiddenCards:Set<String> = emptySet()
     var keepKeypad=false
+    val healthImports=mutableMapOf<String,List<HealthReading>>()
     val watchReceipts=mutableSetOf<String>()
     val partnerBooks=mutableMapOf<String,String>()
     val personalHabits=mutableListOf<Habit>()

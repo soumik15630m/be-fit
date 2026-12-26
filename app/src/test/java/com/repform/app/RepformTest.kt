@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun healthJournalFiltersDuplicatesAndRespectsDeletionAndExport(){
+        val s=Store()
+        val row=HealthReading(1700000000000,"test.source","25 m")
+        assertEquals(1,s.keepReadings("2023-11-14","Distance",listOf(row,row)))
+        assertEquals(0,s.keepReadings("2023-11-14","Distance",listOf(row)))
+        val saved=gson.toJson(s)
+        val copy=backup(saved)
+        assertEquals(row,copy.healthImports.values.single().single())
+        assertTrue(backup(portable(saved,true,true,true,true,true)).healthImports.isEmpty())
+        copy.eraseRange("2023-11-14","2023-11-14",setOf("Health imports"),true)
+        assertTrue(copy.healthImports.isEmpty())
+        assertTrue(copy.days.isEmpty())
+    }
     @Test fun regionalCuesCoverStockExercisesAndFallbackToEnglish(){
         assertEquals(exercises.keys,directions.keys)
         assertTrue(directions.values.all {it.size==3 && it.all(String::isNotBlank)})

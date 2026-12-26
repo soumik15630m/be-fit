@@ -40,6 +40,7 @@ internal fun portable(json:String,photos:Boolean,notes:Boolean,journal:Boolean=f
     val copy=backup(json)
     if(!photos)copy.pics.clear()
     if(!journal)copy.journalEntries.clear()
+    copy.healthImports.clear()
     if(!partners)copy.partnerBooks.clear()
     if(!sensors)for(day in copy.days.values)day.cardio.replaceAll {it.copy(track=null,pulses=null)}
     if(!notes){

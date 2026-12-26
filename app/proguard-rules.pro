@@ -23,6 +23,7 @@
             com.repform.app.ScaleReading,
             com.repform.app.SleepTimes,
             com.repform.app.MetricGoal,
+            com.repform.app.HealthReading,
             com.repform.app.PartnerSet,
             com.repform.app.Cardio,
             com.repform.app.Fix,

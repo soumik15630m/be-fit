@@ -11,6 +11,10 @@ fun backup(text:String):Store{
     for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
     val s=gson.fromJson(obj,Store::class.java)
     s.clockOffset=0;s.clockBoot=-1 // Device clock anchors cannot travel with a backup.
+    for((key,readings) in s.healthImports){
+        require(key.substringAfter('/') in importTypes && LocalDate.parse(key.substringBefore('/')).toString()==key.substringBefore('/'))
+        require(readings.all {it.stamp>0 && it.value.length in 1..500 && it.origin.length in 1..255})
+    }
     require(s.watchReceipts.all {it.length==36})
     require(s.partnerBooks.all {(key,v)->key in listOf("A","B") && v.startsWith("Repform-locked-1.")})
     require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
