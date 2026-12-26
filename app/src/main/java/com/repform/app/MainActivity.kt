@@ -130,11 +130,12 @@ class MainActivity:ComponentActivity() {
         if(text==null)msg("Cannot read this file. Choose another copy.") else previewFile(text)
     }}
     private val photoFiles by lazy {PhotoFiles(File(filesDir,"progress-photos"))}
-    private val camera=registerForActivityResult(TakePicturePreview()){image->
-        if(image!=null && ::s.isInitialized)photoDetails(image.photo())
+    private val camera=registerForActivityResult(RequestPermission()){allowed->
+        if(allowed)privateCamera() else permissionHelp("Camera access is optional. Choose an existing photo instead.")
     }
     internal fun cameraPreview(){
-        runCatching {camera.launch(null)}.onFailure {msg("Camera unavailable. Choose an image instead.")}
+        if(checkSelfPermission(Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED)privateCamera()
+        else camera.launch(Manifest.permission.CAMERA)
     }
     private val photo=registerForActivityResult(GetContent()){ uri->if(uri!=null)lifecycleScope.launch {
         val pic=withContext(Dispatchers.IO){ runCatching { readPhoto(uri) }.getOrNull() }

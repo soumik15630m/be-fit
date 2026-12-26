@@ -64,7 +64,7 @@ internal fun MainActivity.photoDetails(pic:Pic,edit:Boolean=false)=open("Photo d
         save();back()
     }
 }
-@Composable private fun GridLines(){
+@Composable internal fun GridLines(){
     Canvas(Modifier.fillMaxSize()){
         for(part in listOf(.25f,.5f,.75f)){
             val x=part*size.width

@@ -6,6 +6,13 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun cameraPreviewAccountsForScreenAndFrontMirror(){
+        assertEquals(90,cameraRotation(90,0,false))
+        assertEquals(0,cameraRotation(90,90,false))
+        assertEquals(270,cameraRotation(90,180,false))
+        assertEquals(90,cameraRotation(270,0,true))
+        assertEquals(0,cameraRotation(270,90,true))
+    }
     @Test fun photoMigrationKeepsBackupsSelfContainedAndRetiresOnlyAfterCommit(){
         val dir=java.io.File("build/tmp/photos-"+java.util.UUID.randomUUID())
         val storage=PhotoFiles(dir)

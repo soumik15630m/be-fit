@@ -41,7 +41,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - Train → History → Log a past workout accepts date, actual start, duration and each set. Set timestamps are evenly estimated. After a three-hour gap in a running workout, choose an end time, resume without counting the gap, or keep the elapsed time.
 
-- Body → Photos supports albums, dates, pose labels, a system-camera preview and alignment guides after capture. Compare two photos with synchronized crop and zoom, measurements or the original swipe view. The local index stores references to app-private JPEGs.
+- Body → Photos supports albums, dates, pose labels, an in-app camera preview, a delayed shutter and live alignment guides. Compare two photos with synchronized crop and zoom, measurements or the original swipe view. The local index stores references to app-private JPEGs.
 
 - Nutrition keeps planned food separate until marked eaten. Select tomorrow’s recipes for a combined shopping list. Custom labels can include fiber, sugar, sodium and saturated fat. Missing values remain unknown. Weekly review compares complete days and weight averages. Any suggested target changes need explicit confirmation.
 

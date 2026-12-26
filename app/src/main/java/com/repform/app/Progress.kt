@@ -257,8 +257,8 @@ fun MainActivity.readPhoto(uri:Uri):Pic{
     Panel("Progress photos"){
         Note("Stored on this device. Anyone with access to your full backup can see these photos.")
         Wide("Add a photo","ImagePlus",false){c.addPhoto()}
-        Link("Capture camera preview"){c.cameraPreview()}
-        Note("The system camera supplies a small preview. Repform saves it only after confirmation and does not add it to the gallery.")
+        Link("Use private camera"){c.cameraPreview()}
+        Note("Capture the in-app preview with live guides. Save only after review. No gallery copy.")
         val albums=all.mapNotNull {it.album?.takeIf {a->a.isNotBlank()}}.distinct()
         if(albums.isNotEmpty() || album.isNotEmpty())Choice("Album",album.ifBlank {"All photos"},listOf("All photos")+albums){album=if(it=="All photos")"" else it}
         if(pics.size>=2)key(pics.size,album){
