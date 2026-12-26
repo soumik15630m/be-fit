@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Weekly review explains changes in working sets and links to individual load decisions. Confirm step and meal totals, including zero, under Log coverage. Daily CSV marks gaps. Private journal includes endurance, race and sport entries, omitted from portable backups by default.
+
 - In Walking & cardio set a goal for future walks in minutes, steps or estimated metres. Sensor walks use the tracking service for halfway, lap and finish cues. Timer-only walks support minute goals with in-app cues.
 
 - Choose Compact, Week or Live walk under Profile → Home screen widget. The widget can resume a workout, start walking and log a custom water serving with Undo. Quiet mode or widget privacy hides totals.

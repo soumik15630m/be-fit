@@ -7,7 +7,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
-internal val journalKeys=listOf("Personal context","Mood","Reflection")
+internal val journals=mapOf(
+    "Personal" to listOf("Personal context","Mood","Reflection"),
+    "Endurance" to listOf("Route and terrain","Splits and pace","Conditions and stops"),
+    "Race" to listOf("Event and target","Preparation","Race rehearsal and results"),
+    "Sport" to listOf("Sport and skill","Drills and rounds","What to practice next")
+)
+internal val journalKeys=journals.values.flatten()
 data class Habit(val name:String,val days:Set<Int>,val target:Int,val archived:Boolean=false,
     val amounts:MutableMap<String,Int> = mutableMapOf(),val targets:MutableMap<String,Int> = mutableMapOf()){
     fun due(date:String)=LocalDate.parse(date).dayOfWeek.value-1 in days
@@ -95,15 +101,21 @@ internal fun MainActivity.habitGrid(){
 }
 internal fun MainActivity.journal()=open("Private journal"){
     var date by remember {mutableStateOf(today())}
+    var section by remember {mutableStateOf("Personal")}
     val drafts=remember {mutableStateMapOf<String,Map<String,String>>()}
     Note("Hidden until revealed. Local recovery copies include these fields. Portable backups omit them unless you explicitly include them. This is not an app lock.")
     DateBox(date,max=today()){date=it}
     key(date){
-        for(label in journalKeys)key(label){
+
+        Choice("Journal",section,journals.keys.toList()){section=it}
+        val dates=s.journalEntries.filterValues {entry->entry.keys.any {it in journals.getValue(section)}}.keys.sortedDescending()
+        dates.firstOrNull {it<date}?.let {prior->Link("Previous entry · $prior"){date=prior}}
+        dates.lastOrNull {it>date}?.let {next->Link("Next entry · $next"){date=next}}
+        for(label in journals.getValue(section))key(label){
             var visible by remember {mutableStateOf(false)}
             Tick("Show $label",visible){visible=it}
             val content=drafts[date]?:s.journalEntries[date].orEmpty()
-            if(visible)Input(label,content[label].orEmpty(),multi=true){drafts[date]=content+(label to it)}
+            if(visible)Input(label,content[label].orEmpty(),multi=true){drafts[date]=content+(label to it.take(2000))}
         }
     }
     Wide("Save journal"){

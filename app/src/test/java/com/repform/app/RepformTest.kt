@@ -6,6 +6,22 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun weeklyCoverageDistinguishesZerosFromGaps(){
+        val s=Store()
+        val d=s.day()
+        assertNull(d.stepValue())
+        d.stepsComplete=true
+        d.foodComplete=true
+        d.weight=62.0
+        assertEquals(0,d.stepValue())
+        assertEquals(listOf("Complete","Complete","Partial"),d.coverage())
+        assertTrue(s.coverage(today().add(-6),today()).first().endsWith("6 unlogged"))
+        s.journalEntries[today()]=mapOf("Drills and rounds" to "2")
+        assertTrue(backup(portable(gson.toJson(s),true,true)).journalEntries.isEmpty())
+        assertTrue(s.weekNote(today(),today()).contains("No working sets"))
+        s.logLift(exercises.getValue("row"),today(),5.0,8,3,0)
+        assertTrue(s.weekNote(today(),today()).contains("no reps left"))
+    }
     @Test fun walkCuesCrossOnceAndExcludePauses(){
         val g=WalkGoal("Metres",1000,75,true,250,true,65)
         val w=Walk(1000,800,goal=g)

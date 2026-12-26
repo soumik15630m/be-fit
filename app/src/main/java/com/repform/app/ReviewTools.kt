@@ -120,6 +120,14 @@ internal fun MainActivity.weeklyReview()=open("Weekly review"){
     val sets=current.flatMap {it.log}.filter {it.working()}
     val prior=past.sumOf {it.log.count {x->x.working()}}
     val delta=sets.size-prior
+    Note(s.weekNote(start,end))
+    Note(s.coverage(start,end).joinToString("\n"))
+    Link("Review daily logs"){checkCoverage(end)}
+    val changes=sets.distinctBy {it.id}.filter {it.e.gear>0 && !it.e.assisted}
+    if(changes.isNotEmpty())Link("Review next loads"){open("Review next loads"){
+        Note("Review each suggestion before deciding. No changes are applied by this report.")
+        changes.forEach {x->Entry("Weight",x.e.name,s.nextLift(x.id).weight()){recommendation(x.e)}}
+    }}
     Note("You logged ${sets.size.quantity("working set")} vs $prior in the prior period ("+(if(delta>0)"+" else "")+"$delta). Missing sessions may affect the comparison.")
     Detail("Working volume",current.sumOf {it.workingVolume()}.fmt()+" kg")
     Detail("Unloaded reps",sets.filter {it.e.gear==0 && !it.e.sec}.sumOf {it.value})

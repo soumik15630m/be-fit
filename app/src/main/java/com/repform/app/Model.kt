@@ -45,7 +45,7 @@ data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=
     val meals:MutableList<Meal> = mutableListOf(),val cardio:MutableList<Cardio> = mutableListOf(),
     val readings:List<ScaleReading> = emptyList(),val tape:Map<String,Double> = emptyMap(),
     var sleepTimes:SleepTimes?=null,var ratings:Map<String,Int> = emptyMap(),
-    var foodComplete:Boolean=false,val drinks:MutableList<Drink> = mutableListOf()) {
+    var stepsComplete:Boolean=false,var foodComplete:Boolean=false,val drinks:MutableList<Drink> = mutableListOf()) {
     fun values() = listOf(weight,waist,chest,arms,thighs,hips)
     fun metric(k:String) = if(k=="sleep") sleep else values()[measures.keys.indexOf(k)]
     fun habits()= listOf(h0,h1,h2,h3)

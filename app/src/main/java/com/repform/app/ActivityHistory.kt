@@ -23,13 +23,15 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
     val steps=last.sumOf {it.steps()}
     val time=last.sumOf {it.minutes()}
     Detail("7 days · Repform","$steps steps")
-    Detail("Daily average","${steps/7} steps")
+    val confirmed=last.filter {it.stepsComplete}
+    Detail("Mean · ${confirmed.size} confirmed days",if(confirmed.isEmpty())"—" else "${confirmed.sumOf {it.steps()}/confirmed.size} steps")
+    Link("Confirm totals or mark zero"){checkCoverage(today())}
     if(state.stepGoal>0)Detail("7-day goal pace","${(steps*100L/(state.stepGoal*7))}% · ${state.stepGoal*7} target")
     var month by remember {mutableStateOf(false)}
     Tabs(listOf("7 days","30 days"),if(month)1 else 0,true){month=it==1}
     val range=days(if(month)30 else 7)
     H("Steps · Repform",size=16)
-    Chart(range.mapNotNull {date->state.days[date]?.takeIf {d->d.cardio.any {it.kind=="Walk"}}?.let {date to it.steps().toDouble()}},"steps",state.stepGoal.toDouble())
+    Chart(range.mapNotNull {date->state.days[date]?.stepValue()?.let {date to it.toDouble()}},"steps",state.stepGoal.toDouble())
     H("Walking time",size=16)
     Chart(range.mapNotNull {date->state.days[date]?.cardio?.filter {it.kind=="Walk"}?.takeIf {it.isNotEmpty()}?.let {xs->date to xs.sumOf {it.millis()}/60000.0}},"min")
     val hc=healthSteps.toSortedMap().filterKeys {it in range}

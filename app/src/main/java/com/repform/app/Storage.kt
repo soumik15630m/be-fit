@@ -12,6 +12,7 @@ fun MainActivity.trainingCSV()=export("training.csv",buildString {
     }
 })
 fun MainActivity.dailyCSV()=export("daily.csv",buildString {
-    append("date,weight_kg,waist_cm,chest_cm,arms_cm,thighs_cm,hips_cm,sleep_h,quality,energy,soreness,water_ml,walk_min,steps,cardio_min,kcal,protein_g,carbs_g,fat_g,habits\r\n")
-    for((date,d) in s.days.toSortedMap())append(csvRow(date,*d.values().toTypedArray(),d.sleep,d.quality,d.energy,d.sore,d.water,d.minutes(true),d.steps(),d.minutes(),d.total(1),d.total(2),d.total(3),d.total(4),d.habits().count {it}))
+    append("date,weight_kg,waist_cm,chest_cm,arms_cm,thighs_cm,hips_cm,sleep_h,quality,energy,soreness,water_ml,walk_min,steps,cardio_min,kcal,protein_g,carbs_g,fat_g,habits,steps_status,food_status,measurements_status\r\n")
+    for((date,d) in s.days.toSortedMap())append(csvRow(date,*d.values().toTypedArray(),d.sleep,d.quality,d.energy,d.sore,d.water,d.minutes(true),d.stepValue(),d.minutes(),
+        *(1..4).map {n->d.total(n).takeIf {d.meals.isNotEmpty() || d.foodComplete}}.toTypedArray(),d.habits().count {it},*d.coverage().toTypedArray()))
 })

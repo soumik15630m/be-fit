@@ -83,6 +83,7 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
     var date by remember { mutableStateOf(initial) }
     val d=app.s.day(date)
     if(kind=="cardio")WalkControls()
+    Link("Review log completeness"){checkCoverage(date)}
     Gap(10);DateBox(date,max=today()){date=it};Gap(13)
     fun submit(){save();back()}
     key(date){

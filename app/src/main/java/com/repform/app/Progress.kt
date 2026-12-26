@@ -218,7 +218,7 @@ fun Store.insights():String{
                 Box(Modifier.weight(1f).height(37.dp).clip(RoundedCornerShape(6.dp)).background(bg).clickable {
                     c.open(date.date("EEEE, d MMMM")){
                         val day=app.s.day(date)
-                        Detail("Logged sets",count);Detail("Cardio","${day.minutes()} min");Detail("Steps",day.steps())
+                        Detail("Logged sets",count);Detail("Cardio","${day.minutes()} min");Detail("Steps",day.stepValue()?:"—")
                         Detail("Water","${day.water} ml");if(!s.prefs.quiet)Detail("Food","${day.total(1).roundToInt()} kcal")
                         sessions.forEach {a->Entry("Dumbbell",a.label(s)){c.review(a)}}
                         Entry("Scale","Measurements"){c.log("weight",date)}

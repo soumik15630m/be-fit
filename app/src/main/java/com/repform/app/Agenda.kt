@@ -130,6 +130,8 @@ internal fun Store.periodTotals(range:ClosedRange<String>):Map<String,Int>{
     val past=s.periodTotals(prior)
     val title="$start – $end vs ${prior.start} – ${prior.endInclusive}"
     Note(title+" · Plan estimates use current templates. Actuals use completion dates.")
+    Note(s.coverage(start,end).joinToString("\n"))
+    Link("Review log coverage"){c.checkCoverage(end)}
     val rows=current.mapValues {(name,n)->
         val before=past.getValue(name)
         "$n vs $before ("+(if(n>before)"+" else "")+(n-before)+")"
