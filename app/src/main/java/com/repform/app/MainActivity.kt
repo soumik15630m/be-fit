@@ -130,6 +130,7 @@ class MainActivity:ComponentActivity() {
     fun save(complete:()->Unit={}){
         revision++
         syncAlarm()
+        syncRest()
         val json=gson.toJson(s)
         val snapshot=s.snapshot(widgetWalks())
         writer.execute {
@@ -163,11 +164,13 @@ class MainActivity:ComponentActivity() {
         if(!beat)msg(text)
     }
     fun updateClock(){
+        if(!RestAlerts.foreground)return
+        reconcileRest()
         val t=s.timer
         if(t!=null&&!t.paused&&t.kind!="Stopwatch"&&t.seconds()<=0){
             s.timer=null
             if(t.side!=0)s.active?.second=t.side==1
-            feedback(when { t.side==1->"Switch sides when ready";t.side==2->"Both sides timed. Log the set.";t.kind=="Rest"->"Rest complete";else->"Time is up" })
+            if(!wasDelivered(t))feedback(when { t.side==1->"Switch sides when ready";t.side==2->"Both sides timed. Log the set.";t.kind=="Rest"->"Rest complete";else->"Time is up" })
             save()
         }
         if(s.prefs.alarmDays.isEmpty() && s.prefs.alarm.isNotEmpty() && java.time.LocalTime.now().toString().take(5)==s.prefs.alarm && s.alerted!=today()){
@@ -192,6 +195,8 @@ class MainActivity:ComponentActivity() {
             s.activateLibrary()
             idx=s.current()
             syncAlarm(restart=true)
+            reconcileRest()
+            syncRest(restart=true)
             page=if(s.active?.paused==0L)5 else 0
             widgetAction(intent)
             setContent {
@@ -210,8 +215,10 @@ class MainActivity:ComponentActivity() {
     }
     override fun onResume(){
         super.onResume()
-        if(::s.isInitialized)revision++
+        RestAlerts.foreground=true
+        if(::s.isInitialized){reconcileRest();revision++}
     }
+    override fun onPause(){RestAlerts.foreground=false;super.onPause()}
     override fun onDestroy(){voice?.shutdown();tone?.release();super.onDestroy()}
 }
 

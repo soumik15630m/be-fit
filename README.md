@@ -70,7 +70,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 - On devices with a step counter, the first hardware reading establishes the baseline. The step detector is the fallback. Sensor updates can arrive in batches. Phones with neither sensor support manual minutes. Force-stopping the app interrupts tracking.
 - **Body** has measurements, charts, photos and reports. **Nutrition** has servings, recipes and water. **Profile** has equipment, appearance, local data exports and update settings.
 - **Profile → Workout alarm** schedules a local alarm notification with sound, dismiss and 10-minute snooze. Select weekdays or copy the current training days. Grant notifications and allow exact alarms for precise timing. Without exact access Android may delay it. Check notification channel sound and system settings. If you revoke exact access, reopen Repform to resume scheduling. Older foreground reminders stay foreground-only until saved here.
-- Workout timers use timestamps. Timer feedback runs while the app is open. The foreground walking service runs separately.
+- Enable **Profile → Timers & stopwatch → Rest countdown** for a rest notification with +15 seconds, skip and a separate completion alert. Grant notification and exact alarm access. Android power management can delay background alerts. Hold and countdown cues run while Repform is open.
+- The workout alarm can follow unstarted dates, adjust snooze duration and preview its next trigger. A weekday schedule stays independent of your plan.
 
 ## Local data
 

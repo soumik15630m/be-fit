@@ -56,6 +56,7 @@ data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=
 }
 data class Prefs(var name:String="",var height:Int=180,var sex:String="",var rest:Int=90,var accent:String="#c0fa55",
     var alarmDays:String="",
+    var restAlerts:Boolean=false,var followPlan:Boolean=false,var snooze:Int=10,
     var tempo:List<Int> = listOf(2,1,2),var motion:Boolean=false,var alarm:String="",var sound:Boolean=true,var voice:Boolean=false,
     var vibrate:Boolean=true,var wake:Boolean=true,var black:Boolean=false,var body:Boolean=false,var order:Boolean=false,
     var rod:Double=0.0,var plates:List<List<Double>> = listOf(listOf(2.0,4.0),listOf(3.0,4.0)),var limit:Double=10.0,var configured:Boolean=false) {

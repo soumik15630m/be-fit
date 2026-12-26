@@ -44,7 +44,22 @@ import kotlin.math.*
             if(rest)Chip("+15s",small=true){ t.left+=15;t.initial+=15;c.save() }
             Chip(if(rest)"Skip" else "Stop",small=true){ c.s.timer=null;c.s.active?.second=false;c.save() }
         }
-        if(t.kind=="Hold")Txt("Log the actual time when you finish.",14,color=Sub)
+        if(rest){
+            Flex {
+                Link("−15s"){t.left=max(0.0,t.left-15);c.save()}
+                Link("Restart"){c.s.timer=Timer("Rest",t.initial);c.save()}
+            }
+            c.s.active?.takeIf {it.next()>=0}?.item?.let {next->
+                Txt("Next · ${next.e.name} · ${next.weight()}",13,true)
+            }
+        }
+        if(t.kind=="Hold"){
+            val elapsed=(t.initial-t.seconds()).toInt()
+            if(elapsed>0)Link("Use $elapsed seconds"){
+                c.s.active?.item?.value=elapsed.coerceIn(1,3600)
+                c.s.timer=null;c.save()
+            }
+        }
     };Gap(10)
 }
 fun MainActivity.tools()=open("Timers"){
@@ -59,6 +74,7 @@ fun MainActivity.tools()=open("Timers"){
         Input("Countdown in seconds",sec,true){sec=it}
         Wide("Start countdown",enabled=sec.toIntOrNull() in 1..7200){ s.timer=Timer("Countdown",sec.toDouble());save() }
     }else TimerView(t)
+    RestOptions()
     Entry("Settings","Rest, tempo & cues",first=true){settings()}
 }
 @Composable fun Stepper(label:String,value:String,modifier:Modifier,onStep:(Int)->Unit){

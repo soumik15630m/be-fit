@@ -40,14 +40,22 @@ private fun Context.actionIntent(action:String)=PendingIntent.getBroadcast(this,
 private fun Context.openWorkout()=PendingIntent.getActivity(this,0,
     Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
 
+fun nextScheduledAlarm(time:String,dates:Set<String>,after:ZonedDateTime):Long?=
+    dates.asSequence().filter {it>=after.toLocalDate().toString()}.map {
+        java.time.LocalDate.parse(it).atTime(LocalTime.parse(time)).atZone(after.zone)
+    }.filter {it.isAfter(after)}.minOrNull()?.toInstant()?.toEpochMilli()
+
 private fun Context.scheduleAlarm(){
     val time=alarmStore.getString("time","").orEmpty()
     if(time.isEmpty())return
     val days=alarmStore.getString("days",EVERY)!!
     val snooze=alarmStore.getLong("later",0)
-    val next=nextAlarm(time,days,ZonedDateTime.now())
+    val dates=alarmStore.getStringSet("plan",null)
+    val next=if(dates==null)nextAlarm(time,days,ZonedDateTime.now())
+        else nextScheduledAlarm(time,dates,ZonedDateTime.now())?:Long.MAX_VALUE
     val at=if(snooze>now())minOf(snooze,next) else next
     val ring=actionIntent(RING)
+    if(at==Long.MAX_VALUE){alarms.cancel(ring);return}
     if(precise())try {
         alarms.setAlarmClock(AlarmManager.AlarmClockInfo(at,openWorkout()),ring)
         return
@@ -58,11 +66,14 @@ private fun Context.scheduleAlarm(){
 fun MainActivity.syncAlarm(restart:Boolean=false){
     val p=s.prefs
     val time=if(p.alarmDays.isEmpty())"" else p.alarm
-    if(time==alarmStore.getString("time","") && p.alarmDays==alarmStore.getString("days","")){
+    val plan=if(time.isNotBlank() && p.followPlan)s.alarmDates() else null
+    if(time==alarmStore.getString("time","") && p.alarmDays==alarmStore.getString("days","") &&
+        plan==alarmStore.getStringSet("plan",null) && p.snooze==alarmStore.getInt("snooze",10)){
         if(restart)scheduleAlarm()
         return
     }
-    alarmStore.edit().putString("time",time).putString("days",p.alarmDays).remove("later").apply()
+    alarmStore.edit().putString("time",time).putString("days",p.alarmDays).putStringSet("plan",plan)
+        .putInt("snooze",p.snooze).remove("later").apply()
     alarms.cancel(actionIntent(RING))
     notices.cancel(NOTICE)
     scheduleAlarm()
@@ -79,7 +90,7 @@ class WorkoutAlarm:BroadcastReceiver(){
             }
             LATER->{
                 notices.cancel(NOTICE)
-                alarmStore.edit().putLong("later",now()+600000).apply()
+                alarmStore.edit().putLong("later",now()+alarmStore.getInt("snooze",10)*60000L).apply()
                 scheduleAlarm()
             }
             DISMISS->notices.cancel(NOTICE)
@@ -101,7 +112,7 @@ private fun Context.showAlert(test:Boolean=false){
         .setContentIntent(openWorkout())
         .apply {
             if(test)setTimeoutAfter(15000L) else {
-                addAction(Notification.Action.Builder(null,"Snooze 10 min",actionIntent(LATER)).build())
+                addAction(Notification.Action.Builder(null,"Snooze ${alarmStore.getInt("snooze",10)} min",actionIntent(LATER)).build())
                 addAction(Notification.Action.Builder(null,"Dismiss",actionIntent(DISMISS)).build())
             }
         }
@@ -110,10 +121,18 @@ private fun Context.showAlert(test:Boolean=false){
         notices.notify(if(test)NOTICE+1 else NOTICE,message)
 }
 
+fun Store.alarmDates():Set<String>{
+    val locked=sessions.mapTo(hashSetOf()){it.i}
+    return plan.indices.filter {it !in locked && it!=active?.i}.mapTo(hashSetOf()){plan[it].date}
+}
+
 fun MainActivity.alarmEditor()=open("Workout alarm"){
+    app.revision
     val p=s.prefs
     var time by remember {mutableStateOf(p.alarm.ifBlank {"07:00"})}
     var days by remember {mutableStateOf(p.alarmDays.ifEmpty {EVERY})}
+    var follow by remember {mutableStateOf(p.followPlan)}
+    var snooze by remember {mutableStateOf(p.snooze.toString())}
     val accent=LocalPalette.current.accent
     Flex {
         Txt(time,34,true,accent)
@@ -123,6 +142,8 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
         }
     }
     Gap(14)
+    Tick("Follow unstarted workout dates",follow){follow=it}
+    if(!follow){
     Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
         "MTWTFSS".forEachIndexed { i,d->
             val key=EVERY[i]
@@ -137,7 +158,14 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
         Link("Every day"){days=EVERY}
         if(s.split.isNotEmpty())Link("Copy training days"){days=EVERY.filterIndexed {i,_->s.split[i]>=0}}
     }
-    Note("Receive a sounding notification on selected weekdays, even with the app closed. Snooze for 10 minutes from the notification. Device sound settings apply.")
+    }
+    val next=if(follow)nextScheduledAlarm(time,s.alarmDates(),ZonedDateTime.now())
+        else if(days.isEmpty())null else nextAlarm(time,days,ZonedDateTime.now())
+    val local=next?.let {java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault())}
+    Note(if(local==null)"No upcoming alarm" else "Next · "+local.format(java.time.format.DateTimeFormatter.ofPattern("EEE d MMM, HH:mm"))+
+        (if(follow)" · "+s.plan.firstOrNull {it.date==local.toLocalDate().toString()}?.label.orEmpty() else "")+
+        if(precise())" · Exact" else " · Approximate")
+    Input("Snooze (1–60 minutes)",snooze,true){snooze=it}
     if(Build.VERSION.SDK_INT>=31 && !precise()){
         Note("Android may delay this alarm. Allow exact alarms for precise timing.")
         Link("Alarms & reminders","Settings"){
@@ -151,8 +179,8 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
                 .onFailure {msg("Open notification settings for Repform")}
         }
     }else Link("Test alarm notification","Volume2"){showAlert(test=true)}
-    Wide("Save alarm","Check",enabled=days.isNotEmpty()){
-        p.alarm=time;p.alarmDays=days
+    Wide("Save alarm","Check",enabled=(days.isNotEmpty() || follow) && snooze.toIntOrNull() in 1..60){
+        p.alarm=time;p.alarmDays=days.ifEmpty {EVERY};p.followPlan=follow;p.snooze=snooze.toInt()
         save();back()
         if(Build.VERSION.SDK_INT>=33 && !notices.areNotificationsEnabled())alarmPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }

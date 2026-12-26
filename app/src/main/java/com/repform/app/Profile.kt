@@ -30,6 +30,7 @@ import android.os.Vibrator
         Entry("Clock3","Workout alarm",when {
             p.alarm.isEmpty()->"Off · Set time and weekdays"
             p.alarmDays.isEmpty()->p.alarm+" · While open only"
+            p.followPlan->p.alarm+" · Follows workout dates"
             else->p.alarm+" · "+p.alarmDays.length.quantity("day")+" a week"
         }){c.alarmEditor()}
         Entry("Dumbbell","Dumbbells & plates",(if(s.atGym)"Gym" else "Home")+" · "+if(p.body)"Bodyweight only" else if(p.configured)"Balanced loads enabled" else "Set up your kit"){c.equipment()}

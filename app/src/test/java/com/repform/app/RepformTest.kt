@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun planAlarmsIgnoreCompletedAndActiveSessions(){
+        val s=Store()
+        s.plan=cycle("2026-01-01")
+        s.sessions+=Session(0,s.lineup(0),date="2026-01-01")
+        s.active=Session(1,s.lineup(1))
+        val after=java.time.ZonedDateTime.parse("2026-01-01T06:00:00+05:30")
+        assertEquals(after.plusDays(2).plusHours(1).toInstant().toEpochMilli(),nextScheduledAlarm("07:00",s.alarmDates(),after))
+        assertNull(nextScheduledAlarm("07:00",emptySet(),after))
+        val rest=Timer("Rest",90.0,start=1000)
+        assertEquals(91000L,rest.deadline())
+        rest.paused=true
+        assertEquals(0L,rest.deadline())
+    }
     @Test fun walkPauseExcludesIdleStepsAndPreservesSubMinuteTiming(){
         val start=now()-90000
         val paused=Walk(start,20,300).toggle(start+10000)

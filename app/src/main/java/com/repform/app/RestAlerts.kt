@@ -1,0 +1,118 @@
+package com.repform.app
+
+import android.Manifest
+import android.app.*
+import android.content.*
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.runtime.Composable
+
+private const val END="rest.end"
+private const val ADD="rest.more"
+private const val SKIP="rest.skip"
+private const val TICKING=302
+private const val FINISHED=303
+private val Context.restState get()=getSharedPreferences("rest_alert",Context.MODE_PRIVATE)
+private val Context.restAlarms get()=getSystemService(AlarmManager::class.java)
+private val Context.restNotifications get()=getSystemService(NotificationManager::class.java)
+private fun Context.command(action:String,at:Long)=PendingIntent.getBroadcast(this,0,
+    Intent(this,RestAlerts::class.java).setAction(action).putExtra("at",at),
+    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+fun Timer.deadline()=if(kind=="Rest" && !paused)start+(left*1000).toLong() else 0L
+
+private fun Context.notifyRest(at:Long,done:Boolean){
+    if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return
+    val channel=if(done)"rest_complete" else "rest_countdown"
+    val notifications=restNotifications
+    notifications.createNotificationChannel(NotificationChannel(channel,if(done)"Rest complete" else "Rest countdown",
+        if(done)NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW))
+    val open=PendingIntent.getActivity(this,7,Intent(this,MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
+    val message=Notification.Builder(this,channel).setSmallIcon(R.drawable.steps)
+        .setContentTitle(if(done)"Rest complete" else "Repform · Rest")
+        .setContentIntent(open).setCategory(Notification.CATEGORY_ALARM)
+        .setOngoing(!done).setAutoCancel(done)
+    if(done)message.setTimeoutAfter(60000)
+    else message.setWhen(at).setUsesChronometer(true).setChronometerCountDown(true)
+        .addAction(Notification.Action.Builder(null,"+15 s",command(ADD,at)).build())
+        .addAction(Notification.Action.Builder(null,"Skip",command(SKIP,at)).build())
+    notifications.notify(if(done)FINISHED else TICKING,message.build())
+}
+
+private fun Context.scheduleRest(at:Long){
+    val operation=command(END,at)
+    restAlarms.cancel(operation)
+    restState.edit().putLong("at",at).apply()
+    restNotifications.cancel(TICKING)
+    if(at<=now())return
+    restNotifications.cancel(FINISHED)
+    val precise=Build.VERSION.SDK_INT<31 || restAlarms.canScheduleExactAlarms()
+    if(precise)try{
+        restAlarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)
+    }catch(_:SecurityException){
+        restAlarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)
+    }else restAlarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,operation)
+    notifyRest(at,false)
+}
+
+class RestAlerts:BroadcastReceiver(){
+    companion object {var foreground=false}
+    override fun onReceive(context:Context,intent:Intent){
+        with(context){
+            val at=intent.getLongExtra("at",0)
+            if(at<=0 || restState.getLong("at",0)!=at)return
+            when(intent.action){
+                ADD,SKIP->{
+                    val next=if(intent.action==ADD)at+15000 else 0L
+                    restState.edit().putLong("changed",restState.getLong("origin",at)).apply()
+                    scheduleRest(next)
+                }
+                END->{
+                    if(now()<at)return
+                    restNotifications.cancel(TICKING)
+                    if(!foreground){
+                        restState.edit().putLong("delivered",at).apply()
+                        notifyRest(at,true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+fun MainActivity.syncRest(restart:Boolean=false){
+    val at=if(s.prefs.restAlerts)s.timer?.deadline()?:0L else 0L
+    if(!restart && at==restState.getLong("at",0))return
+    restState.edit().putLong("origin",at).remove("changed").apply()
+    scheduleRest(at)
+}
+
+// The receiver can outlive the activity. Only apply a notification command
+// to the timer whose deadline produced that notification.
+fun MainActivity.reconcileRest(){
+    val timer=s.timer?:return
+    if(timer.kind!="Rest" || timer.paused)return
+    val previous=restState.getLong("changed",0)
+    if(previous==0L || previous!=timer.deadline())return
+    val at=restState.getLong("at",0)
+    restState.edit().remove("changed").putLong("origin",at).apply()
+    if(at==0L)s.timer=null else {
+        val seconds=(at-previous)/1000.0
+        timer.initial+=seconds;timer.left+=seconds
+    }
+    save()
+}
+fun MainActivity.wasDelivered(t:Timer)=t.kind=="Rest" && t.deadline()==restState.getLong("delivered",-1)
+@Composable fun RestOptions(){
+    val c=app
+    Tick("Rest countdown & locked-screen alerts",c.s.prefs.restAlerts){on->
+        c.s.prefs.restAlerts=on;c.save()
+        if(on && Build.VERSION.SDK_INT>=33 && !c.restNotifications.areNotificationsEnabled())
+            c.alarmPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if(c.s.prefs.restAlerts){
+        Note("Notification controls add 15 seconds or skip rest. Android can delay alerts in power saving mode. Check alarm access for precise timing.")
+        Link("Alarm settings","Settings"){c.alarmEditor()}
+    }
+}

@@ -18,6 +18,7 @@ fun backup(text:String):Store{
     require(s.version==1)
     require(obj["prefs"].asJsonObject.keySet().containsAll(listOf("name","height","accent","plates","tempo","rest","limit","rod")))
     val p=s.prefs
+    require(p.snooze in 1..60)
     require(p.name.length<=100 && Regex("#[0-9a-fA-F]{6}").matches(p.accent))
     require(p.tempo.size==3 && p.tempo.indices.all { p.tempo[it] in (if(it==1)0 else 1)..10 })
     fun equipment(plates:List<List<Double>>,limit:Double,rod:Double){
