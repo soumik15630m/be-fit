@@ -15,6 +15,7 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
+import androidx.compose.ui.semantics.*
 import kotlin.math.*
 
 @Composable fun Training(){
@@ -58,7 +59,7 @@ import kotlin.math.*
                                 },16,Ink)}
                                 Gap(20);Txt(p.label,if(small)13 else 15,true);Gap(7);Txt(p.date.date("EEE d MMM"),12,color=Sub)
                             }
-                            Box(Modifier.align(Alignment.TopEnd).offset(y=if(small)30.dp else 36.dp).size(34.dp).clickable { c.schedule(i) },contentAlignment=Alignment.Center){Icon("CalendarDays",15)}
+                            Box(Modifier.align(Alignment.TopEnd).offset(y=if(small)27.dp else 31.dp).size(42.dp).semantics {contentDescription="Schedule ${p.label} day ${p.num}"}.clickable { c.schedule(i) },contentAlignment=Alignment.Center){Icon("CalendarDays",15)}
                         }
                     }
                 };Gap(7)

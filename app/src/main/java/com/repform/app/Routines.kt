@@ -182,7 +182,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
             }
             if(index>0 && moves[index-1].pair.not())MoveArrow("Move ${e.name} up",true){draft.moveGroup(index,-1)}
             if(index<moves.lastIndex && !move.pair)MoveArrow("Move ${e.name} down",false){draft.moveGroup(index,1)}
-            Round("Pencil",36,flat=true){c.editMove(draft,index)}
+            Round("Pencil",36,flat=true,label="Edit ${e.name}"){c.editMove(draft,index)}
         }
     }
     Divider()
@@ -199,7 +199,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
 }
 
 @Composable private fun MoveArrow(label:String,up:Boolean,action:()->Unit){
-    Box(Modifier.size(38.dp).clip(soft).semantics {contentDescription=label}.clickable(onClick=action),contentAlignment=Alignment.Center){
+    Box(Modifier.size(42.dp).clip(soft).semantics {contentDescription=label}.clickable(onClick=action),contentAlignment=Alignment.Center){
         Box(Modifier.rotate(if(up)180f else 0f)){Icon("ChevronDown",19,Ink)}
     }
 }

@@ -123,7 +123,7 @@ fun MainActivity.tools()=open("Timers"){
         }
     }){
         Column(Modifier.weight(1f)){Txt("Exercise ${a.pos+1} of ${a.items.size}",14,color=Sub);Gap(4);H(e.name)}
-        Round("Repeat2"){
+        Round("Repeat2",label="Substitute ${e.name}"){
             if(a.sets(x).isNotEmpty())c.msg("Undo sets for this move before substituting.")
             else c.open("Substitute exercise"){Note("Choose a comfortable exercise training similar muscles. This changes the current session only.");Library(true)}
         }

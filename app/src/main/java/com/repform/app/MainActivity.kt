@@ -37,7 +37,10 @@ import java.io.File
 import java.util.Locale
 import java.util.concurrent.Executors
 
-data class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit)
+class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit){
+    var edited=false
+}
+val LocalSheet=compositionLocalOf<Modal?> {null}
 internal val writer=Executors.newSingleThreadExecutor()
 class MainActivity:ComponentActivity() {
     lateinit var s:Store
@@ -169,6 +172,16 @@ class MainActivity:ComponentActivity() {
     fun open(title:String,stage:Boolean=false,content:@Composable ()->Unit){modals+=Modal(title,stage,content)}
     fun back(){if(modals.isNotEmpty())modals.removeAt(modals.lastIndex)}
     fun close(){modals.clear()}
+    fun dismissSheet(all:Boolean=false){
+        val top=modals.lastOrNull()?:return
+        fun dismiss(){if(modals.lastOrNull()===top){if(all)close() else back()}}
+        if(!top.edited && !(all && modals.size>1)){dismiss();return}
+        android.app.AlertDialog.Builder(this)
+            .setTitle(if(all && modals.size>1)"Close all screens?" else "Leave this screen?")
+            .setMessage("Unsaved edits will be lost. Previously saved changes will stay.")
+            .setNegativeButton("Keep editing",null)
+            .setPositiveButton(if(all)"Close all" else "Go back"){_,_->dismiss()}.show()
+    }
     fun go(p:Int,t:Int=0,i:Int=s.current()){
         close();page=p;tab=t;idx=i;foodDate=today();if(p!=5)fullscreen=false
     }
@@ -268,7 +281,7 @@ class MainActivity:ComponentActivity() {
         if(c.fullscreen)insets.hide(WindowInsetsCompat.Type.systemBars()) else insets.show(WindowInsetsCompat.Type.systemBars())
     }
     BackHandler(c.page!=0||c.modals.isNotEmpty()||c.idx!=s.current()){
-        when { c.modals.isNotEmpty()->c.back();c.page==5->c.pause();else->c.go(0) }
+        when { c.modals.isNotEmpty()->c.dismissSheet();c.page==5->c.pause();else->c.go(0) }
     }
     Box(Modifier.fillMaxSize().background(theme.bg).systemBarsPadding().imePadding(),contentAlignment=Alignment.BottomCenter){
         if(!s.startConfirmed){
@@ -305,18 +318,20 @@ fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.cu
     val stage=modal?.stage==true
     val initial=modal==null
     val radius=if(stage)RoundedCornerShape(0.dp) else RoundedCornerShape(topStart=22.dp,topEnd=22.dp)
-    Box(Modifier.fillMaxSize().background(if(initial)Color(0x9c07090b) else Color(0xbb000000)).clickable(interactionSource=null,indication=null){ c.back() },contentAlignment=Alignment.BottomCenter){
+    Box(Modifier.fillMaxSize().background(if(initial)Color(0x9c07090b) else Color(0xbb000000)).clickable(interactionSource=null,indication=null){ c.dismissSheet() },contentAlignment=Alignment.BottomCenter){
         Column(Modifier.widthIn(max=if(stage)1200.dp else 560.dp).fillMaxWidth()
             .then(if(stage)Modifier.fillMaxHeight() else Modifier.heightIn(max=(LocalConfiguration.current.screenHeightDp*(if(initial).96f else .91f)).dp))
             .clip(radius).background(theme.panel).border(1.dp,theme.line,radius)
             .clickable(interactionSource=null,indication=null){}.padding(horizontal=19.dp)){
             Row(Modifier.fillMaxWidth().padding(vertical=14.dp),verticalAlignment=Alignment.CenterVertically){
-                if(c.modals.size>1){Round("ChevronLeft"){c.back()};Space(12)}
+                if(c.modals.size>1){Round("ChevronLeft",label="Back one screen"){c.dismissSheet()};Space(12)}
                 H(modal?.title?:"Choose your start date",Modifier.weight(1f),21)
-                if(!initial)Round("X"){c.close()}
+                if(!initial)Round("X",label=if(c.modals.size>1)"Close all screens" else "Close"){c.dismissSheet(true)}
             }
             Column(Modifier.fillMaxWidth().weight(1f,fill=false).verticalScroll(rememberScrollState()).padding(bottom=24.dp)){
-                if(modal==null)Setup() else modal.body()
+                CompositionLocalProvider(LocalSheet provides modal){
+                    if(modal==null)Setup() else modal.body()
+                }
             }
         }
     }

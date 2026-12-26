@@ -6,6 +6,11 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun screenReaderLabelsDescribeIconActions(){
+        assertEquals("Substitute exercise",actionName("Repeat2"))
+        assertEquals("Show choices",actionName("ChevronDown"))
+        assertEquals("Remove",actionName("Trash2"))
+    }
     @Test fun assistedRepsRewardLessSupportAndDoNotInflateVolume(){
         exercises=exercises+gymCatalog().associateBy {it.id}
         val s=Store()

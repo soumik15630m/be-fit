@@ -56,9 +56,29 @@ val app @Composable get()=LocalApp.current.also { it.revision }
         lineHeightStyle=LineHeightStyle(LineHeightStyle.Alignment.Center,LineHeightStyle.Trim.None)))
 }
 lateinit var icons:Map<String,String>
+internal fun actionName(name:String)=when(name){
+    "Repeat2"->"Substitute exercise"
+    "ChevronLeft","StepBack"->"Previous"
+    "ChevronRight","StepForward"->"Next"
+    "ChevronDown"->"Show choices"
+    "Trash2"->"Remove"
+    "Pencil","SquarePen"->"Edit"
+    "X"->"Close"
+    "Clock3"->"Time"
+    "CircleCheck","Check"->"Completed"
+    "ListChecks"->"Workout lineup"
+    "Volume2"->"Sound on"
+    "VolumeX"->"Sound off"
+    "NotebookPen"->"Notes"
+    "SlidersHorizontal"->"Options"
+    "CalendarDays","CalendarRange"->"Calendar"
+    "Undo2"->"Undo"
+    "RotateCcw"->"Reset"
+    else->name.replace(Regex("([a-z])([A-Z])"),"$1 $2").trimEnd {it.isDigit()}
+}
 @Composable fun Icon(name:String,size:Int=19,color:Color=Sub,fill:Boolean=false){
     val path=remember(name){androidx.core.graphics.PathParser.createPathFromPathData(icons.getValue(name)).asComposePath()}
-    Canvas(Modifier.size(size.dp).semantics { contentDescription=name }){
+    Canvas(Modifier.size(size.dp)){
         val factor=this.size.width/24f
         drawContext.canvas.save()
         drawContext.canvas.scale(factor,factor)
@@ -71,12 +91,12 @@ lateinit var icons:Map<String,String>
 @Composable fun Space(w:Int)=Spacer(Modifier.width(w.dp))
 @Composable fun Dot(color:Color){Box(Modifier.size(9.dp).background(color,CircleShape));Space(5)}
 @Composable fun Divider()=Box(Modifier.fillMaxWidth().height(1.dp).background(theme.line))
-@Composable fun Round(icon:String,size:Int=40,outline:Boolean=false,flat:Boolean=false,background:Color=theme.chip,action:()->Unit){
-    Box(Modifier.size(size.dp).clip(CircleShape).then(when{outline->Modifier.border(1.dp,theme.line,CircleShape);flat->Modifier;else->Modifier.background(background)})
+@Composable fun Round(icon:String,size:Int=40,outline:Boolean=false,flat:Boolean=false,background:Color=theme.chip,label:String=actionName(icon),action:()->Unit){
+    Box(Modifier.size(maxOf(size,40).dp).semantics {contentDescription=label}.clip(CircleShape).then(when{outline->Modifier.border(1.dp,theme.line,CircleShape);flat->Modifier;else->Modifier.background(background)})
         .clickable(role=Role.Button,onClick=action),contentAlignment=Alignment.Center){ Icon(icon,if(size<31)16 else 19,Ink) }
 }
 @Composable fun Link(s:String,icon:String="",color:Color=theme.accent,action:()->Unit){
-    Row(Modifier.heightIn(min=34.dp).clip(soft).clickable(role=Role.Button,onClick=action),verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.heightIn(min=38.dp).semantics {if(s.isEmpty())contentDescription=actionName(icon)}.clip(soft).clickable(role=Role.Button,onClick=action),verticalAlignment=Alignment.CenterVertically){
         if(icon.isNotBlank()){Icon(icon,17,color);Space(6)}
         Txt(s,13,true,color)
     }
@@ -144,13 +164,13 @@ lateinit var icons:Map<String,String>
     if(!compact)Gap(22)
 }
 @Composable fun Bar(value:Number,max:Number){
-    Box(Modifier.fillMaxWidth().height(6.dp).background(theme.line,CircleShape)){
+    Box(Modifier.fillMaxWidth().semantics {stateDescription="$value of $max"}.height(6.dp).background(theme.line,CircleShape)){
         Box(Modifier.fillMaxHeight().fillMaxWidth((value.toFloat()/max.toFloat().coerceAtLeast(1f)).coerceIn(0f,1f)).background(theme.accent,CircleShape))
     }
 }
 @Composable fun Ring(value:Float,size:Int=39,label:String=""){
     val accent=theme.accent
-    Box(Modifier.size(size.dp),contentAlignment=Alignment.Center){
+    Box(Modifier.size(size.dp).semantics {stateDescription="${(value*100).roundToInt()} percent"},contentAlignment=Alignment.Center){
         Canvas(Modifier.fillMaxSize().padding(2.dp)){
             drawCircle(Color(0xff33383c),style=Stroke(4.dp.toPx()))
             drawArc(accent,-90f,value*360f,false,style=Stroke(4.dp.toPx()))
@@ -161,9 +181,13 @@ lateinit var icons:Map<String,String>
 @Composable fun FieldLabel(label:String){ if(label.isNotEmpty()){Txt(label,14,color=Sub);Gap(6)} }
 @Composable fun Input(label:String,value:String,number:Boolean=false,hint:String="",multi:Boolean=false,password:Boolean=false,next:Boolean=false,change:(String)->Unit){
     var focused by remember { mutableStateOf(false) }
+    val sheet=LocalSheet.current
     FieldLabel(label)
-    BasicTextField(value,{ if(!number || it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,3})?")))change(if(number)it.replace(',','.') else it.take(if(multi)2000 else 100)) },
-        Modifier.fillMaxWidth().heightIn(min=if(multi)100.dp else 47.dp).onFocusChanged { focused=it.isFocused }
+    BasicTextField(value,{ if(!number || it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,3})?"))){
+            if(label.isNotEmpty())sheet?.edited=true
+            change(if(number)it.replace(',','.') else it.take(if(multi)2000 else 100))
+        } },
+        Modifier.fillMaxWidth().semantics {contentDescription=label.ifBlank {hint}}.heightIn(min=if(multi)100.dp else 47.dp).onFocusChanged { focused=it.isFocused }
             .background(Color(0xff101215),soft).border(1.dp,if(focused)theme.accent else Color(0xff3a4148),soft).padding(13.dp),
         textStyle=TextStyle(color=Ink,fontFamily=regular,fontSize=16.sp),singleLine=!multi,cursorBrush=SolidColor(theme.accent),
         visualTransformation=if(password)androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
@@ -173,6 +197,7 @@ lateinit var icons:Map<String,String>
 }
 @Composable fun Choice(label:String,value:String,options:List<String>,onSelect:(String)->Unit){
     var open by remember { mutableStateOf(false) }
+    val sheet=LocalSheet.current
     FieldLabel(label)
     Box {
         Flex(Modifier.heightIn(min=47.dp).background(Color(0xff101215),soft).border(1.dp,Color(0xff3a4148),soft).clickable {open=true}.padding(12.dp)){
@@ -180,7 +205,7 @@ lateinit var icons:Map<String,String>
         }
         if(open)Popup(alignment=Alignment.Center,onDismissRequest={open=false},properties=PopupProperties(focusable=true)){
             Column(Modifier.widthIn(min=170.dp,max=300.dp).heightIn(max=340.dp).clip(shape).background(theme.chip).border(1.dp,theme.line,shape).verticalScroll(rememberScrollState())){
-                options.forEach { opt-> Txt(opt,15,color=if(value==opt)theme.accent else Ink,modifier=Modifier.fillMaxWidth().clickable {open=false;onSelect(opt)}.padding(14.dp)) }
+                options.forEach { opt-> Txt(opt,15,color=if(value==opt)theme.accent else Ink,modifier=Modifier.fillMaxWidth().clickable {open=false;sheet?.edited=true;onSelect(opt)}.padding(14.dp)) }
             }
         }
     }
@@ -200,7 +225,7 @@ lateinit var icons:Map<String,String>
     }
 }
 @Composable fun Tick(label:String,on:Boolean,change:(Boolean)->Unit){
-    Row(Modifier.fillMaxWidth().heightIn(min=39.dp).clickable { change(!on) },verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.fillMaxWidth().heightIn(min=44.dp).semantics {role=Role.Checkbox;stateDescription=if(on)"Checked" else "Unchecked"}.clickable { change(!on) },verticalAlignment=Alignment.CenterVertically){
         Box(Modifier.size(20.dp).background(if(on)theme.accent else theme.chip,RoundedCornerShape(4.dp)).border(1.dp,Sub,RoundedCornerShape(4.dp)),contentAlignment=Alignment.Center){if(on)Icon("Check",16,Dark)}
         Space(10);Txt(label,15)
     }

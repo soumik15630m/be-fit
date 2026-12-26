@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
                     Txt(last?.let { "Last · "+it.result() }?:"No sets yet",13,color=Sub)
                     Txt((if(fixed)"Fixed" else "Next")+" · "+target.weight(),13,true,theme.accent)
                 }
-                Round("Plus",36){c.quickLift(e)}
+                Round("Plus",36,label="Log ${e.name}"){c.quickLift(e)}
             }
         }
     }
