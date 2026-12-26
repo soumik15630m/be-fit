@@ -72,6 +72,7 @@ import kotlin.math.*
         else->Panel("Workout history",right={Round("Download"){c.trainingCSV()}}){
             var query by c::historyQuery
             Input("",query,hint="Exercise, date, workout or notes"){query=it}
+            Link("Log a past workout","Plus"){c.pastWorkout()}
             Link("Personal records","Trophy"){c.recordBook()}
             val log=historyResults(s,query)
             if(log.isEmpty()){
@@ -250,7 +251,7 @@ fun MainActivity.start(i:Int){
 }
 fun MainActivity.resumeWorkout(){
     val a=s.active?:return
-    if(a.paused>0){a.breaks+=now()-a.paused;a.paused=0;if(a.resumeClock&&s.timer?.paused==true)s.timer?.toggle();a.resumeClock=false}
+    if(a.paused>0){a.confirmedAt=now();a.breaks+=a.confirmedAt-a.paused;a.paused=0;if(a.resumeClock&&s.timer?.paused==true)s.timer?.toggle();a.resumeClock=false}
     save();go(5)
 }
 fun MainActivity.pause(){
@@ -259,11 +260,12 @@ fun MainActivity.pause(){
     if(a.resumeClock)s.timer?.toggle()
     save();go(0)
 }
-fun MainActivity.finishWorkout(outcome:String="Complete"){
+fun MainActivity.finishWorkout(outcome:String="Complete",end:Long?=null){
     val a=s.active?:return
     if(a.logged().isEmpty()){close();msg("Log a set or discard from the lineup menu");return}
-    a.measureRest(null)
-    a.date=today();a.duration=a.elapsed();a.ended=now()
+    if(end==null && a.longGap(now())){checkLongGap();return}
+    a.measureRest(null,end?:now())
+    if(end!=null)a.finishAt(end,outcome) else {a.date=today();a.duration=a.elapsed();a.ended=now()}
     a.outcome=outcome
     if(a.i==FREE_WORKOUT)s.quickLogs+=a else s.sessions+=a
     s.active=null;s.timer=null;save();go(0);review(a)

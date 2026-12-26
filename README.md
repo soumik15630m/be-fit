@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Train → History → Log a past workout accepts date, actual start, duration and each set. Set timestamps are evenly estimated. After a three-hour gap in a running workout, choose an end time, resume without counting the gap, or keep the elapsed time.
+
 - Body → Photos supports albums, dates, pose labels, a system-camera preview and alignment guides after capture. Compare two photos with synchronized crop and zoom, measurements or the original swipe view. Normal saves snapshot photo references and reuse encoded photos on the writer thread. Full local files still include photos.
 
 - Nutrition keeps planned food separate until marked eaten. Select tomorrow’s recipes for a combined shopping list. Custom labels can include fiber, sugar, sodium and saturated fat. Missing values remain unknown. Weekly review compares complete days and weight averages. Any suggested target changes need explicit confirmation.

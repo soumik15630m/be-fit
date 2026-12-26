@@ -314,6 +314,7 @@ class MainActivity:ComponentActivity() {
             reconcileRest()
             syncRest(restart=true)
             page=if(s.active?.paused==0L)5 else 0
+            checkLongGap()
             widgetAction(intent)
             recoverInterruptedWalk()
             setContent {
@@ -339,6 +340,7 @@ class MainActivity:ComponentActivity() {
             }
             reconcileRest()
             if((s.timer?.deadline()?:0L)>now())syncRest(restart=true)
+            checkLongGap()
             recoverInterruptedWalk()
             revision++
         }

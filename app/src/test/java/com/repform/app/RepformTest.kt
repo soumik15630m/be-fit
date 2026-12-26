@@ -6,6 +6,23 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun backdatedSetsGetBoundedTimestampsAndLongGapsCanBeCorrected(){
+        val s=Store()
+        val date=today().add(-1)
+        val start=timestamp(date,"17:00")!!
+        val a=s.pastSession("Test",start,45,listOf(s.guide("floor"),s.guide("floor").copy(kg=3.0),s.guide("row",1)))
+        assertEquals(2700,a.duration)
+        assertEquals(date,a.date)
+        assertEquals(2,a.items.first().sets)
+        assertTrue(a.log.all {it.at in start..a.ended})
+        s.quickLogs+=a
+        assertEquals(3,backup(gson.toJson(s)).quickLogs.single().log.size)
+        val resumed=a.copy(ended=0,breaks=60000)
+        assertTrue(resumed.longGap(a.ended+4*3600000))
+        assertThrows(IllegalArgumentException::class.java){resumed.finishAt(start+1000,"Partial")}
+        resumed.finishAt(a.ended,"Partial")
+        assertEquals(2640,resumed.duration)
+    }
     @Test fun snapshotsFreezePhotosAndExcludeTheirPayloadFromForegroundEncoding(){
         val s=Store()
         val writer=PhotoWriter()
