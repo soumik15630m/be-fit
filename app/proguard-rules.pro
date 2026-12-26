@@ -12,6 +12,7 @@
             com.repform.app.Item,
             com.repform.app.Timer,
             com.repform.app.Day,
+            com.repform.app.Habit,
             com.repform.app.ScaleReading,
             com.repform.app.SleepTimes,
             com.repform.app.MetricGoal,

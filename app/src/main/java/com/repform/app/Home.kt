@@ -285,6 +285,7 @@ import java.time.LocalDate
 @Composable fun Habits(){
     val c=app
     val d=c.s.day()
+    PersonalHabits()
     listOf("Warm up before lifting","Eat regular, balanced meals","Take a movement break","Wind down before bed").forEachIndexed { i,name->
         val on=d.habits()[i]
         Row(Modifier.fillMaxWidth().clickable {d.toggle(i);c.save()}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){

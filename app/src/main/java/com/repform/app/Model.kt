@@ -211,6 +211,8 @@ class Store {
     var cardOrder:List<String> = emptyList()
     var hiddenCards:Set<String> = emptySet()
     var keepKeypad=false
+    val personalHabits=mutableListOf<Habit>()
+    val journalEntries=mutableMapOf<String,Map<String,String>>()
     var plan=cycle(today())
     var split:List<Int> = emptyList()
     var weekStart=1

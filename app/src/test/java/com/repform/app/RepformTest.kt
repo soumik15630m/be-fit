@@ -6,6 +6,20 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun habitsSkipRestDaysAndJournalRequiresExplicitExport(){
+        val h=Habit("Pages",setOf(0,2,4),3)
+        h.record("2026-01-05",3);h.record("2026-01-07",-1);h.record("2026-01-09",5)
+        assertEquals(2,h.streak("2026-01-10"))
+        assertEquals(0,h.streak("2026-01-13"))
+        assertTrue(h.copy(target=10).met("2026-01-05"))
+        val s=Store()
+        s.personalHabits+=h
+        s.journalEntries[today()]=mapOf("Mood" to "keep private")
+        val data=gson.toJson(s)
+        assertFalse(portable(data,true,true).contains("keep private"))
+        assertEquals(s.journalEntries,backup(portable(data,false,false,true)).journalEntries)
+        assertEquals(h,backup(data).personalHabits.single())
+    }
     @Test fun dashboardOrderingDoesNotHideCalendarPreviews(){
         val s=Store()
         assertEquals("Steps",s.dashboard(true,false).first())

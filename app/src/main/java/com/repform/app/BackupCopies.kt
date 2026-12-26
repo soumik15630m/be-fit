@@ -36,9 +36,10 @@ internal fun unlock(text:String,password:String):String {
     return cipher(password,b.copyOfRange(0,16),b.copyOfRange(16,28),Cipher.DECRYPT_MODE)
         .doFinal(b,28,b.size-28).decodeToString()
 }
-internal fun portable(json:String,photos:Boolean,notes:Boolean):String {
+internal fun portable(json:String,photos:Boolean,notes:Boolean,journal:Boolean=false):String {
     val copy=backup(json)
     if(!photos)copy.pics.clear()
+    if(!journal)copy.journalEntries.clear()
     if(!notes){
         copy.cues.clear()
         copy.noteHistory.clear()
@@ -108,9 +109,11 @@ fun MainActivity.backups()=open("Backups"){
     Note("Keep the file somewhere safe. Test it with Restore backup and cancel at the preview. Forgotten passwords cannot be recovered.")
     var photos by remember {mutableStateOf(false)}
     var notes by remember {mutableStateOf(true)}
+    var journal by remember {mutableStateOf(false)}
     var locked by remember {mutableStateOf(true)}
     Tick("Include progress photos",photos){photos=it}
     Tick("Include workout, set and activity notes and cues",notes){notes=it}
+    Tick("Include private journal",journal){journal=it}
     Tick("Password protection",locked){locked=it}
     var password by remember {mutableStateOf("")}
     var repeat by remember {mutableStateOf("")}
@@ -126,11 +129,12 @@ fun MainActivity.backups()=open("Backups"){
         val key=if(locked)password else null
         val withPhotos=photos
         val withNotes=notes
+        val withJournal=journal
         val json=gson.toJson(s)
         val owner=modals.last()
         lifecycleScope.launch {
             val result=withContext(Dispatchers.Default){runCatching {
-                val text=portable(json,withPhotos,withNotes)
+                val text=portable(json,withPhotos,withNotes,withJournal)
                 if(key==null)text else protect(text,key)
             }.getOrNull()}
             busy=false
