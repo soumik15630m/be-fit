@@ -94,7 +94,8 @@ fun MainActivity.settings()=open("Personal settings"){
     var volume by remember {mutableStateOf(p.cueLevel.toString())}
     var pattern by remember {mutableStateOf(p.buzzStyle)}
     var spoken by remember {mutableStateOf(p.speakCountdown)}
-    val flags=remember {mutableStateListOf(p.sound,p.vibrate,p.voice,p.wake,p.motion)}
+    val flags=remember {mutableStateListOf(p.sound,p.vibrate,p.voice,p.wake)}
+    var motion by remember {mutableStateOf(p.motion)}
     var appearance by remember {mutableStateOf(if(p.black)"AMOLED" else p.appearance)}
     val accents=mapOf("Volt" to "#c0fa55","Ice" to "#72d9ff","Sunset" to "#fdb375","Lilac" to "#c3adff")
     var accent by remember {mutableStateOf(accents.entries.find {it.value==p.accent}?.key?:"Volt")}
@@ -116,7 +117,7 @@ fun MainActivity.settings()=open("Personal settings"){
     H("Appearance",size=19);Gap(13)
     Choice("Accent",accent,accents.keys.toList()){accent=it}
     Choice("Theme",appearance,listOf("Dark","AMOLED","Light","System","High contrast")){appearance=it}
-    Tick("Reduce motion and pause demos",flags[4]){flags[4]=it}
+    Tick("Reduce motion and pause demos",motion){motion=it}
     Tick("Quiet mode",quiet){quiet=it}
     Note("Hide record alerts, milestones, streaks, food totals and progress photos. Existing data stays saved.")
     val valid=volume.toIntOrNull() in 0..100 && height.toIntOrNull() in 100..250 && rest.toIntOrNull() in 0..900 && tempo.indices.all { tempo[it].toIntOrNull() in (if(it==1)0 else 1)..10 }
@@ -124,7 +125,7 @@ fun MainActivity.settings()=open("Personal settings"){
     Wide("Save changes",enabled=valid){
         s.prefs=p.copy(name=name.trim(),quiet=quiet,height=height.toInt(),sex=if(sex=="Off")"" else sex,rest=rest.toInt(),tempo=tempo.map{it.toInt()},
             cueLevel=volume.toInt(),buzzStyle=pattern,speakCountdown=spoken,
-            accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=appearance=="AMOLED",appearance=appearance,motion=flags[5])
+            accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=appearance=="AMOLED",appearance=appearance,motion=motion)
         save();back()
     }
 }
