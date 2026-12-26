@@ -32,21 +32,24 @@ fun backup(text:String):Store{
     fun checkDate(d:String){require(d.length==10 && LocalDate.parse(d).toString()==d)}
     s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
     require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves,library) })
+    require(s.savedRoutines.all { (name,moves)->name.isNotBlank() && name.length<=100 && validRoutine(moves,library) })
     require(s.cues.all { (id,text)->id in library && text.length<=2000 })
     require(s.dayRoutines.all { (index,moves)->index in s.plan.indices && validRoutine(moves,library) })
     val seen=hashSetOf<Int>()
     for((index,a) in (s.sessions+listOfNotNull(s.active)+s.quickLogs).withIndex()){
-        if(index>=s.sessions.size+(if(s.active==null)0 else 1)){
+        if(a.i==FREE_WORKOUT){
+            require(index>=s.sessions.size && (a===s.active || a.logged().isNotEmpty()))
+        }else if(index>=s.sessions.size+(if(s.active==null)0 else 1)){
             require(a.i == -1 && a.items.size==1)
             require(a.log.isNotEmpty() && a.log.size==a.items.single().sets && a.log.none {it.skip})
         }else require(a.i in s.plan.indices && seen.add(a.i))
-        require(a.items.size in 1..12 && a.rir in -1..4)
+        require(a.items.size in 1..12 && a.rir in -1..4 && a.title.orEmpty().length<=100 && a.ended>=0)
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
         require(a.items.indices.all { !a.items[it].drop && (!a.items[it].pair || a.items.getOrNull(it+1)?.pair==false) })
         a.log.forEachIndexed { i,x->if(x.drop){
             val previous=requireNotNull(a.log.getOrNull(i-1))
-            require(a.i>=0 && !x.skip && !previous.skip && previous.slot==x.slot && x.kg>=.1 && x.kg<previous.kg)
+            require(a.i!=-1 && !x.skip && !previous.skip && previous.slot==x.slot && x.kg>=.1 && x.kg<previous.kg)
         }}
         for(x in a.items+a.log){
             require(x.rest==null || x.rest in 0..900)

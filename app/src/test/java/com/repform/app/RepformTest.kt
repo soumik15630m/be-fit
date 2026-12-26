@@ -6,6 +6,29 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun freeSessionsKeepPlanIntactAndSurvivePause(){
+        val s=Store()
+        val moves=listOf(Move("floor",2,8,10,pair=true),Move("row",2,8,10),Move("plank",1,20,30))
+        s.savedRoutines["Upper A"]=moves
+        s.beginFree("Upper A",moves)
+        val a=s.active!!
+        assertEquals(0,s.current())
+        s.startConfirmed=true
+        assertEquals("Resume Upper A",s.snapshot(emptyList()).workout)
+        a.record(false)
+        a.moveItem(2,1)
+        assertEquals("row",a.item.id)
+        assertNull(a.partner())
+        assertEquals(0,s.current())
+        s.applyWeek(listOf(0,1,-1,2,-1,-1,-1))
+        assertEquals("Upper A",backup(gson.toJson(s)).active!!.title)
+        a.date=today();s.active=null;s.quickLogs+=a
+        val restored=backup(gson.toJson(s))
+        assertEquals(1,restored.report()["Sessions"])
+        assertNull(restored.done(0))
+        assertTrue(restored.trainingLog().first().matches(restored,"upper floor"))
+        assertEquals(moves,restored.savedRoutines["Upper A"])
+    }
     @Test fun customMovementsSurviveRestoreWithoutChangingLiveCatalog(){
         val gym=gymCatalog()
         assertEquals(gym.size,gym.distinctBy {it.id}.size)

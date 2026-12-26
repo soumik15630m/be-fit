@@ -19,7 +19,7 @@ fun Store.snapshot(walks:List<Walk>,date:String=today()):Snapshot {
     val p=plan[i]
     val workout=when {
         !startConfirmed->"Set up Repform"
-        active!=null->"Resume "+types[p.type]
+        active!=null->"Resume "+active!!.label(this).substringBefore(" · Day")
         done(i)!=null->"Cycle complete"
         else->types[p.type]+" · "+if(p.date==date)"Today" else p.date.date("EEE d MMM")
     }

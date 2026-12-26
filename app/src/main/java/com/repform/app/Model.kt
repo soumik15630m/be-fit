@@ -118,7 +118,8 @@ data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,va
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
     var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=-1,
-    var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0) {
+    var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0,
+    var title:String?=null,var ended:Long=0) {
     val item get()=items[pos]
     fun elapsed()=((paused.takeIf { it>0 }?:now())-start-breaks).coerceAtLeast(0).div(1000).toInt()
     fun total()=items.sumOf { it.sets }+log.count {it.drop}
@@ -179,6 +180,8 @@ class Store {
     val sessions= mutableListOf<Session>()
     // Standalone sets contribute to strength and volume without consuming a plan day.
     val quickLogs=mutableListOf<Session>()
+    var compactLog=false
+    val savedRoutines=mutableMapOf<String,List<Move>>()
     val days= mutableMapOf<String,Day>()
     val recipes=mutableListOf<Food>()
     val pics=mutableListOf<Pic>()
@@ -206,7 +209,7 @@ class Store {
     fun day(date:String=today())=days.getOrPut(date){ Day() }
     fun done(i:Int)=sessions.find { it.i==i }
     fun current():Int {
-        active?.let { return it.i }
+        active?.takeIf {it.i>=0}?.let { return it.i }
         val finished=sessions.mapTo(hashSetOf()){ it.i }
         if(split.isNotEmpty()){
             val date=today()
@@ -223,7 +226,7 @@ class Store {
         return count
     }
     fun shift(i:Int,date:String):Boolean {
-        val fixed=(sessions+listOfNotNull(active)).map { it.i }.toSet()
+        val fixed=(sessions+listOfNotNull(active)).map { it.i }.filter {it>=0}.toSet()
         val blocked=fixed.map { plan[it].date }.toSet()
         val prev=(i-1 downTo 0).firstOrNull { it !in fixed }
         if(i in fixed||date in blocked||prev!=null && date<=plan[prev].date)return false

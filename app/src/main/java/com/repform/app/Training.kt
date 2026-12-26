@@ -27,6 +27,10 @@ import kotlin.math.*
             val base=c.idx/30*30
             Btn("Edit routines",icon="SlidersHorizontal",primary=false){c.routineList()}
             Flex {
+                Link("Empty workout","Plus"){c.freeWorkout()}
+                Link("My routines","ListChecks"){c.savedList()}
+            }
+            Flex {
                 Link("Weekly split","CalendarRange"){c.weekEditor()}
                 Link("Calendar","CalendarDays"){c.calendar()}
             }
@@ -67,9 +71,9 @@ import kotlin.math.*
             val log=s.trainingLog().filter {it.matches(s,query)}
             if(log.isEmpty())Empty("No sessions logged yet\nYour finished workouts will appear here.")
             log.reversed().forEachIndexed { i,a->
-                val name=s.plan.getOrNull(a.i)?.let {types[it.type]}?:a.item.e.name
-                val time=if(a.i<0)"Quick log" else "${(a.duration/60.0).roundToInt()} min"
-                Entry(if(a.i<0)"Weight" else "CircleCheck",name+" · "+a.date.date(),"${a.logged().size} sets · ${a.volume().fmt()} kg · $time",first=i==0){c.review(a)}
+                val name=a.label(s)
+                val time=if(a.i==-1)"Quick log" else clock(a.duration)
+                Entry(if(a.i==-1)"Weight" else "CircleCheck",name+" · "+a.date.date("d MMM yyyy"),"${a.logged().size.quantity("set")} · ${a.volume().fmt()} kg · $time",first=i==0){c.review(a)}
             }
         }
     }
@@ -178,17 +182,22 @@ fun MainActivity.pause(){
 fun MainActivity.finishWorkout(){
     val a=s.active?:return
     if(a.logged().isEmpty()){close();msg("Log a set or discard from the lineup menu");return}
-    a.date=today();a.duration=a.elapsed();s.sessions+=a;s.active=null;s.timer=null;save();go(0);review(a)
+    a.date=today();a.duration=a.elapsed();a.ended=now()
+    if(a.i==FREE_WORKOUT)s.quickLogs+=a else s.sessions+=a
+    s.active=null;s.timer=null;save();go(0);review(a)
 }
 fun MainActivity.review(a:Session){
     val p=s.plan.getOrNull(a.i)
-    open(if(p==null)"Quick log" else "Day ${p.num} · ${types[p.type]}"){
+    open(a.label(s)){
         app.revision
         val records=s.records().filter {it.session===a}
         Detail(a.date.date("d MMM yyyy"),records.size.quantity("record"))
         records.forEach {Detail(it.item.e.name,it.description())}
-        if(p!=null)Detail("Active time",clock(a.duration))
+        if(a.i!=-1)Detail("Active time",clock(a.duration))
+        if(p!=null && p.date!=a.date)Detail("Scheduled for",p.date.date("d MMM yyyy"))
         Summary(a)
+        Wide("Repeat as new workout","Repeat2",false){repeatWorkout(a)}
+        Link("Save as routine","ListChecks"){saveAsRoutine(a)}
         Wide("Edit sets","Pencil",false){editLoggedSets(a)}
         Link("Session notes","NotebookPen"){notes(a)}
         Link("Delete workout","Trash2",Red){deleteWorkout(a)}
@@ -202,6 +211,7 @@ fun MainActivity.review(a:Session){
 }
 fun MainActivity.record(skip:Boolean=false){
     val a=s.active?:return
+    if(a.next()<0 || now()-(a.log.lastOrNull()?.at?:0L) in 0L..350L)return
     val rest=a.item.rest?:s.prefs.rest
     val paired=a.record(skip);s.timer=null
     if(!paired && !skip && a.next()>=0 && rest>0)s.timer=Timer("Rest",rest.toDouble())
@@ -224,6 +234,9 @@ fun MainActivity.jump(a:Session,i:Int){
     a.pos=i;a.second=false;s.timer=null;close();save()
 }
 fun MainActivity.queue(a:Session)=open("Workout lineup"){
+    app.revision
+    Link("Manage exercises","ListChecks"){manageLineup(a)}
+    Link("Save as routine","Plus"){saveAsRoutine(a)}
     if(a.log.isNotEmpty())Link("Edit logged sets","Pencil"){editLoggedSets(a)}
     a.items.forEachIndexed { i,x->Entry("Dumbbell",x.e.name,"${a.sets(x).size}/${x.sets} sets",first=i==0){jump(a,i)} }
     Link("Discard this session",color=Red){open("Discard session?"){

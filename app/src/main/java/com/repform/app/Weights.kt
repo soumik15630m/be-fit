@@ -97,7 +97,7 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
         Gap(12);Divider();Gap(10)
         Flex {
             Txt(a.date.date("d MMM yyyy"),14,true)
-            Txt(if(a.i<0)"Quick log" else "Day "+state.plan[a.i].num,13,color=Sub)
+            Txt(a.label(state),13,color=Sub)
         }
         sets.forEachIndexed { i,x->Detail("Set ${i+1}",x.result(),true) }
     }

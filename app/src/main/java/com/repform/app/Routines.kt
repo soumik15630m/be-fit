@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 
 fun MainActivity.routineList()=open("Edit routines"){
     val state=app.s
+    Link("My named routines","ListChecks"){savedList()}
     Note("Edit a recurring routine here. For a single workout, open its day on the plan and tap Edit day.")
     types.forEachIndexed { type,label->
         val moves=state.routine(type)
@@ -61,7 +62,24 @@ fun MainActivity.editRoutine(type:Int,day:Int?=null){
     open(title){RoutineEditor(draft)}
 }
 
-@Composable private fun RoutineEditor(draft:RoutineDraft){
+fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
+    val draft=RoutineDraft(s,0,null)
+    draft.change(original?.let {s.savedRoutines[it]}.orEmpty())
+    var name by mutableStateOf(original.orEmpty()+if(duplicate)" copy" else "")
+    open("My routine"){
+        Input("Name",name){name=it};Gap(12)
+        val key=name.trim()
+        val available=key.isNotBlank() && key.length<=100 && (key !in s.savedRoutines || (key==original && !duplicate))
+        if(!available)Note("Choose a unique routine name.")
+        RoutineEditor(draft,true,available){
+            if(original!=null && !duplicate)s.savedRoutines.remove(original)
+            s.savedRoutines[key]=draft.moves.toList()
+            save();close();savedList()
+        }
+    }
+}
+
+@Composable private fun RoutineEditor(draft:RoutineDraft,named:Boolean=false,available:Boolean=true,onSave:(()->Unit)?=null){
     val c=app
     val day=draft.day
     val moves=draft.moves
@@ -78,7 +96,7 @@ fun MainActivity.editRoutine(type:Int,day:Int?=null){
         }
         Note(if(draft.follow)"Follows the recurring ${types[draft.type]} routine. Edit an exercise to customize this day only."
             else "Changes apply to this day only. It will keep its own lineup when the recurring routine changes.")
-    }else Note("Applies to unstarted ${types[draft.type]} days across cycles. Days with their own lineup stay unchanged.")
+    }else if(!named)Note("Applies to unstarted ${types[draft.type]} days across cycles. Days with their own lineup stay unchanged.")
     Flex {
         Eyebrow("${moves.size} moves · ${moves.sumOf {it.sets}} sets")
         Link("Add exercise","Plus"){
@@ -111,11 +129,12 @@ fun MainActivity.editRoutine(type:Int,day:Int?=null){
         }
     }
     Divider()
-    if(!draft.follow)Link(if(day==null)"Restore original routine" else "Follow ${types[draft.type]} routine","RotateCcw"){draft.reset()}
+    if(!draft.follow && !named)Link(if(day==null)"Restore original routine" else "Follow ${types[draft.type]} routine","RotateCcw"){draft.reset()}
     if(c.s.prefs.body)Note("Bodyweight alternatives are on. Weighted moves will use their substitutes.")
     if(c.s.day().level()==2)Note("Today’s check-in reduces the workout to one set per exercise.")
     if(!draft.follow)Txt("Custom routines use your set counts and exercise order from day one.",13,color=Sub)
-    Wide(if(day==null)"Save routine" else "Save day","Check"){
+    if(named)Wide("Save routine","Check",enabled=available && validRoutine(moves)){onSave?.invoke()}
+    else Wide(if(day==null)"Save routine" else "Save day","Check"){
         draft.apply()
         c.save();c.back()
         c.msg(if(day==null)"Routine saved" else "Day saved")

@@ -52,7 +52,7 @@ fun Store.recordAlert(x:Item):String? {
 }
 
 fun Session.matches(state:Store,q:String):Boolean{
-    val fields=listOf(date,notes,state.plan.getOrNull(i)?.let {types[it.type]}?:"Quick log")+
+    val fields=listOf(date,notes,label(state))+
         items.map {it.e.name}+log.map {it.note.orEmpty()}
     return q.trim().split(' ').all {word->fields.any {it.contains(word,true)}}
 }
@@ -114,7 +114,7 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
 }
 
 fun MainActivity.deleteWorkout(a:Session)=open("Delete workout?"){
-    val list=if(a.i==-1)s.quickLogs else s.sessions
+    val list=if(a.i<0)s.quickLogs else s.sessions
     val index=list.indexOfFirst {it===a}
     Note("Remove ${a.logged().size.quantity("set")} from ${a.date.date("d MMM yyyy")} and recalculate records."+
         if(a.i>=0)" This will reopen the scheduled day." else "")

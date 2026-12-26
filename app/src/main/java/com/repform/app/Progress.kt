@@ -126,7 +126,7 @@ fun Store.report():Map<String,Any>{
     val logs=dates.mapNotNull { days[it] }
     val work=trainingLog().filter {it.date in dates}
     val waist=logs.mapNotNull {it.waist}
-    return linkedMapOf("Sessions" to work.count { it.i>=0 },"Logged sets" to work.sumOf {it.logged().size},"Training time" to "${(work.sumOf {it.duration}/60.0).roundToInt()} min",
+    return linkedMapOf("Sessions" to work.count { it.i!=-1 },"Logged sets" to work.sumOf {it.logged().size},"Training time" to "${(work.sumOf {it.duration}/60.0).roundToInt()} min",
         "Lifting volume" to work.sumOf {it.volume()}.fmt()+" kg","Personal records" to records().count {it.session.date in dates},
         "Waist change" to if(waist.size>1)(waist.last()-waist.first()).fmt()+" cm" else "—",
         "Cardio" to "${logs.sumOf {it.minutes()}} min","Steps" to logs.sumOf {it.steps()},"Food logged" to "${logs.count {it.meals.isNotEmpty()}} days",
@@ -154,7 +154,7 @@ fun Store.insights():String{
                         val day=app.s.day(date)
                         Detail("Logged sets",count);Detail("Cardio","${day.minutes()} min");Detail("Steps",day.steps())
                         Detail("Water","${day.water} ml");Detail("Food","${day.total(1).roundToInt()} kcal")
-                        sessions.forEach {a->Entry("Dumbbell",s.plan.getOrNull(a.i)?.let { types[it.type] }?:a.item.e.name){c.review(a)}}
+                        sessions.forEach {a->Entry("Dumbbell",a.label(s)){c.review(a)}}
                         Entry("Scale","Measurements"){c.log("weight",date)}
                         Entry("Moon","Sleep"){c.log("sleep",date)}
                         Entry("Footprints","Walking & cardio"){c.log("cardio",date)}

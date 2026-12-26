@@ -28,7 +28,7 @@ import kotlin.math.*
     val s=c.s
     val a=s.active
     val time=s.timer?.let{"${it.kind} ${it.display()}"}.orEmpty()
-    if(a!=null)Floating("Play","Resume ${types[s.plan[a.i].type]} · ${a.log.size}/${a.total()} sets $time"){c.resumeWorkout()}
+    if(a!=null)Floating("Play","Resume ${a.label(s)} · ${a.logged().size}/${a.total()} sets $time"){c.resumeWorkout()}
     else Floating("Timer",time){c.tools()}
 }
 @Composable fun TimerView(t:Timer){
@@ -71,22 +71,27 @@ fun MainActivity.tools()=open("Timers"){
     val c=app
     val s=c.s
     val a=s.active?:return
-    val p=s.plan[a.i]
     val x=a.item
     val e=x.e
     Row(Modifier.fillMaxWidth().padding(vertical=10.dp),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically){
         Round("Pause",32){c.pause()}
-        Column(Modifier.weight(1f)){Txt("${types[p.type]} · Day ${p.num}",15,true);Txt("${a.log.size} / ${a.total()} sets",13,color=Sub)}
+        Column(Modifier.weight(1f)){Txt(a.label(s),15,true);Txt("${a.logged().size} / ${a.total()} sets",13,color=Sub)}
         Elapsed(a)
         if(LocalConfiguration.current.screenWidthDp>355)Round(if(c.fullscreen)"Minimize" else "Maximize",32){c.fullscreen=!c.fullscreen}
         Round("Timer",32){c.tools()};Round("ListChecks",32){c.queue(a)}
     }
-    Bar(a.log.size,a.total());Gap(14)
+    Bar(a.logged().size,a.total())
+    Flex {
+        Link(if(s.compactLog)"Guided player" else "Set table","ListChecks"){s.compactLog=!s.compactLog;c.save()}
+        Link("Exercises","Plus"){c.manageLineup(a)}
+    }
+    if(a.log.any {it.skip})Txt("${a.log.count {it.skip}} skipped",13,color=Sub)
     a.log.lastOrNull()?.takeIf { !it.skip && !it.warmup && it.kg>.1 && it.e.gear>0 }?.let {last->
         Txt("Last · ${last.e.name} · ${last.result()}",13,color=Sub)
         Link("Log a drop set","Plus"){c.dropSet(a,last)}
     }
     if(a.next()<0){
+        Link("Another set · ${e.name}","Plus"){c.extraSet(a,x)}
         Panel("Lineup complete"){
             Note("Review your sets and log your walk separately. Skipped sets are excluded from your totals.")
             Summary(a);Wide("Finish workout","Check"){c.finishWorkout()}
@@ -108,6 +113,10 @@ fun MainActivity.tools()=open("Timers"){
         }
     }
     a.partner()?.let {Txt("Superset · "+it.e.name,14,true,theme.accent)}
+    if(s.compactLog){
+        SetTable(a)
+        return
+    }
     Gap(8);Scene(e,compact=true)
     ExerciseNote(e)
     var show by remember(e.id){mutableStateOf(false)}
@@ -162,7 +171,7 @@ fun MainActivity.tools()=open("Timers"){
         Flex {
             Link("Undo","Undo2",Sub){c.undo()}
             Link("Skip set",color=Sub){c.record(true)}
-            Link("Finish",color=Sub){c.open("Finish early?"){Note("Keep logged sets and leave the rest unfinished. The day will count as a completed session.");Wide("Save & finish"){c.finishWorkout()}}}
+            Link("Finish",color=Sub){c.reviewRemaining(a)}
         }
         Txt(x.why,14,color=Sub)
         Link(if(a.tempo)"Tempo cues on" else "Tempo cues off",if(a.tempo)"Volume2" else "VolumeX"){a.tempo=!a.tempo;c.save()}

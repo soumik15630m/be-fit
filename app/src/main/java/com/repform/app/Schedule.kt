@@ -19,7 +19,7 @@ fun validWeek(week:List<Int>)=week.size==7 && week.all {it in -1..3} && week.any
 // workout retain their date. A day with its own lineup retains its type.
 fun Store.applyWeek(week:List<Int>,from:String=today()){
     require(week.isEmpty() || validWeek(week))
-    val locked=(sessions+listOfNotNull(active)).map {it.i}.toSet()
+    val locked=(sessions+listOfNotNull(active)).map {it.i}.filter {it>=0}.toSet()
     val blocked=locked.map {plan[it].date}.toSet()
     val first=plan.indices.firstOrNull {it !in locked && plan[it].date>=from}
     split=week.toList()
@@ -149,7 +149,7 @@ fun MainActivity.calendar()=open("Workout calendar"){
         Entry("Dumbbell",types[p.type]+" · Day "+p.num,status,first=true){if(done!=null)review(done) else go(0,i=i)}
     }
     for(a in logged[day].orEmpty()){
-        val title=state.plan.getOrNull(a.i)?.let {types[it.type]}?:"Quick log"
+        val title=a.label(state)
         Entry("CircleCheck",title,"${a.logged().size.quantity("set")} · ${a.volume().fmt()} kg",first=true){review(a)}
     }
     Link("Edit weekly split","CalendarDays"){weekEditor()}

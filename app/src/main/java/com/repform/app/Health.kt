@@ -42,10 +42,11 @@ fun Store.samples(walk:Boolean,time:Long=now()):List<ActivitySample>{
         it.walkId in since until time && it.walkId>0 && it.kind=="Walk" && it.steps>0
     }.distinctBy {it.walkId}.map {
         ActivitySample("walk-${it.walkId}",it.walkId,minOf(time,it.walkId+it.min*60000L),steps=it.steps)
-    } else sessions.filter {
+    } else (sessions+quickLogs.filter {it.i==FREE_WORKOUT}).filter {
         it.start in since until time && it.duration>0 && it.logged().isNotEmpty()
     }.map {
-        ActivitySample("session-${it.start}",it.start,minOf(time,it.start+it.duration*1000L),plan[it.i].type)
+        val end=it.ended.takeIf {t->t>it.start}?:it.start+it.duration*1000L+it.breaks
+        ActivitySample("session-${it.start}",it.start,minOf(time,end),plan.getOrNull(it.i)?.type?:3)
     }
 }
 

@@ -163,6 +163,10 @@ import java.time.LocalDate
     }
     Gap(12)
     QuickWalk()
+    Flex {
+        Link("Empty workout","Plus"){c.freeWorkout()}
+        Link("My routines","ListChecks"){c.savedList()}
+    }
     Gap(14)
     Box(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=16.dp,vertical=15.dp)){
         Column {
@@ -242,7 +246,7 @@ import java.time.LocalDate
     val c=app
     val s=c.s
     val d=s.day()
-    val type=s.plan[(s.active?:s.sessions.lastOrNull { it.date==today() })?.i?:s.plan.indexOfFirst {it.date==today()}.takeIf{it>=0}?:s.current()].type
+    val type=s.plan[(s.active?.takeIf {it.i>=0}?:s.sessions.lastOrNull { it.date==today() })?.i?:s.plan.indexOfFirst {it.date==today()}.takeIf{it>=0}?:s.current()].type
     Panel("Daily check-in",right={Link("","ListChecks"){c.open("Daily habits"){Habits()}}}){
         val values=listOf(d.weight?.let { it.fmt()+" kg" }?:"Log weight","${d.water} ml","${d.minutes(true)} / ${walks[type]} min",d.sleep?.let{it.fmt()+" h"}?:"Log sleep")
         listOf("Weight","Water","Walking","Sleep").forEachIndexed { i,name->

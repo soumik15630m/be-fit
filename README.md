@@ -29,6 +29,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Empty workout** starts an extra workout with any selected exercises. It leaves the scheduled day available. **My routines** creates, edits and duplicates named routines. Save a routine from a workout lineup or history. Repeat a workout using new suggestions or its first working weights.
+- In the player, **Set table** switches to a compact log with direct numeric entry and optional effort. Tap a completed row to correct it. Use **Exercises** to add movements, reorder the lineup, remove unstarted movements or adjust remaining sets. Finishing early shows the remaining work before you confirm.
+
 - **Train → Exercises** includes 31 animated movements, 28 additional gym movements and a personal library. Search by name, equipment, muscle or initials. Favorite or duplicate any exercise and archive your own without removing its history. Custom exercises support reps, time, per-side counts and paired or total weights. The adjustable dumbbell inventory applies to dumbbell exercises only.
 
 - **Train → History** searches workouts, dates, exercises and notes. Open a workout to correct an earlier set, add a note, restore a skip or remove the workout with immediate undo. Use the lineup menu to edit active sets. For a timed or bodyweight quick log, open the exercise and choose **Log sets now**.
@@ -36,7 +39,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 - After allowing notifications, use **Profile → Workout alarm → Test alarm notification** to check feedback without changing the saved schedule.
 
-- **Profile → Health Connect** uses the Android 14+ system service. Grant each permission separately and tap Read or Sync. Today's aggregate step total is displayed separately and kept out of local records. Sync shares the last 30 days of finished, timed workouts or sensor-counted walks using stable IDs. Workout timing uses active duration from the start time. Walk durations use logged minutes. Quick logs, notes, individual sets, photos and measurements stay private. Remove shared records or revoke access in Health Connect.
+- **Profile → Health Connect** uses the Android 14+ system service. Grant each permission separately and tap Read or Sync. Today's aggregate step total is displayed separately and kept out of local records. Sync shares the last 30 days of finished, timed workouts or sensor-counted walks using stable IDs. Workout end times include pauses. Walk durations use logged minutes. Quick logs, notes, individual sets, photos and measurements stay private. Remove shared records or revoke access in Health Connect.
 
 - Add **Repform** from your launcher's Widgets menu for the next workout, today's Repform steps and water. Tap each field for the workout, walking controls or water log. It refreshes after saves, at walk completion and on the launcher's periodic refresh.
 
