@@ -28,6 +28,10 @@ Implemented 160 · Verified 1 · Partial 5 · Open 94 · Verify 9 · Deferred 3
 
 ### Validation boundaries
 
+- Public 1.4.0 → 1.5.0 OTA passed on Android 14. The in-app updater found, downloaded and verified the GitHub release. Android installed version code 6. The running walk timer, one 10-rep set and 88 seconds of paused rest survived. An anonymous download matched the local APK and GitHub SHA-256.
+
+- With notification permission enabled and exact-alarm access off, the emulator reported an active countdown with two actions and a wake-up alarm. The rest-complete notification appeared while the display was still asleep, after the 90-second target. This verifies delivery in that test, with no guarantee of precise timing. A separate test checked the unsaved-toggle warning.
+
 - The signed 1.5.0 R8 build uses version code 6 and the same signing certificate as 1.4.0. All 68 unit tests passed in both debug and release. Release lint reported zero errors, five target or dependency version warnings and two storage estimate warnings. APK SHA-256 is `e92db283c91217d7c4145983c48feca194ded6332ea8d35e95bf1f5ab1ecd245`.
 
 - On a temporary Android 14 emulator a direct upgrade from signed 1.4.0 retained a 250 ml drink and an active timer-only walk. The synchronized comparison rendered both poses. Logging a 10-rep set in compact mode started a 90-second rest. These checks do not cover a physical step sensor, Health Connect writes, full accessibility testing or manufacturer power restrictions.
@@ -326,7 +330,7 @@ Implemented 160 · Verified 1 · Partial 5 · Open 94 · Verify 9 · Deferred 3
 - **233 · Implemented** — Tell me whether an update failed because of connectivity, rate limits, storage, verification, install permission or cancellation.
 - **234 · Implemented** — Avoid opening a surprise update dialog during a workout. Pause interruptions until the session ends.
 - **235 · Implemented** — Offer “remind me later,” skip this version, a pre-update backup and brief release notes after installation.
-- **236 · Verified** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Passed for 1.2.0 to 1.3.0 and 1.3.0 to 1.4.0 on the Android 14 emulator.*
+- **236 · Verified** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Passed for 1.2.0 to 1.3.0, 1.3.0 to 1.4.0 and 1.4.0 to 1.5.0 on the Android 14 emulator.*
 - **237 · Implemented** — Include an optional diagnostics report that strips names, photos, health values and notes. Preview the report before sharing.
 
 ## Small usability and accessibility fixes
