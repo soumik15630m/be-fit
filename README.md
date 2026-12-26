@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- In the movement viewer, pinch to zoom, drag to rotate, mirror or reset the view. Compare correct and common-error poses on the same frame, then scrub or play them together. Playback speed is remembered. Reduced motion disables automatic demo playback and tempo cues.
+
 - Touch controls and TalkBack labels cover exercise rows, workout actions and dates. Toggle-only and date edits now trigger the same dismissal warning as text inputs. Completed sets and skipped sets are counted separately.
 
 - If Android returns from installation without confirming success, the updater shows cancellation or failure feedback. Check the installed version before retrying.

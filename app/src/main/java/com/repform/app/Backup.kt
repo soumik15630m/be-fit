@@ -29,6 +29,7 @@ fun backup(text:String):Store{
     require(obj["prefs"].asJsonObject.keySet().containsAll(listOf("name","height","accent","plates","tempo","rest","limit","rod")))
     val p=s.prefs
     require(p.snooze in 1..60)
+    require(p.demoSpeed in listOf(1f,.5f,.25f))
     require(p.snoozeLimit in 0..10 && p.alarmSound in listOf("Alarm","Notification","Silent"))
     require(p.excludedDates.all {LocalDate.parse(it).toString()==it})
     require(p.effortMode in listOf("RIR","RPE","Off"))

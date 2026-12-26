@@ -20,6 +20,7 @@ import kotlin.math.*
 import android.graphics.Bitmap
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import kotlinx.coroutines.*
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -155,11 +156,14 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
     var pitch by remember { mutableFloatStateOf(.11f) }
     var playing by remember { mutableStateOf(!prefs.motion && !e.hold) }
     var frame by remember { mutableFloatStateOf(if(e.hold)30f else 0f) }
-    var speed by remember { mutableFloatStateOf(1f) }
+    var speed by remember { mutableFloatStateOf(prefs.demoSpeed) }
+    var compare by remember {mutableStateOf(false)}
+    var zoom by remember {mutableFloatStateOf(1f)}
+    var mirror by remember {mutableStateOf(false)}
     var bad by remember { mutableStateOf(false) }
     val tempo=prefs.tempo
     val total=tempo.sum()
-    val visible=c.modals.isEmpty() || !compact
+    val visible=c.modals.isEmpty() || full || !compact && c.modals.lastOrNull()?.stage!=true
     LaunchedEffect(playing,visible,speed,total){
         if(!playing||!visible)return@LaunchedEffect
         var last=withFrameMillis { it }
@@ -176,7 +180,7 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
     val percent=((1-cos(fraction*PI))*50).roundToInt()
     val hint=if(e.hold)"Hold · Breathe evenly" else if(phase==1)"Pause" else e.breath.split(" · ").getOrElse(phase/2){e.breath}
     LaunchedEffect(phase){
-        if(compact&&playing&&!e.hold&&c.s.active?.tempo==true&&c.modals.isEmpty()&&c.s.timer==null)c.feedback(hint,beat=true)
+        if(!prefs.motion&&compact&&playing&&!e.hold&&c.s.active?.tempo==true&&c.modals.isEmpty()&&c.s.timer==null)c.feedback(hint,beat=true)
     }
     val screen=LocalConfiguration.current.screenHeightDp
     val h=when { full->max(155,screen-255);compact->(screen*.22).toInt().coerceIn(136,220);else->(screen*.30).toInt() }
@@ -184,16 +188,20 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
         Box {
             Column {
                 Gap(if(compact)21 else 46)
-                BoxWithConstraints(Modifier.fillMaxWidth().height(h.dp).pointerInput(Unit){detectDragGestures { change,d->
-                    change.consume();angle+=d.x/density/90;pitch=(pitch+d.y/density/160).coerceIn(-.4f,.85f)
+                BoxWithConstraints(Modifier.fillMaxWidth().height(h.dp).clipToBounds().pointerInput(Unit){detectTransformGestures { _,d,scale,_->
+                    zoom=(zoom*scale).coerceIn(.65f,3f)
+                    angle+=d.x/density/90;pitch=(pitch+d.y/density/160).coerceIn(-.4f,.85f)
                 }}){
                     val w=min(720,(maxWidth.value*1.5f).toInt()).coerceAtLeast(1)
                     val height=max(1,(h*w/maxWidth.value).toInt())
-                    var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+                    var images by remember(compare) { mutableStateOf<List<ImageBitmap>>(emptyList()) }
                     val target by rememberUpdatedState(Camera(angle,pitch,percent,bad,phase==2))
-                    LaunchedEffect(w,height,visible){
+                    LaunchedEffect(w,height,visible,compare){
                         if(visible)snapshotFlow { target }.collect { shot->
-                            bitmap=withContext(Dispatchers.Default){figure.render(w,height,shot.yaw,shot.pitch,shot.percent,shot.bad,shot.reverse).asImageBitmap()}
+                            images=withContext(Dispatchers.Default){
+                                val modes=if(compare)listOf(false,true) else listOf(shot.bad)
+                                modes.map {mistake->figure.render(if(compare)max(1,w/2) else w,height,shot.yaw,shot.pitch,shot.percent,mistake,shot.reverse).asImageBitmap()}
+                            }
                         }
                     }
                     Canvas(Modifier.fillMaxSize()){
@@ -201,7 +209,17 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
                         for(i in -12..12)drawLine(Color(0x0effffff),Offset(center.x+i*24.dp.toPx(),base),Offset(center.x+i*49.dp.toPx(),size.height))
                         for(i in 0..8){val y=base+size.height*.35f*(i/8f).pow(1.7f);drawLine(Color(0x0effffff),Offset(0f,y),Offset(size.width,y))}
                     }
-                    bitmap?.let { Image(it,e.name,Modifier.fillMaxSize()) }
+                    Row(Modifier.fillMaxSize()){
+                        images.forEachIndexed {i,img->
+                            val label=if(i==1 || !compare && bad)"Common mistake" else "Correct"
+                            Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(),contentAlignment=Alignment.BottomCenter){
+                                Image(img,"${e.name} · $label",Modifier.fillMaxSize().graphicsLayer {
+                                    scaleX=if(mirror)-zoom else zoom;scaleY=zoom
+                                })
+                                if(compare)Txt(label,12,true,if(i==0)theme.accent else Red,Modifier.background(Color(0xba101114),soft).padding(5.dp))
+                            }
+                        }
+                    }
                 }
             }
             Row(Modifier.fillMaxWidth().padding(6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
@@ -219,15 +237,20 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
             Round(if(playing)"Pause" else "Play",32,flat=true){playing=!playing}
             Scrubber(frame/120,Modifier.weight(1f)){scrub(it*120)}
             Round("StepForward",32,flat=true){scrub(frame.roundToInt()+1f)}
-            Txt(speed.fmt()+"×",13,modifier=Modifier.clip(CircleShape).background(theme.chip).clickable {speed=if(speed==1f).5f else if(speed==.5f).25f else 1f}.padding(10.dp,6.dp))
+            Txt(speed.fmt()+"×",13,modifier=Modifier.clip(CircleShape).background(theme.chip).clickable {speed=if(speed==1f).5f else if(speed==.5f).25f else 1f;prefs.demoSpeed=speed;c.save()}.padding(10.dp,6.dp))
         }
     }
     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
         Dot(Color(0xffbef566));Txt(e.muscles.first(),12,color=Sub);Space(7);Dot(Color(0xff72afa9))
         Txt(e.muscles.drop(1).joinToString(),12,color=Sub,modifier=Modifier.weight(1f))
-        Link(if(bad)"Show correct" else "Common mistake"){bad=!bad;playing=false;frame=120f*(tempo[0]+tempo[1]/2f)/total}
+        Link(if(bad)"Show correct" else "Common mistake"){compare=false;bad=!bad;playing=false;frame=120f*(tempo[0]+tempo[1]/2f)/total}
     }
-    if(bad)Txt("Avoid • "+e.mistake,14,color=Red)
+    Flex {
+        Link(if(compare)"Single view" else "Compare"){compare=!compare;bad=false;playing=false}
+        Link(if(mirror)"Unmirror" else "Mirror"){mirror=!mirror}
+        Link("Reset view"){zoom=1f;angle=figure.angle;pitch=.11f;mirror=false}
+    }
+    if(bad || compare)Txt("Avoid • "+e.mistake,14,color=Red)
 }
 private data class Camera(val yaw:Float,val pitch:Float,val percent:Int,val bad:Boolean,val reverse:Boolean)
 @Composable fun Cues(e:Exercise){

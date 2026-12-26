@@ -6,6 +6,13 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun viewerRestoresOnlySupportedSpeeds(){
+        val s=Store()
+        s.prefs.demoSpeed=.25f
+        assertEquals(.25f,backup(gson.toJson(s)).prefs.demoSpeed)
+        s.prefs.demoSpeed=-1f
+        assertTrue(runCatching {backup(gson.toJson(s))}.isFailure)
+    }
     @Test fun cancelledInstallerDoesNotClaimSuccess(){
         assertTrue(installOutcome(0).contains("cancelled"))
         assertFalse(installOutcome(1).contains("accepted"))

@@ -60,7 +60,7 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     var alarmDays:String="",
     var restAlerts:Boolean=false,var followPlan:Boolean=false,var snooze:Int=10,
     var effortMode:String="RIR",
-    var quiet:Boolean=false,
+    var quiet:Boolean=false,var demoSpeed:Float=1f,
     var alarmSound:String="Alarm",var alarmBuzz:Boolean=true,var snoozeLimit:Int=3,
     var excludedDates:Set<String> = emptySet(),
     var tempo:List<Int> = listOf(2,1,2),var motion:Boolean=false,var alarm:String="",var sound:Boolean=true,var voice:Boolean=false,
