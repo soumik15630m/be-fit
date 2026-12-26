@@ -61,7 +61,10 @@ import kotlin.math.*
         1->Library()
         3->Weights()
         else->Panel("Workout history",right={Round("Download"){c.trainingCSV()}}){
-            val log=s.trainingLog()
+            var query by remember {mutableStateOf("")}
+            Input("",query,hint="Exercise, date, workout or notes"){query=it}
+            Link("Personal records","Trophy"){c.recordBook()}
+            val log=s.trainingLog().filter {it.matches(s,query)}
             if(log.isEmpty())Empty("No sessions logged yet\nYour finished workouts will appear here.")
             log.reversed().forEachIndexed { i,a->
                 val name=s.plan.getOrNull(a.i)?.let {types[it.type]}?:a.item.e.name
@@ -101,6 +104,7 @@ fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
     val c=app
     val x=entry?.let { c.s.lineup(idx).find { it.id==e.id } }?:c.s.guide(e.id)
     Scene(e);Cues(e)
+    Link("Log sets now","Plus"){quickLift(e)}
     ExerciseNote(e)
     Detail(if(entry==null)"Suggested" else "Day "+s.plan[idx].num,"${x.sets} × ${x.range()} · ${x.weight()}")
     if(e.gear>0)Entry("Weight","Exercise weight","View sets and change the default",first=true){weightDetails(e)}
@@ -170,10 +174,16 @@ fun MainActivity.finishWorkout(){
 fun MainActivity.review(a:Session){
     val p=s.plan.getOrNull(a.i)
     open(if(p==null)"Quick log" else "Day ${p.num} · ${types[p.type]}"){
-        val bests=s.bests(a)
-        Detail(a.date.date(),"$bests "+if(bests==1)"best" else "bests")
+        app.revision
+        val records=s.records().filter {it.session===a}
+        Detail(a.date.date("d MMM yyyy"),records.size.quantity("record"))
+        records.forEach {Detail(it.item.e.name,it.description())}
         if(p!=null)Detail("Active time",clock(a.duration))
-        Summary(a);Wide("Log a walk","Footprints",false){log("cardio")};Wide("Back to today","House"){go(0)}
+        Summary(a)
+        Wide("Edit sets","Pencil",false){editLoggedSets(a)}
+        Link("Session notes","NotebookPen"){notes(a)}
+        Link("Delete workout","Trash2",Red){deleteWorkout(a)}
+        Wide("Log a walk","Footprints",false){log("cardio")};Wide("Back to today","House"){go(0)}
     }
 }
 @Composable fun Summary(a:Session){
@@ -205,6 +215,7 @@ fun MainActivity.jump(a:Session,i:Int){
     a.pos=i;a.second=false;s.timer=null;close();save()
 }
 fun MainActivity.queue(a:Session)=open("Workout lineup"){
+    if(a.log.isNotEmpty())Link("Edit logged sets","Pencil"){editLoggedSets(a)}
     a.items.forEachIndexed { i,x->Entry("Dumbbell",x.e.name,"${a.sets(x).size}/${x.sets} sets",first=i==0){jump(a,i)} }
     Link("Discard this session",color=Red){open("Discard session?"){
         Note("This removes this unfinished session and all its sets.")

@@ -127,26 +127,28 @@ fun MainActivity.quickLift(e:Exercise)=open(e.name){
     var text by remember {mutableStateOf(target.kg.fmt())}
     var sets by remember {mutableStateOf("1")}
     var reps by remember {mutableStateOf(target.value.toString())}
-    var rir by remember {mutableIntStateOf(2)}
+    var rir by remember {mutableIntStateOf(-1)}
     val kg=text.toDoubleOrNull()
     DateBox(date,max=today()){date=it};Gap(12)
-    Input(e.loadUnit,text,true){text=it}
-    LoadOptions(e,kg){text=it.fmt()}
-    Gap(12)
+    if(e.gear>0){
+        Input(e.loadUnit,text,true){text=it}
+        LoadOptions(e,kg){text=it.fmt()}
+        Gap(12)
+    }
     PairRow {
         Column(Modifier.weight(1f)){Input("Sets",sets,true){sets=it}}
         Column(Modifier.weight(1f)){Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",reps,true){reps=it}}
     }
     if(!e.sec){
         Gap(12);FieldLabel("Reps left in reserve")
-        Tabs(listOf("0","1","2","3","4+"),rir,true){rir=it}
+        Effort(rir){rir=it}
     }
     val valid=kg!=null && kg in 0.0..100.0 && sets.toIntOrNull() in 1..20 && reps.toIntOrNull() in 1..e.maxValue
     if(!valid)Note("Use 0–100 kg, 1–20 sets and a count from 1 to ${e.maxValue}.")
     else Note("Logs $sets × $reps ${if(e.sec)"sec" else "reps"} at ${e.loadLabel(kg!!)}. Your workout plan stays on the same day.")
     Wide("Log sets","Check",enabled=valid){
-        val alert=s.recordAlert(target.copy(kg=requireNotNull(kg),value=reps.toInt()))
         s.logLift(e,date,requireNotNull(kg),reps.toInt(),sets.toInt(),rir)
+        val alert=s.recordAlert(s.quickLogs.last().log.first())
         save();back();msg(alert?:"Sets logged · ${e.name}")
     }
 }

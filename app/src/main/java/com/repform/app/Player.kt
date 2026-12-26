@@ -82,7 +82,7 @@ fun MainActivity.tools()=open("Timers"){
         Round("Timer",32){c.tools()};Round("ListChecks",32){c.queue(a)}
     }
     Bar(a.log.size,a.total());Gap(14)
-    a.log.lastOrNull()?.takeIf { !it.skip && it.kg>.1 && it.e.gear>0 }?.let {last->
+    a.log.lastOrNull()?.takeIf { !it.skip && !it.warmup && it.kg>.1 && it.e.gear>0 }?.let {last->
         Txt("Last · ${last.e.name} · ${last.result()}",13,color=Sub)
         Link("Log a drop set","Plus"){c.dropSet(a,last)}
     }
@@ -118,10 +118,10 @@ fun MainActivity.tools()=open("Timers"){
         s.timer?.let { TimerView(it) }
         Flex {H("Set ${a.sets(x).size+1} of ${x.sets}");Round("NotebookPen"){c.notes(a)}}
         Txt("${x.sets} × ${x.range()} · ${x.weight()}",14,color=Sub)
-        val previous=s.history(x.id).lastOrNull()?.second.orEmpty().filterNot {it.drop}
+        val previous=s.history(x.id).lastOrNull()?.second.orEmpty().filter {it.working()}
         val recorded=a.sets(x)
         val last=previous.getOrNull(recorded.size)?:previous.lastOrNull()
-        if(last!=null)Txt("Last time · ${last.result()} · ${last.rir} left",13,color=Sub)
+        if(last!=null)Txt("Last time · ${last.result()}"+last.effort(),13,color=Sub)
         if(e.gear>0 && recorded.isNotEmpty())Txt("Today · "+recorded.joinToString("  ·  "){it.result()},13,color=theme.accent)
         Gap(8)
         PairRow {
@@ -148,8 +148,9 @@ fun MainActivity.tools()=open("Timers"){
         if(e.side)Note("Complete both sides before logging one set.")
         if(!e.sec){
             Txt("Reps left in reserve",14,color=Sub);Gap(7)
-            Tabs(listOf("0","1","2","3","4+"),a.rir,true){a.rir=it;c.save()}
+            Effort(a.rir){a.rir=it;c.save()}
         }
+        Tick("Warm-up set",x.warmup){x.warmup=it;c.save()}
         Gap(7)
         val rest=s.timer?.kind=="Rest"
         Btn(if(rest)"Log next set early" else "Log set",icon="Check"){
@@ -199,7 +200,7 @@ private fun MainActivity.dropSet(a:Session,last:Item)=open("Drop set · "+last.e
     Input(e.loadUnit,load,true){load=it};Gap(10)
     Input((if(e.sec)"Seconds" else "Reps")+if(e.side)" per side" else "",amount,true){amount=it}
     Gap(10);FieldLabel("Reps left in reserve")
-    Tabs(listOf("0","1","2","3","4+"),left,true){left=it}
+    Effort(left){left=it}
     val kg=load.toDoubleOrNull()
     val valid=kg!=null && kg>=.1 && kg<last.kg && amount.toIntOrNull() in 1..e.maxValue
     if(!valid)Note("Enter a lower positive load and a count from 1 to ${e.maxValue}.")

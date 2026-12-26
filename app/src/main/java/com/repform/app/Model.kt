@@ -105,15 +105,17 @@ fun readExercises(text:String)=catalog(text).map { r->
 }.associateBy { it.id }
 
 data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
-    var skip:Boolean=false,var rir:Int=2,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false) {
+    var skip:Boolean=false,var rir:Int=-1,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false,
+    var warmup:Boolean=false,var note:String?=null) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
-    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")
+    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")
+    fun working()=!skip && !drop && !warmup
     fun score()=value*(if(e.gear>0)kg else 1.0)
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
-    var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=2,
+    var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=-1,
     var second:Boolean=false,var tempo:Boolean=false,var resumeClock:Boolean=false,var date:String="",var duration:Int=0) {
     val item get()=items[pos]
     fun elapsed()=((paused.takeIf { it>0 }?:now())-start-breaks).coerceAtLeast(0).div(1000).toInt()
@@ -132,7 +134,8 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         if(next()<0 || sets(item).size>=item.sets)return false
         log+=item.copy(skip=skip,rir=rir,at=now())
         second=false
-        rir=2
+        rir=-1
+        item.warmup=false
         val other=partner()
         if(other!=null && sets(other).size<other.sets){
             val first=item.pair
@@ -144,7 +147,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     }
     fun addDrop(kg:Double,reps:Int,left:Int){
         val last=log.last()
-        require(!last.skip && last.e.gear>0 && kg>=.1 && kg<last.kg && reps in 1..last.e.maxValue && left in 0..4)
+        require(!last.skip && !last.warmup && last.e.gear>0 && kg>=.1 && kg<last.kg && reps in 1..last.e.maxValue && left in -1..4)
         log+=last.copy(drop=true,kg=kg,value=reps,rir=left,at=now())
     }
     fun undo(){
@@ -153,6 +156,9 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         pos=items.indexOfFirst { it.slot==last.slot }
         second=false
         rir=last.rir
+        item.warmup=last.warmup
+        item.kg=last.kg
+        item.value=last.value
     }
 }
 data class Timer(val kind:String,var left:Double,val side:Int=0,var start:Long=now(),var initial:Double=left,var paused:Boolean=false) {
@@ -183,6 +189,7 @@ class Store {
     var prefs=Prefs()
     var atGym=false
     var otherKit=Kit()
+    var muteRecords=false
     fun switchKit(){
         val p=prefs
         val k=otherKit
@@ -245,26 +252,15 @@ class Store {
         return guide(id)
     }
     fun history(id:String)=trainingLog().mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
-    fun recordAlert(x:Item):String? {
-        val previous=(history(x.id).flatMap {it.second}+active?.logged().orEmpty().filter {it.id==x.id})
-            .filterNot { it===x || it.drop }
-        if(x.skip || x.drop || previous.isEmpty())return null
-        val label=when {
-            x.kg>previous.maxOf {it.kg} -> "Heaviest lift"
-            x.score()>previous.maxOf {it.score()} -> "Personal best"
-            else -> return null
-        }
-        return "$label · ${x.e.name} · ${x.result()}"
-    }
-    fun bests(a:Session)=a.logged().groupBy { it.id }.count { (id,sets)->
-        sets.maxOf { it.score() } > (trainingLog().takeWhile { it!==a }.flatMap { it.logged() }.filter { it.id==id }.maxOfOrNull { it.score() }?:0.0)
-    }
     fun guide(id:String,slot:Int=0,move:Move?=null):Item {
         val e=exercises.getValue(id)
         val target=move?:e.move()
         val history=history(id)
-        val last=history.lastOrNull()?.second.orEmpty().filterNot {it.drop}
-        val prev=last.lastOrNull()
+        val work=history.map { (a,rows)->a to rows.filter {it.working()} }.filter {it.second.isNotEmpty()}
+        // A quick log is useful for a new exercise, but should not overwrite a full workout.
+        val last=(work.lastOrNull { (a,rows)->a.i!=-1 && rows.size>=rows.first().sets }
+            ?:work.lastOrNull {it.first.i!=-1}?:work.lastOrNull())?.second.orEmpty()
+        val prev=last.groupBy {it.kg}.maxWithOrNull(compareBy({it.value.size},{it.key}))?.value?.last()
         val low=day().level()>0
         val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
         val goal=custom[id]?:prev?.kg?:e.kg
@@ -286,7 +282,7 @@ class Store {
             kg=min(prefs.limit,round(goal*105)/100);value=target.lo
             why=if(kg>goal)"Optional 5% increase. Check your available plates before lifting." else "At your configured limit. Maintain control and repeat the load."
         }
-        val scores=history.mapNotNull { it.second.filterNot {set->set.drop}.maxOfOrNull(Item::score) }
+        val scores=work.map { it.second.maxOf(Item::score) }
         if(!up && scores.size>=4 && scores.takeLast(3).max()<=scores.dropLast(3).max())why="Three sessions without a new best. Check technique, sleep and effort before adding load."
         if(low){value=target.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
         if(up && kg>goal)why="All sets reached ${target.hi} with 2+ left. Try ${kg.fmt()} kg, up from ${goal.fmt()} kg."
@@ -308,7 +304,7 @@ class Store {
     }
 
     fun logLift(e:Exercise,date:String,kg:Double,value:Int,count:Int,rir:Int) {
-        require(e.gear>0 && kg in 0.0..100.0 && count in 1..20 && rir in 0..4)
+        require(kg in 0.0..100.0 && (e.gear>0 || kg==0.0) && count in 1..20 && rir in -1..4)
         require(value in 1..e.maxValue && LocalDate.parse(date).toString() in "2000-01-01"..today())
         val stamp=if(date==today())now() else LocalDate.parse(date).atTime(java.time.LocalTime.now())
             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()

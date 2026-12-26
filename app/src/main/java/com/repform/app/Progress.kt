@@ -127,7 +127,7 @@ fun Store.report():Map<String,Any>{
     val work=trainingLog().filter {it.date in dates}
     val waist=logs.mapNotNull {it.waist}
     return linkedMapOf("Sessions" to work.count { it.i>=0 },"Logged sets" to work.sumOf {it.logged().size},"Training time" to "${(work.sumOf {it.duration}/60.0).roundToInt()} min",
-        "Lifting volume" to work.sumOf {it.volume()}.fmt()+" kg","Bests incl. first efforts" to work.sumOf { bests(it) },
+        "Lifting volume" to work.sumOf {it.volume()}.fmt()+" kg","Personal records" to records().count {it.session.date in dates},
         "Waist change" to if(waist.size>1)(waist.last()-waist.first()).fmt()+" cm" else "—",
         "Cardio" to "${logs.sumOf {it.minutes()}} min","Steps" to logs.sumOf {it.steps()},"Food logged" to "${logs.count {it.meals.isNotEmpty()}} days",
         "Sleep average" to logs.mapNotNull {it.sleep}.mean("h"))

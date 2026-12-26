@@ -34,10 +34,10 @@ fun backup(text:String):Store{
     val seen=hashSetOf<Int>()
     for((index,a) in (s.sessions+listOfNotNull(s.active)+s.quickLogs).withIndex()){
         if(index>=s.sessions.size+(if(s.active==null)0 else 1)){
-            require(a.i == -1 && a.items.size==1 && a.items.single().e.gear>0)
+            require(a.i == -1 && a.items.size==1)
             require(a.log.isNotEmpty() && a.log.size==a.items.single().sets && a.log.none {it.skip})
         }else require(a.i in s.plan.indices && seen.add(a.i))
-        require(a.items.size in 1..12 && a.rir in 0..4)
+        require(a.items.size in 1..12 && a.rir in -1..4)
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
         require(a.items.indices.all { !a.items[it].drop && (!a.items[it].pair || a.items.getOrNull(it+1)?.pair==false) })
@@ -47,10 +47,11 @@ fun backup(text:String):Store{
         }}
         for(x in a.items+a.log){
             require(x.rest==null || x.rest in 0..900)
+            require(x.note.orEmpty().length<=2000 && !(x.warmup && x.drop))
             require(x.id in exercises && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0..11)
             require(x.lo in 1..3600&&x.hi in x.lo..3600 && x.why.length<=600)
         }
-        require(a.log.all {l->l.rir in 0..4&&l.at>0&&a.items.any { it.id==l.id&&it.slot==l.slot }})
+        require(a.log.all {l->l.rir in -1..4&&l.at>0&&a.items.any { it.id==l.id&&it.slot==l.slot }})
         require(a.items.all {a.sets(it).size<=it.sets})
         if(a===s.active){
             require(a.pos in a.items.indices)

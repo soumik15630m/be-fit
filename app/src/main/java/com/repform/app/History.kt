@@ -1,0 +1,131 @@
+package com.repform.app
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+
+fun Item.effort()=if(rir<0)"" else " · "+(if(rir==4)"4+" else rir.toString())+" left"
+
+@Composable fun Effort(value:Int,change:(Int)->Unit){
+    Tabs(listOf("—","0","1","2","3","4+"),value+1,true){change(it-1)}
+}
+
+data class LiftRecord(val session:Session,val item:Item,val kind:String,val previous:Double,val value:Double,val unit:String){
+    fun description()="$kind · ${value.fmt()} $unit (+${(value-previous).fmt()})"
+}
+
+// Rebuild in training order so backdated corrections, deletes and restores all
+// use the same baseline. An initial effort establishes the baseline silently.
+private class RecordBook {
+    private val highs=mutableMapOf<Pair<String,String>,Double>()
+    fun accept(a:Session,x:Item):List<LiftRecord> = buildList {
+        if(!x.working())return@buildList
+        fun track(label:String,value:Double,unit:String){
+            val key=x.id to label
+            val old=highs[key]
+            if(old==null || value>old){
+                highs[key]=value
+                if(old!=null)add(LiftRecord(a,x,label,old,value,unit))
+            }
+        }
+        if(x.e.gear>0){
+            track("Heaviest lift",x.kg,"kg")
+            if(!x.e.sec)track("Personal best · set volume",x.score()*x.e.gear*(if(x.e.side)2 else 1),"kg")
+        }
+        val load=if(x.e.gear==0)"" else " at "+x.weight()
+        track((if(x.e.sec)"Longest hold" else "Most reps")+load,x.value.toDouble(),if(x.e.sec)"s" else "reps")
+    }
+}
+fun Store.records():List<LiftRecord>{
+    val book=RecordBook()
+    return trainingLog().flatMap { a->a.log.flatMap {book.accept(a,it)} }
+}
+fun Store.recordAlert(x:Item):String? {
+    if(muteRecords || !x.working())return null
+    val book=RecordBook()
+    val all=trainingLog()+listOfNotNull(active)
+    for(a in all)for(row in a.log){
+        val hit=book.accept(a,row).firstOrNull()
+        if(row===x)return hit?.let {"${it.kind} · ${x.e.name} · ${x.result()}"}
+    }
+    return book.accept(Session(-1,mutableListOf(x)),x).firstOrNull()?.let {"${it.kind} · ${x.e.name}"}
+}
+
+fun Session.matches(state:Store,q:String):Boolean{
+    val fields=listOf(date,notes,state.plan.getOrNull(i)?.let {types[it.type]}?:"Quick log")+
+        items.map {it.e.name}+log.map {it.note.orEmpty()}
+    return q.trim().split(' ').all {word->fields.any {it.contains(word,true)}}
+}
+
+fun Session.canCorrect(index:Int,load:Double,count:Int,left:Int):Boolean{
+    val x=log.getOrNull(index)?:return false
+    if(count !in 1..x.e.maxValue || left !in -1..4 || load !in 0.0..100.0 || (x.e.gear==0 && load!=0.0))return false
+    if(x.drop && (load<.1 || load>=log[index-1].kg))return false
+    val following=log.getOrNull(index+1)
+    return following?.drop!=true || load>following.kg
+}
+
+fun Session.correct(index:Int,load:Double,count:Int,left:Int,note:String,warmup:Boolean){
+    val x=log[index]
+    require(canCorrect(index,load,count,left) && note.length<=2000)
+    require(!warmup || (!x.drop && log.getOrNull(index+1)?.drop!=true))
+    log[index]=x.copy(kg=load,value=count,rir=left,skip=false,note=note.trim().ifEmpty {null},warmup=warmup)
+}
+
+fun MainActivity.recordBook()=open("Personal records"){
+    val state=app.s
+    Tick("Celebrate new records",!state.muteRecords){state.muteRecords=!it;save()}
+    Note("First attempts set a baseline. Warm-ups, skipped sets and drops are excluded. Tap a record for its workout.")
+    var q by remember {mutableStateOf("")}
+    Input("",q,hint="Search exercise or record type"){q=it}
+    val hits=remember(app.revision){state.records().asReversed()}.filter {(it.item.e.name+" "+it.kind).contains(q,true)}
+    if(hits.isEmpty())Empty("No matching improvements yet")
+    hits.forEach { r->Entry("Trophy",r.item.e.name,r.session.date.date("d MMM yyyy")+" · "+r.description()){review(r.session)} }
+}
+
+fun MainActivity.editLoggedSets(a:Session)=open("Edit logged sets"){
+    app.revision
+    a.log.forEachIndexed {i,x->
+        Entry("Pencil","${i+1} · ${x.e.name}",x.result()+x.effort()+x.note?.let {" · $it"}.orEmpty(),first=i==0){
+            editSet(a,i)
+        }
+    }
+}
+fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
+    val x=a.log[index]
+    var load by remember {mutableStateOf(x.kg.fmt())}
+    var reps by remember {mutableStateOf(x.value.toString())}
+    var left by remember {mutableIntStateOf(x.rir)}
+    var note by remember {mutableStateOf(x.note.orEmpty())}
+    var warm by remember {mutableStateOf(x.warmup)}
+    PairRow {
+        if(x.e.gear>0)Column(Modifier.weight(1f)){Input(x.e.loadUnit,load,true){load=it}}
+        Column(Modifier.weight(1f)){Input(if(x.e.sec)"Seconds" else "Reps",reps,true){reps=it}}
+    }
+    Gap(12);FieldLabel("Reps in reserve · optional");Effort(left){left=it}
+    if(!x.drop && a.log.getOrNull(index+1)?.drop!=true)Tick("Warm-up set",warm){warm=it}
+    Gap(10);Input("Set note",note,multi=true){note=it}
+    val ok=a.canCorrect(index,load.toDoubleOrNull()?:-1.0,reps.toIntOrNull()?:0,left)
+    if(!ok)Note("Use 0–100 kg and 1–${x.e.maxValue} counts. Each drop must be lighter than the previous set.")
+    Wide(if(x.skip)"Mark completed" else "Save correction","Check",enabled=ok){
+        a.correct(index,load.toDouble(),reps.toInt(),left,note,warm)
+        save();back()
+    }
+}
+
+fun MainActivity.deleteWorkout(a:Session)=open("Delete workout?"){
+    val list=if(a.i==-1)s.quickLogs else s.sessions
+    val index=list.indexOfFirst {it===a}
+    Note("Remove ${a.logged().size.quantity("set")} from ${a.date.date("d MMM yyyy")} and recalculate records."+
+        if(a.i>=0)" This will reopen the scheduled day." else "")
+    Wide("Delete workout",primary=false,enabled=index>=0){
+        list.removeAt(index)
+        save();go(1,2)
+        open("Workout removed"){
+            Wide("Undo deletion","Undo2"){
+                list.add(index,a);save();go(1,2);review(a)
+            }
+            Wide("Done",primary=false){back()}
+        }
+    }
+}

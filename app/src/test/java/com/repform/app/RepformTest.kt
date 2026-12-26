@@ -6,6 +6,36 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun editsRecalculateChronologicalRecordsAndRespectDrops(){
+        val s=Store()
+        val e=exercises.getValue("floor")
+        s.logLift(e,today(),80.0,5,1,-1)
+        s.logLift(e,today().add(-1),10.0,10,1,-1)
+        val a=s.quickLogs.first()
+        assertTrue(s.records().any {it.kind=="Heaviest lift"})
+        assertTrue(s.recordAlert(a.log.first())!!.startsWith("Heaviest"))
+        a.correct(0,8.0,5,-1,"setup",false)
+        assertTrue(s.records().isEmpty())
+        assertEquals(80.0,a.volume(),0.0)
+        assertEquals(8.0,s.nextLift(e.id).kg,0.0)
+        assertEquals("setup",backup(gson.toJson(s)).quickLogs.first().log.first().note)
+        val live=Session(0,s.lineup(0),pos=1)
+        live.record(false);live.addDrop(5.0,8,1)
+        assertFalse(live.canCorrect(0,4.0,10,2))
+        assertFalse(live.canCorrect(1,9.0,8,2))
+    }
+    @Test fun unknownEffortDoesNotAuthorizeProgression(){
+        val s=Store()
+        val a=Session(0,mutableListOf(s.guide("floor")),date=today())
+        a.item.value=12
+        repeat(a.total()){a.record(false)}
+        s.sessions+=a
+        assertTrue(a.log.all {it.rir==-1})
+        s.logLift(a.item.e,today(),1.0,5,1,0)
+        assertEquals(4.0,s.guide("floor").kg,0.0)
+        s.logLift(exercises.getValue("plank"),today(),0.0,30,1,-1)
+        assertEquals(30,backup(gson.toJson(s)).quickLogs.last().log.single().value)
+    }
     @Test fun calendarCountsUseSingularOnlyForOne(){
         assertEquals("0 sets",0.quantity("set"))
         assertEquals("1 day",1.quantity("day"))
@@ -308,13 +338,14 @@ class RepformTest {
         val s=Store()
         val a=Session(0,mutableListOf(s.guide("floor")),date=today())
         a.item.value=12
+        a.rir=2
         a.record(false)
         a.item.kg=7.0
         a.record(true)
         assertEquals(96.0,a.volume(),0.0)
         a.undo()
         a.item.kg=4.0
-        a.record(false);a.record(false)
+        a.rir=2;a.record(false);a.rir=2;a.record(false)
         assertEquals(-1,a.next())
         s.sessions+=a
         assertEquals(4.2,s.guide("floor").kg,0.001)

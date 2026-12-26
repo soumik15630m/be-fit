@@ -29,6 +29,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Train → History** searches workouts, dates, exercises and notes. Open a workout to correct an earlier set, add a note, restore a skip or remove the workout with immediate undo. Use the lineup menu to edit active sets. For a timed or bodyweight quick log, open the exercise and choose **Log sets now**.
+- **Personal records** tracks heavier lifts, set volume, reps at a load and timed holds in chronological order. First attempts establish a baseline. Warm-ups and drops count toward volume but stay out of progression and records. Effort starts blank. A quick log supplies a starting point until a regular workout exists.
+
 - After allowing notifications, use **Profile → Workout alarm → Test alarm notification** to check feedback without changing the saved schedule.
 
 - **Profile → Health Connect** uses the Android 14+ system service. Grant each permission separately and tap Read or Sync. Today's aggregate step total is displayed separately and kept out of local records. Sync shares the last 30 days of finished, timed workouts or sensor-counted walks using stable IDs. Workout timing uses active duration from the start time. Walk durations use logged minutes. Quick logs, notes, individual sets, photos and measurements stay private. Remove shared records or revoke access in Health Connect.
