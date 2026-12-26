@@ -93,6 +93,7 @@ class Updater(private val c:MainActivity){
         var enabled by remember { mutableStateOf(prefs.getBoolean("auto",false)) }
         Detail("Installed version","${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         if(installedNotes.isNotBlank())Note("What changed in this version\n"+installedNotes)
+        else if(BuildConfig.VERSION_CODE==10)Note("New in 2.0 · Screen-off rest alerts, safer walk recovery, Hindi and Bengali on phone and Wear OS, spoken set entry and optional offline language packs.")
         else if(BuildConfig.VERSION_CODE==9)Note("New in 1.8 · Phone steps, optional GPS and heart rate, Wear OS, barcode and nutrition scans, private partner training, photo locks, voice sets, desktop planning, themes and units.")
         else if(BuildConfig.VERSION_CODE==8)Note("New in 1.7 · Training blocks, repeat slots, per-set targets, circuits, separate sides, walk goals, widget actions, interval timers and a private camera.")
         else if(BuildConfig.VERSION_CODE==7)Note("New in 1.6 · Equipment profiles, custom Today cards, planned meals, named reminders, weekly habits, photo comparisons and backdated sessions.")

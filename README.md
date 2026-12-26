@@ -22,10 +22,10 @@ On the signing PC, set `JAVA_HOME` and `ANDROID_HOME` for the JDK and Android SD
 
 ```powershell
 .\gradlew.bat testReleaseUnitTest lintRelease
-.\scripts\build-release.ps1 -BuildNumber 1 -ReleaseName 1.0.0
+.\scripts\build-release.ps1 -BuildNumber 10 -ReleaseName 2.0.0
 ```
 
-The signed APKs are `Repform-1.apk` and `Repform-Wear-1.apk` under `app/build/distributions/1/`. Save `mapping.txt` and `wear-mapping.txt` privately for retracing crash reports. Publish only the APKs.
+The signed APKs are `Repform-10.apk` and `Repform-Wear-10.apk` under `app/build/distributions/10/`. Save `mapping.txt` and `wear-mapping.txt` privately for retracing crash reports. Publish only the APKs.
 
 The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.dpapi` files. The password file is protected by Windows DPAPI for the current user. Keep a separate secure backup of the keystore and its password before moving computers or resetting Windows. Copying the encrypted password file alone does not provide portable recovery.
 

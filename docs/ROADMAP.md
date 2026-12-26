@@ -4,9 +4,18 @@ The 272 requests below preserve the order and wording of the 1.2.0 review. Refer
 
 Implemented 258 · Verified 2 · Partial 0 · Open 0 · Verify 9 · Deferred 3
 
-**Implemented** means the feature is available in the current source. Changes after 1.8.0 are unreleased. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
+**Implemented** means the feature is available in 2.0.0. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
 
-### Unreleased changes
+### Changes in 2.0.0
+
+- Rest countdowns support a protected Skip action with the screen off. Interrupted walks resume from the last reliable reading and ignore old sensor batches and commands.
+- Choose Hindi or Bengali in setup or Profile. Exercise instructions, food search, timer cues and watch controls work without a pack. Optional packs translate additional phone text on device.
+- Phone updates use `Repform-10.apk`. Install `Repform-Wear-10.apk` separately on a compatible watch.
+
+### Checks for 2.0.0
+
+- Both R8 APKs use version code 10 and retain the 1.8.0 signing certificate. Phone debug and release each passed 132 tests. Release lint reported no errors, six phone warnings and no watch findings.
+- Phone APK SHA-256 is `6d536e219bb92a30786807ee2944d237fc190f2c7a7e37cfc3e3c8fe407ab67f`. Watch APK SHA-256 is `90dd8a5345f3ff2167f7f370269a3d7d2b337655c29f34622cc992414a116299`.
 
 - The screen-off rest test exercises both notification actions without an open activity. Run the `LockScreenChecks` instrumentation with `-e disposable yes` on a disposable Android 14 emulator with the screen off, notifications enabled and precise alarm access. It checks the 15-second extension, stale taps, protected Skip and a full 90-second alert.
 - To repeat the walk check, use the same instrumentation with `-e scenario walk` and launch Repform after the test exits. Save should record 80 steps and one minute. Repeat with Discard and reopen. The fixture cannot verify live motion events.
