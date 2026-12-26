@@ -56,11 +56,12 @@ class MainActivity:ComponentActivity() {
     val modals=mutableStateListOf<Modal>()
     val updates=Updater(this)
     val healthPermission=registerForActivityResult(RequestPermission()){allowed->
-        msg(if(allowed)"Access granted. Tap Read or Sync to continue." else "Health Connect access was not granted.")
+        if(allowed)msg("Access granted. Tap Read or Sync to continue.")
+        else if(::s.isInitialized)permissionHelp("Health Connect access was denied. Local logs still work. You can manage individual permissions from Profile → Health Connect.")
         revision++
     }
     val alarmPermission=registerForActivityResult(RequestPermission()){allowed->
-        if(!allowed)msg("Allow notifications in Android settings to hear your alarm")
+        if(!allowed && ::s.isInitialized)permissionHelp("Notifications are off. Workout timers remain visible in Repform, but background alerts may be silent.")
         revision++
     }
     private val data by lazy { AtomicFile(File(filesDir,"repform.json")) }
@@ -101,7 +102,7 @@ class MainActivity:ComponentActivity() {
         if(pic!=null){s.pics+=pic;save()}else msg("Choose a JPG, PNG or WebP image.")
     }}
     private val permissions=registerForActivityResult(RequestMultiplePermissions()){
-        if(canTrack())startWalk() else msg("Allow physical activity to count steps. You can also log minutes manually.")
+        if(canTrack())startWalk() else if(::s.isInitialized)permissionHelp("Allow physical activity to count steps. Use a timer-only walk or log minutes manually without this permission.")
     }
     fun track(){
         if(stepSensor()==null){msg("No step sensor detected. Log minutes manually.");return}
@@ -109,7 +110,17 @@ class MainActivity:ComponentActivity() {
             if(Build.VERSION.SDK_INT>=29 && !canTrack())add(Manifest.permission.ACTIVITY_RECOGNITION)
             if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        if(needed.isEmpty())startWalk() else permissions.launch(needed.toTypedArray())
+        if(needed.isEmpty())startWalk() else open("Count steps while walking"){
+            Note("Motion access counts steps using the phone sensor. Notifications provide pause and stop controls while the screen is locked. No location access is needed.")
+            Wide("Continue"){back();permissions.launch(needed.toTypedArray())}
+            Link("Use a timer instead"){
+                back()
+                if(s.timedWalk==null && WalkService.current==null){
+                    s.timedWalk=Walk(now(),0,timerOnly=true,environment=s.walkMode);save()
+                }
+            }
+            Link("App settings"){systemSettings()}
+        }
     }
     private fun startWalk(){
         runCatching { startForegroundService(Intent(this,WalkService::class.java).putExtra("mode",s.walkMode).putExtra("auto",s.autoPause)) }.onFailure {msg("Unable to start walk tracking")}

@@ -6,6 +6,16 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun separateExportsFilterDatesAndOmitPrivateNotes(){
+        val s=Store()
+        s.prefs.name="Private name"
+        s.day().cardio+=Cardio("Run",23,note="Private note")
+        s.day(today().add(-1)).cardio+=Cardio("Bike",30)
+        val csv=s.sectionCsv("Activities",today(),today())
+        assertTrue("Run" in csv && "Bike" !in csv)
+        for(k in sections)assertFalse(s.sectionCsv(k,today(),today()).contains("Private"))
+        assertFalse(diagnosticText("1.5.0",35,true,true).contains("Private"))
+    }
     @Test fun dailyContextRetainsOriginalWeightAndOvernightSleep(){
         val s=Store()
         val second=ScaleReading(65.0,"15:00","Gym","After workout","")

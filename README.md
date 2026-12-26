@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Profile includes a privacy center, a training glossary and previews for single-category CSV exports. Device check can export a short report containing only the app version, Android API level, step sensor presence and notification status.
+
 - Measurements support custom centimetre fields and multiple weigh-ins. Choose a reading and save to use it for the trend. Readiness can calculate sleep across midnight and include naps, with optional personal ratings. Cardio logs include rowing, distance, intervals, elevation, resistance and intensity.
 
 - Workout review compares sessions with identical exercise order, shows timed rest for new workouts and previews a text summary with optional weights, date and profile. Body → Report → Weekly review shows volume, frequency, effort and rep ranges. Tap muscle regions for contributing sets. Exercise notes store separate Home and Gym setup fields.

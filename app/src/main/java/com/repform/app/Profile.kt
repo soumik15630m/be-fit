@@ -39,11 +39,14 @@ import android.os.Vibrator
         Entry("ShieldCheck","Device check","Offline files, storage, voices and screen lock"){c.diagnostics()}
         Entry("Weight","Exercise weights","Log sets, set defaults and see past lifts"){c.go(1,3)}
         Entry("Smartphone","Offline & updates",c.updates.summary){c.updates.show()}
+        Entry("ShieldCheck","Privacy & permissions","Storage, sharing and Android access"){c.privacy()}
+        Entry("BookOpen","Training & chart guide","Effort, sets and reading trends"){c.glossary()}
     }
     Gap(15);Panel("Your data"){
         Note("Stored on this device. Export before clearing app data, uninstalling or changing devices.")
         Entry("Download","Backups",if(c.backupDue())"Portable backup due · Tap to export" else "Automatic copies and protected exports",first=true){c.backups()}
         Entry("Upload","Restore backup","Preview, merge or replace with rollback"){c.restore()}
+        Entry("Download","Export one category","Activities, meals, recipes, routines or records"){c.exportCategory()}
         Entry("ChartColumn","Export training CSV","One row per set, with skipped sets marked"){c.trainingCSV()}
         Entry("CalendarDays","Export daily CSV","Measurements, activity, sleep and nutrition"){c.dailyCSV()}
         Entry("BookOpen","Asset licenses"){c.open("Asset licenses"){Note(c.assets.open("licenses.txt").bufferedReader().use{it.readText()})}}
@@ -74,6 +77,7 @@ fun MainActivity.diagnostics()=open("Device check"){
     Detail("Step sensor",stepSensor()?.name?:"Unavailable")
     Detail("Physical activity",if(canTrack())"Allowed" else "Permission needed")
     Detail("Offline English voices",voice?.voices?.count {it.locale.language=="en"&&!it.isNetworkConnectionRequired}?:0)
+    Link("Preview diagnostic report"){diagnosticReport()}
     Wide("Test device feedback","Volume2",false){feedback("Repform is ready",test=true)}
     Entry("WifiOff","Offline & updates",first=true){updates.show()}
 }
