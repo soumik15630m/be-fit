@@ -39,6 +39,7 @@ import java.util.concurrent.Executors
 
 class Modal(val title:String,val stage:Boolean,val body:@Composable ()->Unit){
     var edited=false
+    val scroll=ScrollState(0)
 }
 val LocalSheet=compositionLocalOf<Modal?> {null}
 internal val writer=Executors.newSingleThreadExecutor()
@@ -57,6 +58,15 @@ class MainActivity:ComponentActivity() {
     var preferHealth by mutableStateOf(false)
     var fullscreen by mutableStateOf(false)
     val modals=mutableStateListOf<Modal>()
+    val pageScroll=mutableMapOf<Pair<Int,Int>,ScrollState>()
+    val lastTab=mutableMapOf<Int,Int>()
+    val libraryFilters=mutableStateMapOf<String,String>()
+    var historyQuery by mutableStateOf("")
+    var weightQuery by mutableStateOf("")
+    var weightFilter by mutableIntStateOf(0)
+    val libraryQuery=mutableStateOf("")
+    val libraryFilter=mutableIntStateOf(0)
+    var calendarReturn by mutableStateOf<Modal?>(null)
     val updates=Updater(this)
     val healthPermission=registerForActivityResult(RequestPermission()){allowed->
         if(allowed)msg("Access granted. Tap Read or Sync to continue.")
@@ -246,6 +256,8 @@ class MainActivity:ComponentActivity() {
             .setPositiveButton(if(all)"Close all" else "Go back"){_,_->dismiss()}.show()
     }
     fun go(p:Int,t:Int=0,i:Int=s.current()){
+        lastTab[page]=tab
+        calendarReturn=null
         close();page=p;tab=t;idx=i;foodDate=today();if(p!=5)fullscreen=false
     }
     @Suppress("DEPRECATION")
@@ -346,8 +358,13 @@ class MainActivity:ComponentActivity() {
         val insets=WindowInsetsControllerCompat(c.window,view)
         if(c.fullscreen)insets.hide(WindowInsetsCompat.Type.systemBars()) else insets.show(WindowInsetsCompat.Type.systemBars())
     }
-    BackHandler(c.page!=0||c.modals.isNotEmpty()||c.idx!=s.current()){
-        when { c.modals.isNotEmpty()->c.dismissSheet();c.page==5->c.pause();else->c.go(0) }
+    BackHandler(c.calendarReturn!=null||c.page!=0||c.modals.isNotEmpty()||c.idx!=s.current()){
+        when { c.modals.isNotEmpty()->c.dismissSheet();c.page==5->c.pause()
+            c.calendarReturn!=null->{
+                val prior=requireNotNull(c.calendarReturn)
+                c.go(1);c.modals+=prior
+            }
+            else->c.go(0) }
     }
     Box(Modifier.fillMaxSize().background(theme.bg).systemBarsPadding().imePadding(),contentAlignment=Alignment.BottomCenter){
         if(!s.startConfirmed){
@@ -355,7 +372,7 @@ class MainActivity:ComponentActivity() {
         }else {
             Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
                 key(c.page,c.tab){
-                    Column(Modifier.widthIn(max=652.dp).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())){
+                    Column(Modifier.widthIn(max=652.dp).fillMaxWidth().weight(1f).verticalScroll(c.pageScroll.getOrPut(c.page to c.tab){ScrollState(0)})){
                         if(c.page!=5)Header()
                         Column(Modifier.fillMaxWidth().padding(horizontal=if(c.page==5)12.dp else 16.dp)){
                             when(c.page){0->Home();1->Training();2->Body();3->Nutrition();4->Profile();5->Player()}
@@ -400,7 +417,7 @@ fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.cu
                 H(modal?.title?:"Choose your start date",Modifier.weight(1f),21)
                 if(!initial)Round("X",label=if(c.modals.size>1)"Close all screens" else "Close"){c.dismissSheet(true)}
             }
-            Column(Modifier.fillMaxWidth().weight(1f,fill=false).verticalScroll(rememberScrollState()).padding(bottom=24.dp)){
+            Column(Modifier.fillMaxWidth().weight(1f,fill=false).verticalScroll(modal?.scroll?:rememberScrollState()).padding(bottom=24.dp)){
                 CompositionLocalProvider(LocalSheet provides modal){
                     if(modal==null)Setup() else modal.body()
                 }

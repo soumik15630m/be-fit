@@ -6,6 +6,15 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun dashboardOrderingDoesNotHideCalendarPreviews(){
+        val s=Store()
+        assertEquals("Steps",s.dashboard(true,false).first())
+        s.cardOrder=listOf("Protein","Water","Workout")
+        s.hiddenCards=setOf("Workout")
+        val copy=backup(gson.toJson(s))
+        assertEquals(listOf("Protein","Water"),copy.dashboard(false,false))
+        assertTrue("Workout" in copy.dashboard(false,true))
+    }
     @Test fun shortSessionsKeepPairsAndLocalSorenessStaysLocal(){
         val s=Store()
         s.dayRoutines[0]=listOf(Move("floor",3,8,10,pair=true),Move("row",2,8,10),Move("calf",3,8,10))

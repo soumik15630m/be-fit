@@ -133,6 +133,7 @@ fun MainActivity.tools()=open("Timers"){
     }
     a.partner()?.let {Txt("Superset · "+it.e.name,14,true,theme.accent)}
     if(s.compactLog){
+        Tick("Keep keypad open between sets",s.keepKeypad){s.keepKeypad=it;c.save()}
         SetTable(a)
         return
     }

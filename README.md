@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Customize Today lets you pin, hide and reorder cards. Training keeps search filters, page positions and the selected tab during navigation. Back from a calendar preview returns to the selected date. In Set table, enable Keep keypad open for repeated one-handed entry.
+
 - In exercise details, exclude a movement or pick a preferred replacement. The player ranks alternatives by family, movement and shared muscles, showing revised targets. Mark soreness by side in Readiness. Before starting, set a time budget and pin exercises to keep pairs together.
 
 - First launch offers the original plan, a personalized first week, your own routines, activity-only logging, a disposable sample session or restore. Set days, time, goal, experience and equipment before accepting a preview. Revisit practice from Personal settings. Use Train to activate the plan later.

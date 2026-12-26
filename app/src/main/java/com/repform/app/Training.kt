@@ -70,7 +70,7 @@ import kotlin.math.*
         1->Library()
         3->Weights()
         else->Panel("Workout history",right={Round("Download"){c.trainingCSV()}}){
-            var query by remember {mutableStateOf("")}
+            var query by c::historyQuery
             Input("",query,hint="Exercise, date, workout or notes"){query=it}
             Link("Personal records","Trophy"){c.recordBook()}
             val log=historyResults(s,query)
@@ -92,10 +92,10 @@ import kotlin.math.*
 }
 @Composable fun Library(swap:Boolean=false){
     val c=app
-    var q by remember { mutableStateOf("") }
-    var f by remember { mutableIntStateOf(0) }
+    var q by if(swap)remember {mutableStateOf("")} else c.libraryQuery
+    var f by if(swap)remember {mutableIntStateOf(0)} else c.libraryFilter
     Input("",q,hint="Find an exercise or muscle"){q=it}
-    val filters=remember {mutableStateMapOf<String,String>()}
+    val filters=if(swap)remember {mutableStateMapOf<String,String>()} else c.libraryFilters
     var expanded by remember {mutableStateOf(false)}
     Link("Filters · ${filters.size}","SlidersHorizontal"){expanded=!expanded}
     if(expanded){

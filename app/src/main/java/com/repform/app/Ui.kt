@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.*
 import java.time.LocalDate
 
@@ -190,13 +191,15 @@ internal fun String.amount(low:Double,high:Double,optional:Boolean=false):String
     if((optional && isEmpty()) || (toDoubleOrNull()?:Double.NaN) in low..high)null else "Use ${low.fmt()}–${high.fmt()}"
 internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 07:30"
 
-@Composable fun Input(label:String,value:String,number:Boolean=false,hint:String="",multi:Boolean=false,password:Boolean=false,next:Boolean=false,issue:String?=null,change:(String)->Unit){
+@Composable fun Input(label:String,value:String,number:Boolean=false,hint:String="",multi:Boolean=false,password:Boolean=false,next:Boolean=false,focusOnLoad:Boolean=false,issue:String?=null,change:(String)->Unit){
     var focused by remember { mutableStateOf(false) }
     val sheet=LocalSheet.current
     FieldLabel(label)
     var field by remember {mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(value))}
     val shown=if(field.text==value)field else field.copy(text=value,selection=TextRange(value.length),composition=null)
     val focus=LocalFocusManager.current
+    val requester=remember {androidx.compose.ui.focus.FocusRequester()}
+    if(focusOnLoad)LaunchedEffect(Unit){requester.requestFocus()}
     BasicTextField(shown,{ input->
         val it=input.text
         if(!number || it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,3})?"))){
@@ -207,7 +210,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
                 change(accepted)
             }
         } },
-        Modifier.fillMaxWidth().semantics {contentDescription=label.ifBlank {hint};if(issue!=null)error(issue)}
+        Modifier.fillMaxWidth().focusRequester(requester).semantics {contentDescription=label.ifBlank {hint};if(issue!=null)error(issue)}
             .heightIn(min=if(multi)100.dp else 47.dp).onFocusChanged {
                 if(!focused && it.isFocused && number)field=shown.copy(selection=TextRange(0,value.length))
                 focused=it.isFocused

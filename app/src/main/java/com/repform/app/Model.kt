@@ -208,6 +208,9 @@ class Store {
     var version=1
     var startConfirmed=false
     var trackOnly=false
+    var cardOrder:List<String> = emptyList()
+    var hiddenCards:Set<String> = emptySet()
+    var keepKeypad=false
     var plan=cycle(today())
     var split:List<Int> = emptyList()
     var weekStart=1

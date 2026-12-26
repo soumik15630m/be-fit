@@ -90,12 +90,15 @@ fun MainActivity.weekEditor()=open("Weekly split"){
     }
 }
 
-fun MainActivity.calendar()=open("Workout calendar"){
+fun MainActivity.calendar(){
+    var selection by mutableStateOf(LocalDate.now())
+    var view by mutableIntStateOf(0)
+    open("Workout calendar"){
     val state=app.s
-    var selection by remember {mutableStateOf(LocalDate.now())}
+    // Keep selection when a child screen is opened.
     val month=YearMonth.from(selection)
     val offset=(month.atDay(1).dayOfWeek.value-state.weekStart+7)%7
-    var view by remember {mutableIntStateOf(0)}
+
     Tabs(listOf("Month","Week","Agenda"),view,true){view=it}
     val labels=listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday")
     Choice("Start of week",labels[state.weekStart-1],labels){state.weekStart=labels.indexOf(it)+1;save()}
@@ -178,7 +181,7 @@ fun MainActivity.calendar()=open("Workout calendar"){
             missed(i)->"Missed · View workout"
             else->"Planned · View workout"
         }
-        Entry("Dumbbell",p.label+" · Day "+p.num,status,first=true){if(done!=null)review(done) else go(0,i=i)}
+        Entry("Dumbbell",p.label+" · Day "+p.num,status,first=true){if(done!=null)review(done) else {val prior=modals.last();go(0,i=i);calendarReturn=prior}}
     }
     state.days[day]?.let {d->d.cardio.forEachIndexed {i,x->
         Entry("Footprints",x.kind,x.durationLabel()){editActivity(d,i)}
@@ -188,4 +191,5 @@ fun MainActivity.calendar()=open("Workout calendar"){
         Entry("CircleCheck",title,"${a.logged().size.quantity("set")} · ${a.volume().fmt()} kg",first=true){review(a)}
     }
     Link("Edit weekly split","CalendarDays"){weekEditor()}
+    }
 }

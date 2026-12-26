@@ -54,7 +54,7 @@ import java.time.LocalDate
         Row(Modifier.fillMaxWidth().padding(horizontal=8.dp,vertical=7.dp)){
             listOf("Today","Train","Body","Nutrition","Profile").forEachIndexed { i,label->
                 val color=if(c.page==i)theme.accent else Sub
-                Column(Modifier.weight(1f).height(51.dp).clickable { c.go(i) },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                Column(Modifier.weight(1f).height(51.dp).clickable { c.go(i,if(c.page==i)c.tab else c.lastTab[i]?:0) },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
                     Icon(listOf("House","Dumbbell","Activity","Apple","User")[i],22,color)
                     Gap(4);Txt(label,12,color=color)
                 }
@@ -123,7 +123,7 @@ import java.time.LocalDate
     val n=plan.type
     val done=s.done(i)
     val active=s.active?.takeIf { it.i==i }
-    val preview=i!=s.current()
+    val preview=i!=s.current() || c.calendarReturn!=null
     val list=remember(i,c.revision){s.lineup(i)}
     val customized=i in s.dayRoutines || n in s.routines || plan.named!=null
     val base=i-i%30
@@ -141,7 +141,8 @@ import java.time.LocalDate
     }
     Row(Modifier.fillMaxWidth().padding(top=20.dp,bottom=14.dp),verticalAlignment=Alignment.CenterVertically){
         Txt(title,23,true,modifier=Modifier.weight(1f),spacing=-1.28f,line=29.2f)
-        if(preview)Link("Back to today"){c.idx=s.current()}
+        if(c.calendarReturn!=null)Link("Back to calendar"){c.onBackPressedDispatcher.onBackPressed()}
+        else if(preview)Link("Back to today"){c.idx=s.current()}
         else if(width>365)Txt(plan.date.date("EEEE, d MMMM"),12,color=Sub,spacing=-.24f,modifier=Modifier.offset(y=4.dp))
     }
     val swipe=Modifier.daySwipe { c.idx=(c.idx+it).coerceIn(s.plan.indices) }
@@ -154,115 +155,132 @@ import java.time.LocalDate
         }
         MissedQueue()
     }
-    if(restDay){
-        QuickWalk()
-        Entry("HeartPulse","Recovery check-in","Up next · "+plan.date.date("EEE d MMM yyyy"),first=true){c.log("sleep")}
-        Gap(10)
-    }
-    val size=(width*.14f).roundToInt().coerceIn(52,68)
-    Box(Modifier.fillMaxWidth().heightIn(min=254.dp).clip(shape).border(1.dp,theme.line,shape).then(swipe),contentAlignment=Alignment.CenterStart){
-        Photo(n,modifier=Modifier.matchParentSize())
-        Column(Modifier.padding(horizontal=19.dp,vertical=22.dp)){
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Box(Modifier.size(23.dp,2.dp).background(theme.accent));Space(10)
-                Eyebrow("DAY "+plan.num.pad());Space(5);Txt("/ 30",12,true,Color(0xffe4e5e6),spacing=1.4f)
-            }
-            Gap(7)
-            if(plan.named!=null)Txt(plan.label,32,true,line=37f)
-            else Txt(if(n==3)"MOBILITY" else types[n].uppercase()+" DAY",size,true,modifier=Modifier.offset(x=(-3).dp),font=display,line=size*1.05f,spacing=-size*.025f)
-            val muscles=list.map { it.e.muscles.first() }.distinct().take(3).joinToString(" · ")
-            Gap(6);Txt(if(customized)muscles else focuses[n],14,color=Color(0xffe5e5e6))
-            Gap(13)
-            val gray=Color(0xffd3d5d8)
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Icon("Clock3",15,gray);Space(5)
-                val estimate=s.estimate(list.map {Move(it.id,it.sets,it.lo,it.hi,it.rest)})
-                Txt("~${(estimate+59)/60} min",13,color=gray);Space(10)
-                Box(Modifier.size(4.dp).background(Sub,CircleShape));Space(10)
-                Icon("Dumbbell",15,gray);Space(5);Txt(list.size.quantity("exercise"),13,color=gray)
-            }
-            Gap(6)
-            Txt(listOfNotNull(s.locationName(),if(s.prefs.body)"Bodyweight swaps" else null,if(s.prefs.order && !customized)"Plate order" else null,
-                if(plan.date==today() && s.day().level()>0)"Readiness adjustment" else null).joinToString(" · "),13,color=gray)
-            Gap(10)
-            Btn(if(i in s.retired)"Reopen skipped day" else if(done!=null)"Review workout" else if(active!=null)"Resume workout" else if(restDay)"Start early" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
-        }
-    }
-    Gap(12)
-    if(!restDay)QuickWalk()
-    QuickEntries()
-    Flex {
-        Link("Empty workout","Plus"){c.freeWorkout()}
-        Link("My routines","ListChecks"){c.savedList()}
-    }
-    Gap(14)
-    Box(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=16.dp,vertical=15.dp)){
-        Column {
-            Row(verticalAlignment=Alignment.CenterVertically){
-                H("30 workouts",size=if(width<=365)15 else 16);Space(10);Link("View plan"){c.go(1)}
-            }
-            Gap(5);Txt("$count / 30 completed"+if(s.prefs.quiet)"" else " · ${s.streak()} planned in a row",13,color=Sub);Gap(10);Divider();Gap(8)
-            val start=i-(i-base)%7
-            Row(Modifier.fillMaxWidth().then(swipe),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                for(j in start until min(base+30,start+7)){
-                    val selected=i==j
-                    val logged=s.done(j)!=null
-                    val color=if(selected)Dark else if(logged)theme.accent else Ink
-                    Column(Modifier.weight(1f).heightIn(min=48.dp).clip(soft)
-                        .background(if(selected)theme.accent else if(logged)theme.accent.copy(.12f) else Color.Transparent)
-                        .semantics {
-                            val status=when {logged->"Completed";j in s.retired->"Skipped";s.plan[j].date<today()->"Missed";else->"Planned"}
-                            contentDescription="${s.plan[j].date} · ${s.plan[j].label} · $status"
-                            this.selected=selected
-                        }.clickable { c.idx=j }.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                        Txt(s.plan[j].date.date("EEE"),12,color=if(selected)Color(0xff2f4025) else Sub,line=18f)
-                        Gap(1);if(logged)Icon("Check",19,color) else Txt(s.plan[j].date.date("d"),15,true,color)
+    for(card in s.dashboard(restDay,preview))key(card){
+        when(card){
+            "Workout"->{
+                val size=(width*.14f).roundToInt().coerceIn(52,68)
+                Box(Modifier.fillMaxWidth().heightIn(min=254.dp).clip(shape).border(1.dp,theme.line,shape).then(swipe),contentAlignment=Alignment.CenterStart){
+                    Photo(n,modifier=Modifier.matchParentSize())
+                    Column(Modifier.padding(horizontal=19.dp,vertical=22.dp)){
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            Box(Modifier.size(23.dp,2.dp).background(theme.accent));Space(10)
+                            Eyebrow("DAY "+plan.num.pad());Space(5);Txt("/ 30",12,true,Color(0xffe4e5e6),spacing=1.4f)
+                        }
+                        Gap(7)
+                        if(plan.named!=null)Txt(plan.label,32,true,line=37f)
+                        else Txt(if(n==3)"MOBILITY" else types[n].uppercase()+" DAY",size,true,modifier=Modifier.offset(x=(-3).dp),font=display,line=size*1.05f,spacing=-size*.025f)
+                        val muscles=list.map { it.e.muscles.first() }.distinct().take(3).joinToString(" · ")
+                        Gap(6);Txt(if(customized)muscles else focuses[n],14,color=Color(0xffe5e5e6))
+                        Gap(13)
+                        val gray=Color(0xffd3d5d8)
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            Icon("Clock3",15,gray);Space(5)
+                            val estimate=s.estimate(list.map {Move(it.id,it.sets,it.lo,it.hi,it.rest)})
+                            Txt("~${(estimate+59)/60} min",13,color=gray);Space(10)
+                            Box(Modifier.size(4.dp).background(Sub,CircleShape));Space(10)
+                            Icon("Dumbbell",15,gray);Space(5);Txt(list.size.quantity("exercise"),13,color=gray)
+                        }
+                        Gap(6)
+                        Txt(listOfNotNull(s.locationName(),if(s.prefs.body)"Bodyweight swaps" else null,if(s.prefs.order && !customized)"Plate order" else null,
+                            if(plan.date==today() && s.day().level()>0)"Readiness adjustment" else null).joinToString(" · "),13,color=gray)
+                        Gap(10)
+                        Btn(if(i in s.retired)"Reopen skipped day" else if(done!=null)"Review workout" else if(active!=null)"Resume workout" else if(restDay)"Start early" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
                     }
                 }
+                Gap(12)
             }
-        }
-        Box(Modifier.align(Alignment.TopEnd).padding(top=3.dp)){Ring(count/30f,label="${(count*100/30f).roundToInt()}%")}
-    }
-    Gap(14)
-    if(count==30)Entry("CalendarRange","Build your next 30 workouts","Use your performance history",first=true){c.generate()}
-    else if(count+(base until base+30).count {it in s.retired}==30)Link("Plan next cycle"){c.generate()}
-    if(!preview&&plan.date!=today()&&done==null&&active==null){
-        val future=plan.date>today()
-        Entry("CalendarDays",if(future)"Next up · "+plan.date.date() else "Pick up where you left off",
-            if(future)"Follow your schedule or change the date" else "Scheduled for ${plan.date.date()} · Shift remaining days",first=true){c.schedule(i)}
-    }
-    if(done==null&&active==null&&s.day().level()==2)Entry("HeartPulse","Take it easy today","One set per move suggested. Rest if needed.",first=true){c.log("sleep")}
-    Flex {
-        H("Workout lineup",size=18)
-        if(done==null && active==null)Link("Edit day","Pencil"){c.editRoutine(n,i)}
-        else Link("Exercise library",if(width>365)"BookOpen" else ""){c.go(1,1)}
-    }
-    Gap(10)
-    Column(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=14.dp)){
-        list.forEachIndexed { j,x->
-            if(j>0)Divider()
-            val logged=(done?:active)?.sets(x)?.count { !it.skip }?:0
-            Row(Modifier.fillMaxWidth().heightIn(min=82.dp).clickable(onClickLabel="View ${x.e.name}") {c.info(x.e,x)}.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
-                Thumb(x.id);Space(11)
-                Column(Modifier.weight(1f)){
-                    Txt(x.e.name,15,true);Gap(1)
-                    Txt("${x.sets} ${if(x.sets==1)"set" else "sets"} × ${x.range()}",13,color=Sub,line=19f)
-                    Txt(if(logged>0)"$logged/${x.sets} logged" else x.weight(),13,color=Sub,line=18.6f)
+            "Steps"->{
+                QuickWalk()
+                if(restDay){
+                    Entry("HeartPulse","Recovery check-in","Up next · "+plan.date.date("EEE d MMM yyyy"),first=true){c.log("sleep")}
+                    Gap(10)
                 }
-                Space(11);Icon("ChevronRight",18)
             }
+            "Quick actions"->{
+                QuickEntries()
+                Flex {
+                    Link("Empty workout","Plus"){c.freeWorkout()}
+                    Link("My routines","ListChecks"){c.savedList()}
+                }
+                Gap(14)
+            }
+            "Schedule"->{
+                Box(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=16.dp,vertical=15.dp)){
+                    Column {
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            H("30 workouts",size=if(width<=365)15 else 16);Space(10);Link("View plan"){c.go(1)}
+                        }
+                        Gap(5);Txt("$count / 30 completed"+if(s.prefs.quiet)"" else " · ${s.streak()} planned in a row",13,color=Sub);Gap(10);Divider();Gap(8)
+                        val start=i-(i-base)%7
+                        Row(Modifier.fillMaxWidth().then(swipe),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                            for(j in start until min(base+30,start+7)){
+                                val selected=i==j
+                                val logged=s.done(j)!=null
+                                val color=if(selected)Dark else if(logged)theme.accent else Ink
+                                Column(Modifier.weight(1f).heightIn(min=48.dp).clip(soft)
+                                    .background(if(selected)theme.accent else if(logged)theme.accent.copy(.12f) else Color.Transparent)
+                                    .semantics {
+                                        val status=when {logged->"Completed";j in s.retired->"Skipped";s.plan[j].date<today()->"Missed";else->"Planned"}
+                                        contentDescription="${s.plan[j].date} · ${s.plan[j].label} · $status"
+                                        this.selected=selected
+                                    }.clickable { c.idx=j }.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                                    Txt(s.plan[j].date.date("EEE"),12,color=if(selected)Color(0xff2f4025) else Sub,line=18f)
+                                    Gap(1);if(logged)Icon("Check",19,color) else Txt(s.plan[j].date.date("d"),15,true,color)
+                                }
+                            }
+                        }
+                    }
+                    Box(Modifier.align(Alignment.TopEnd).padding(top=3.dp)){Ring(count/30f,label="${(count*100/30f).roundToInt()}%")}
+                }
+                Gap(14)
+                if(count==30)Entry("CalendarRange","Build your next 30 workouts","Use your performance history",first=true){c.generate()}
+                else if(count+(base until base+30).count {it in s.retired}==30)Link("Plan next cycle"){c.generate()}
+                if(!preview&&plan.date!=today()&&done==null&&active==null){
+                    val future=plan.date>today()
+                    Entry("CalendarDays",if(future)"Next up · "+plan.date.date() else "Pick up where you left off",
+                        if(future)"Follow your schedule or change the date" else "Scheduled for ${plan.date.date()} · Shift remaining days",first=true){c.schedule(i)}
+                }
+            }
+            "Lineup"->{
+                if(done==null&&active==null&&s.day().level()==2)Entry("HeartPulse","Take it easy today","One set per move suggested. Rest if needed.",first=true){c.log("sleep")}
+                Flex {
+                    H("Workout lineup",size=18)
+                    if(done==null && active==null)Link("Edit day","Pencil"){c.editRoutine(n,i)}
+                    else Link("Exercise library",if(width>365)"BookOpen" else ""){c.go(1,1)}
+                }
+                Gap(10)
+                Column(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=14.dp)){
+                    list.forEachIndexed { j,x->
+                        if(j>0)Divider()
+                        val logged=(done?:active)?.sets(x)?.count { !it.skip }?:0
+                        Row(Modifier.fillMaxWidth().heightIn(min=82.dp).clickable(onClickLabel="View ${x.e.name}") {c.info(x.e,x)}.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
+                            Thumb(x.id);Space(11)
+                            Column(Modifier.weight(1f)){
+                                Txt(x.e.name,15,true);Gap(1)
+                                Txt("${x.sets} ${if(x.sets==1)"set" else "sets"} × ${x.range()}",13,color=Sub,line=19f)
+                                Txt(if(logged>0)"$logged/${x.sets} logged" else x.weight(),13,color=Sub,line=18.6f)
+                            }
+                            Space(11);Icon("ChevronRight",18)
+                        }
+                    }
+                    Entry("Footprints",if(n==3)"Comfortable walk" else "Brisk walk","${walks[n]} min · Separate from lifting time","Plus"){c.log("cardio")}
+                    if(done==null && active==null)Entry("BookOpen","Exercise library"){c.go(1,1)}
+                }
+            }
+            "Check-in"->{Gap(14);CheckIn();Gap(18)}
+            "Recovery"->{
+                Panel("Recovery"){
+                    val d=s.day()
+                    Entry("HeartPulse",if(d.energy==null)"How do you feel?" else listOf("Feeling ready","Maintain your load","Keep it light")[d.level()],
+                        d.energy?.let { "$it energy · ${d.sore} soreness" }?:"Check in before training",first=true){c.log("sleep")}
+                    Entry("Activity","Muscle workload","Last 72 hours"){c.recovery()}
+                }
+            }
+            "Habits"->{Gap(18);Panel("Daily habits"){Habits()}}
+            else->ExtraToday(card)
         }
-        Entry("Footprints",if(n==3)"Comfortable walk" else "Brisk walk","${walks[n]} min · Separate from lifting time","Plus"){c.log("cardio")}
-        if(done==null && active==null)Entry("BookOpen","Exercise library"){c.go(1,1)}
     }
-    Gap(14);CheckIn();Gap(18)
-    Panel("Recovery"){
-        val d=s.day()
-        Entry("HeartPulse",if(d.energy==null)"How do you feel?" else listOf("Feeling ready","Maintain your load","Keep it light")[d.level()],
-            d.energy?.let { "$it energy · ${d.sore} soreness" }?:"Check in before training",first=true){c.log("sleep")}
-        Entry("Activity","Muscle workload","Last 72 hours"){c.recovery()}
-    }
-    Gap(18);Panel("Daily habits"){Habits()}
+    if(!preview)Link("Customize Today","SlidersHorizontal"){c.customToday()}
 }
 @Composable fun Habits(){
     val c=app

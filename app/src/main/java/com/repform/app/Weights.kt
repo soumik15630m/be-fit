@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.dp
 @Composable fun Weights() {
     val c=app
     val s=c.s
-    var query by remember { mutableStateOf("") }
-    var filter by remember { mutableIntStateOf(0) }
+    var query by c::weightQuery
+    var filter by c::weightFilter
     val recent=remember(c.revision){s.recentLifts()}
     val lifts=exercises.values.filter { e->
         e.gear>0 && e.id !in s.archived && e.matches(query) &&
@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=12.dp),horizontalArrangement=Arrangement.spacedBy(6.dp)){
         listOf("All lifts","Logged","Fixed").forEachIndexed { i,label->Chip(label,filter==i){filter=i} }
     }
-    if(lifts.isEmpty())Empty("No matching lifts")
+    if(lifts.isEmpty())Link("No matching lifts · show all"){filter=0;query=""}
     else Panel(pad=12) {
         lifts.forEachIndexed { index,e->
             if(index>0)Divider()
@@ -99,7 +99,7 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
     Gap(12);H("Set history",size=17)
     val live=state.active?.logged()?.filter {it.id==e.id}.orEmpty()
     if(live.isNotEmpty())Detail("In progress",live.joinToString(" · "){it.result()})
-    if(history.isEmpty() && live.isEmpty())Empty("No sets recorded yet")
+    if(history.isEmpty() && live.isEmpty())Link("Log first set","Plus"){quickLift(e)}
     history.asReversed().forEach { (a,sets)->
         Gap(12);Divider();Gap(10)
         Flex {
