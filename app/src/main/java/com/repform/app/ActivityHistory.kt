@@ -69,6 +69,7 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
             }
             if(x.steps>0 && x.millis()>0)add((x.steps*60000.0/x.millis()).fmt()+" steps/min")
             if(x.uncertain)add("Final sensor count uncertain")
+            x.details?.activityDetails()?.takeIf {it.isNotEmpty()}?.let {add(it)}
             x.note?.let {add(it)}
         }
         Entry("Footprints",x.kind+" · "+date.date("d MMM yyyy"),detail.joinToString("\n"),"Pencil"){editActivity(d,i)}
@@ -92,10 +93,12 @@ fun MainActivity.editActivity(day:Day,index:Int)=open("Edit activity"){
     if(x.walkId==0L || x.timerOnly){Input("Steps",count,true){count=it};Gap(10)}
     else Detail("Sensor steps",x.steps)
     Input("Distance (km) · zero if unknown",km,true){km=it}
+    val fields=remember {mutableStateMapOf<String,String>().apply {putAll(x.details.orEmpty())}}
+    if(x.kind!="Walk")CardioFields(fields)
     Gap(10);Input("Notes",note,multi=true){note=it}
     Wide("Save changes","Check",enabled=(x.walkId>0L || minutes.toIntOrNull() in 1..600) &&
         count.toIntOrNull() in 0..999999 && (km.toDoubleOrNull()?:-1.0) in 0.0..10000.0){
-        day.cardio[index]=x.copy(min=minutes.toInt(),steps=count.toInt(),distanceKm=km.toDouble(),note=note.trim().ifEmpty {null},environment=mode.takeIf {it in walkModes})
+        day.cardio[index]=x.copy(details=fields.toMap(),min=minutes.toInt(),steps=count.toInt(),distanceKm=km.toDouble(),note=note.trim().ifEmpty {null},environment=mode.takeIf {it in walkModes})
         save();back()
     }
     Link("Remove activity","Trash2",Red){

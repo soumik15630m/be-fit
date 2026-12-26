@@ -124,12 +124,18 @@ fun backup(text:String):Store{
     s.days.forEach { (date,d)->
         checkDate(date)
         require(d.values().filterNotNull().all { it in 0.0..700.0 }&&d.water>=0&&(d.sleep?:0.0) in 0.0..24.0)
-        require(d.quality in listOf("Good","Fair","Poor")&&d.energy in listOf(null,"Normal","Low","High")&&d.sore in listOf("None","Mild","Moderate","High"))
+        require(d.readings.all {it.kg in 1.0..700.0 && (it.time=="" || validClock(it.time)) &&
+            it.source.length<=100 && it.context.length<=100 && it.note.length<=2000})
+        require(d.tape.all {(k,v)->k.isNotBlank() && k.length<=100 && v in 1.0..700.0})
+        require(d.ratings.all {(k,v)->k.length<=150 && v in 1..5})
+        d.sleepTimes?.let {require(it.minutes()!=null)}
+        require(d.quality in listOf("Unrated","Good","Fair","Poor")&&d.energy in listOf(null,"Normal","Low","High")&&d.sore in listOf("None","Mild","Moderate","High"))
         d.meals.forEach(::meal)
         require(d.drinks.all {it.validDrink()} && d.drinks.sumOf {it.ml.toLong()}<=d.water.toLong())
         d.cardio.forEach {
             require((it.min>0 || it.activeMs>0) && it.min>=0 && it.activeMs>=0 && it.steps>=0 && it.kind.length<=80)
             require(it.distanceKm in 0.0..10000.0 && it.note.orEmpty().length<=2000)
+            require(it.details.orEmpty().all {(k,v)->k in cardioLabels && v.length<=100})
             require(it.environment==null || it.environment in walkModes)
         }
     }

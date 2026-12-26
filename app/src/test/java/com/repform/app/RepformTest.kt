@@ -6,6 +6,18 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun dailyContextRetainsOriginalWeightAndOvernightSleep(){
+        val s=Store()
+        val second=ScaleReading(65.0,"15:00","Gym","After workout","")
+        s.days[today()]=Day(weight=64.0).withReading(65.0,second).copy(
+            tape=mapOf("Left calf" to 40.0),sleepTimes=SleepTimes("23:00","06:30",20),ratings=mapOf("Stress" to 3))
+        val copy=backup(gson.toJson(s))
+        assertEquals(470,copy.day().sleepTimes!!.minutes())
+        assertEquals(listOf(64.0,65.0),copy.day().readings.map {it.kg})
+        assertEquals(65.0,copy.measurements("weight").single().second,0.0)
+        assertEquals(40.0,copy.tapeHistory("Left calf").single().second,0.0)
+        assertNull(SleepTimes("01:00","01:00",0).minutes())
+    }
     @Test fun countOnlyRestWhileTimerRunsAndKeepSummariesPrivate(){
         val s=Store()
         val x=s.guide("floor").copy(value=6,kg=10.0)

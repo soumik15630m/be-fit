@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Measurements support custom centimetre fields and multiple weigh-ins. Choose a reading and save to use it for the trend. Readiness can calculate sleep across midnight and include naps, with optional personal ratings. Cardio logs include rowing, distance, intervals, elevation, resistance and intensity.
+
 - Workout review compares sessions with identical exercise order, shows timed rest for new workouts and previews a text summary with optional weights, date and profile. Body → Report → Weekly review shows volume, frequency, effort and rep ranges. Tap muscle regions for contributing sets. Exercise notes store separate Home and Gym setup fields.
 
 - In the movement viewer, pinch to zoom, drag to rotate, mirror or reset the view. Compare correct and common-error poses on the same frame, then scrub or play them together. Playback speed is remembered. Reduced motion disables automatic demo playback and tempo cues.

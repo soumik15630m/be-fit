@@ -123,8 +123,9 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
                 }
                 Wide("Log sleep","Moon",false){c.log("sleep")}
             }
+            ExtraTrends(s)
             Gap(18);Panel("Measurement log"){
-                val records=s.days.filterValues {it.values().any { v->v!=null }}.toSortedMap().entries.reversed()
+                val records=s.days.filterValues {it.values().any { v->v!=null } || it.tape.isNotEmpty() || it.readings.isNotEmpty()}.toSortedMap().entries.reversed()
                 if(records.isEmpty())Empty("No measurements recorded")
                 records.forEachIndexed { i,(date,d)->
                     Entry("Ruler",date.date(),measures.keys.mapNotNull {k->d.metric(k)?.let { "${measures[k]} ${it.fmt()} ${unit(k)}" }}.joinToString(" · "),"Pencil",i==0){c.log("weight",date)}

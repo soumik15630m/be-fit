@@ -32,16 +32,19 @@ val Food.title get()=first() as String
 data class Meal(val food:Food,val g:Double,val meal:String,val time:String?=null,val quick:Boolean=false)
 data class Drink(val ml:Int,val time:String?,val type:String,val caffeine:Int=0)
 data class Cardio(val kind:String,val min:Int,val steps:Int=0,val walkId:Long=0,val activeMs:Long=0,
-    val end:Long=0,val distanceKm:Double=0.0,val note:String?=null,val timerOnly:Boolean=false,val environment:String?=null,val uncertain:Boolean=false){
+    val end:Long=0,val distanceKm:Double=0.0,val note:String?=null,val timerOnly:Boolean=false,val environment:String?=null,val uncertain:Boolean=false,
+    val details:Map<String,String>?=null){
     fun millis()=if(activeMs>0)activeMs else min*60000L
     fun durationLabel()=if(activeMs>0)clock((activeMs/1000).toInt()) else "$min min"
 }
 data class Pic(val date:String,val data:String)
 data class Day(var weight:Double?=null,var waist:Double?=null,var chest:Double?=null,var arms:Double?=null,
     var thighs:Double?=null,var hips:Double?=null,var water:Int=0,var sleep:Double?=null,
-    var quality:String="Fair",var energy:String?=null,var sore:String="None",
+    var quality:String="Unrated",var energy:String?=null,var sore:String="None",
     var h0:Boolean=false,var h1:Boolean=false,var h2:Boolean=false,var h3:Boolean=false,
     val meals:MutableList<Meal> = mutableListOf(),val cardio:MutableList<Cardio> = mutableListOf(),
+    val readings:List<ScaleReading> = emptyList(),val tape:Map<String,Double> = emptyMap(),
+    var sleepTimes:SleepTimes?=null,var ratings:Map<String,Int> = emptyMap(),
     var foodComplete:Boolean=false,val drinks:MutableList<Drink> = mutableListOf()) {
     fun values() = listOf(weight,waist,chest,arms,thighs,hips)
     fun metric(k:String) = if(k=="sleep") sleep else values()[measures.keys.indexOf(k)]

@@ -87,16 +87,41 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
         when(kind){
             "weight"->{
                 val values=remember { d.values().map { it?.fmt().orEmpty() }.toMutableStateList() }
+                var selected by remember {mutableStateOf(false)}
+                var time by remember {mutableStateOf(clockNow())}
+                var source by remember {mutableStateOf("")}
+                var context by remember {mutableStateOf("")}
+                var note by remember {mutableStateOf("")}
+                val tape=remember {mutableStateMapOf<String,String>().apply {s.tapeKeys().forEach {put(it,d.tape[it]?.fmt().orEmpty())}}}
                 measures.entries.chunked(2).forEachIndexed { r,row->
                     PairRow { row.forEachIndexed { j,(key,label)->
                         val i=r*2+j
-                        Column(Modifier.weight(1f)){Input("$label (${unit(key)})",values[i],true){values[i]=it}}
+                        Column(Modifier.weight(1f)){Input("$label (${unit(key)})",values[i],true){values[i]=it;if(i==0)selected=false}}
                     }};Gap(13)
                 }
                 Note("Use consistent conditions. For a waist estimate, measure just above the hip bones after an easy exhale.")
-                Wide("Save measurements",enabled=values.all {it.isEmpty() || (it.toDoubleOrNull()?:0.0) in 1.0..700.0}){
+                ScaleLog(d){values[0]=it.fmt();selected=true}
+                var another by remember {mutableStateOf(false)}
+                if(!selected && values[0].isNotBlank()){
+                    Tick("Record another weigh-in even at the same weight",another){another=it}
+                    Input("Reading time (HH:mm)",time){time=it}
+                    Input("Source · optional",source){source=it}
+                    Input("Context · travel, after training…",context){context=it}
+                    Input("Weigh-in note",note,multi=true){note=it}
+                }
+                TapeEditor(tape)
+                val ok=(values+tape.values).all {it.isEmpty() || (it.toDoubleOrNull()?:0.0) in 1.0..700.0} && (selected || values[0].isEmpty() || validClock(time))
+                if(!ok)Note("Use 1–700 for each measurement or leave blank. Check the time in HH:mm format.")
+                Wide("Save measurements",enabled=ok){
                     val v=values.map { it.toDoubleOrNull() }
-                    fun commit(){s.days[date]=d.copy(weight=v[0],waist=v[1],chest=v[2],arms=v[3],thighs=v[4],hips=v[5]);submit()}
+                    fun commit(){
+                        val kg=v[0]
+                        val record=if(kg!=null && !selected && (kg!=d.weight || another || source+context+note!=""))
+                            ScaleReading(kg,time,source,context,note) else null
+                        s.days[date]=d.withReading(kg,record).copy(waist=v[1],chest=v[2],arms=v[3],thighs=v[4],hips=v[5],
+                            tape=tape.filterValues {it.isNotEmpty()}.mapValues {it.value.toDouble()})
+                        submit()
+                    }
                     val jumps=s.largeChanges(date,v)
                     if(jumps.isEmpty())commit() else open("Check changed measurements"){
                         Note("These values changed by at least 10%. Check the units and decimal point.")
@@ -109,19 +134,36 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
             "sleep"->{
                 var hours by remember { mutableStateOf(d.sleep?.fmt().orEmpty()) }
                 var quality by remember { mutableStateOf(d.quality) }
-                var energy by remember { mutableStateOf(d.energy?:"Normal") }
+                var energy by remember { mutableStateOf(d.energy?:"Unrated") }
+                var clock by remember {mutableStateOf(d.sleepTimes!=null)}
+                var bed by remember {mutableStateOf(d.sleepTimes?.bed?:"23:00")}
+                var wake by remember {mutableStateOf(d.sleepTimes?.wake?:"07:00")}
+                var naps by remember {mutableStateOf(d.sleepTimes?.napMinutes?.toString()?:"0")}
+                val fields=remember {mutableStateMapOf<String,Int>().apply {putAll(d.ratings)}}
+                Tick("Calculate sleep from times",clock){clock=it}
+                val times=SleepTimes(bed,wake,naps.toIntOrNull()?:-1)
+                if(clock){
+                    Note("Log on the wake date. A later bedtime means the previous evening.")
+                    Input("Bedtime (HH:mm)",bed){bed=it}
+                    Input("Wake time (HH:mm)",wake){wake=it}
+                    Input("Additional nap minutes",naps,true){naps=it}
+                    Detail("Including naps",times.minutes()?.let {(it/60.0).fmt()+" h"}?:"Check times and nap length")
+                }
                 var sore by remember { mutableStateOf(d.sore) }
                 PairRow {
-                    Column(Modifier.weight(1f)){Input("Hours slept",hours,true){hours=it}}
-                    Column(Modifier.weight(1f)){Choice("Sleep quality",quality,listOf("Good","Fair","Poor")){quality=it}}
+                    if(!clock)Column(Modifier.weight(1f)){Input("Hours slept",hours,true){hours=it}}
+                    Column(Modifier.weight(1f)){Choice("Sleep quality",quality,listOf("Unrated","Good","Fair","Poor")){quality=it}}
                 };Gap(13)
                 PairRow {
-                    Column(Modifier.weight(1f)){Choice("Energy",energy,listOf("Normal","High","Low")){energy=it}}
+                    Column(Modifier.weight(1f)){Choice("Energy",energy,listOf("Unrated","Normal","High","Low")){energy=it}}
                     Column(Modifier.weight(1f)){Choice("Soreness",sore,listOf("None","Mild","Moderate","High")){sore=it}}
                 }
                 Note("A low-energy check-in shortens unstarted workouts. Take a full rest day when needed. Changes never rewrite your logged sets.")
-                Wide("Save check-in",enabled=hours.isEmpty()||(hours.toDoubleOrNull()?:0.0) in .1..24.0){
-                    d.sleep=hours.toDoubleOrNull();d.quality=quality;d.energy=energy;d.sore=sore;submit()
+                Wellbeing(fields)
+                Wide("Save check-in",enabled=if(clock)times.minutes()!=null else hours.isEmpty()||(hours.toDoubleOrNull()?:0.0) in .1..24.0){
+                    d.ratings=fields.toMap();d.sleepTimes=times.takeIf {clock}
+                    d.sleep=if(clock)times.minutes()!!/60.0 else hours.toDoubleOrNull()
+                    d.quality=quality;d.energy=energy.takeUnless {it=="Unrated"};d.sore=sore;submit()
                 }
             }
             "cardio"->{
@@ -129,16 +171,23 @@ fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight
                 var min by remember {mutableStateOf("30")}
                 var steps by remember {mutableStateOf("")}
                 PairRow{
-                    Column(Modifier.weight(1f)){Choice("Activity",type,listOf("Walk","Bike","Run","Mobility","Other")){type=it}}
+                    Column(Modifier.weight(1f)){Choice("Activity",type,listOf("Walk","Bike","Run","Row","Mobility","Other")){type=it}}
                     Column(Modifier.weight(1f)){Input("Minutes",min,true){min=it}}
                 }
                 if(type=="Walk"){
                     Gap(10)
                     Input("Steps (optional)",steps,true){steps=it}
                 }
+                var distance by remember {mutableStateOf("")}
+                val details=remember(type){mutableStateMapOf<String,String>()}
+                if(type!="Walk"){
+                    Input("Distance (km) · optional",distance,true){distance=it}
+                    CardioFields(details)
+                }
+                val km=if(type=="Walk" || distance.isEmpty())0.0 else distance.toDoubleOrNull()?:-1.0
                 val count=if(type!="Walk" || steps.isEmpty())0 else steps.toIntOrNull()
-                Wide("Log activity",enabled=min.toIntOrNull() in 1..600 && count!=null){
-                    fun add(){d.cardio+=Cardio(type,min.toInt(),requireNotNull(count),environment=if(type=="Walk")s.walkMode else null);submit()}
+                Wide("Log activity",enabled=min.toIntOrNull() in 1..600 && count!=null && km in 0.0..10000.0){
+                    fun add(){d.cardio+=Cardio(type,min.toInt(),requireNotNull(count),distanceKm=km,details=details.toMap(),environment=if(type=="Walk")s.walkMode else null);submit()}
                     if((count?:0)>0 && (d.steps()>0 || healthSteps[date]!=null || WalkService.current?.date==date))open("Check for duplicate steps"){
                         Note("You already have activity this day. Add only steps outside recorded walks. Health Connect stays separate.")
                         Wide("Add separate entry"){back();add()}
