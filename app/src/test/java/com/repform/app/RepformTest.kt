@@ -6,6 +6,18 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun repeatedWatchDeliveryIsIdempotentAcrossRestore(){
+        val s=Store()
+        val time=now()-120000
+        val set=wristEntry("00000000-0000-0000-0000-000000000001","""{"at":$time,"exercise":"curl","kg":5,"value":10}""")
+        val walk=wristEntry("00000000-0000-0000-0000-000000000002","""{"at":$time,"ms":60000,"steps":123}""")
+        s.acceptWrist(set);s.acceptWrist(walk)
+        val copy=backup(gson.toJson(s))
+        copy.acceptWrist(set);copy.acceptWrist(walk)
+        assertEquals(123,copy.day(walk.date).steps())
+        assertEquals(time,copy.quickLogs.single().start)
+        assertEquals(5.0,copy.quickLogs.single().item.kg,.001)
+    }
     @Test fun labelPreviewChecksCodesAndKeepsUnknownFieldsBlank(){
         assertTrue(validProductCode("4006381333931"))
         assertFalse(validProductCode("4006381333930"))

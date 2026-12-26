@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Install the separately signed Repform-Wear APK on a paired Wear OS watch. Log individual sets, choose rest seconds and use wrist walk controls with a watch step counter. Allow notifications and motion first. Background rest cues may be delayed. Google Play services Wearable 20.0.1 queues transfers offline. After reconnecting open Profile → Wear OS on the phone, check records and import or skip. Phone OTA only selects the phone APK.
+
 - Nutrition → Scan barcode or nutrition label uses bundled Google ML Kit barcode 17.3.0 and Latin text recognition 16.0.1. Photograph the package or select an image. Link valid codes to your custom foods. Check all values and the gram serving before saving. No online product database is consulted.
 
 - Today → Partner training alternates turns with separate weights, rest timers and password-protected A/B histories. Current entries are shared on screen. Finish and save before leaving. Partner books stay separate from solo history and require explicit inclusion in portable exports. Keep both passwords safe.

@@ -27,12 +27,14 @@ try {
     $env:REPFORM_KEY_PASSWORD = $env:REPFORM_PASSWORD
     [Array]::Clear($passwordBytes, 0, $passwordBytes.Length)
 
-    & .\gradlew.bat --no-daemon :app:assembleRelease "-PbuildNumber=$BuildNumber" "-PreleaseName=$ReleaseName"
+    & .\gradlew.bat --no-daemon :app:assembleRelease :wear:assembleRelease "-PbuildNumber=$BuildNumber" "-PreleaseName=$ReleaseName"
     if ($LASTEXITCODE -ne 0) { throw 'Gradle release build failed.' }
     $output = New-Item -ItemType Directory -Force -Path "app/build/distributions/$BuildNumber"
     Copy-Item -LiteralPath 'app/build/outputs/apk/release/app-release.apk' -Destination (Join-Path $output.FullName "Repform-$BuildNumber.apk")
     Copy-Item -LiteralPath 'app/build/outputs/mapping/release/mapping.txt' -Destination $output.FullName
-    Write-Output "Signed APK and R8 mapping saved in $($output.FullName)"
+    Copy-Item -LiteralPath 'wear/build/outputs/apk/release/wear-release.apk' -Destination (Join-Path $output.FullName "Repform-Wear-$BuildNumber.apk")
+    Copy-Item -LiteralPath 'wear/build/outputs/mapping/release/mapping.txt' -Destination (Join-Path $output.FullName "wear-mapping.txt")
+    Write-Output "Signed phone and watch APKs and R8 mappings saved in $($output.FullName)"
 } finally {
     foreach ($name in $original.Keys) {
         # PowerShell coerces $null to an empty string for this .NET overload.

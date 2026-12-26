@@ -11,6 +11,7 @@ fun backup(text:String):Store{
     for(k in listOf("days","custom","prefs"))require(obj[k].isJsonObject)
     val s=gson.fromJson(obj,Store::class.java)
     s.clockOffset=0;s.clockBoot=-1 // Device clock anchors cannot travel with a backup.
+    require(s.watchReceipts.all {it.length==36})
     require(s.partnerBooks.all {(key,v)->key in listOf("A","B") && v.startsWith("Repform-locked-1.")})
     require(s.stepGoal in 0..999999 && s.weeklyMinutes in 0..10080 && s.strideCm in 0..250)
     require(s.walkMode in walkModes && s.walkGoal?.valid()!=false)
