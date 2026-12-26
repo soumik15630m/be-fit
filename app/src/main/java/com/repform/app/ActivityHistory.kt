@@ -52,7 +52,7 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
     if(auto)Note("Time beyond one minute without a new step is excluded. Delayed readings can reduce measured time. Timer-only walks pause manually.")
     Wide("Save preferences","Check",enabled=goal.toIntOrNull() in 0..999999 && minutes.toIntOrNull() in 0..10080 && stride.toIntOrNull() in 0..250){
         state.walkMode=mode;state.autoPause=auto
-        state.stepGoal=goal.toInt();state.weeklyMinutes=minutes.toInt();state.strideCm=stride.toInt();save();msg("Saved")
+        state.stepGoal=goal.toInt();state.weeklyMinutes=minutes.toInt();state.strideCm=stride.toInt();saveWithMessage("Saved")
     }
     Gap(12);H("Activities")
     for((date,d) in state.days.toSortedMap().entries.reversed())for((i,x) in d.cardio.withIndex().reversed()){

@@ -99,7 +99,7 @@ fun MainActivity.saveAsRoutine(a:Session)=open("Save as routine"){
     if(!validRoutine(moves))Note("Remove duplicate exercises before saving a routine.")
     if(key in s.savedRoutines)Note("Choose a different name to keep both routines.")
     Wide("Save routine","Check",enabled=key.isNotBlank() && key !in s.savedRoutines && validRoutine(moves)){
-        s.savedRoutines[key]=moves;save();back();msg("Routine saved")
+        s.savedRoutines[key]=moves;saveWithMessage("Routine saved");back()
     }
 }
 

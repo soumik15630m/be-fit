@@ -83,7 +83,7 @@ fun MainActivity.weekEditor()=open("Weekly split"){
     if(count==0)Note("Choose at least one training day.")
     else Note("${count.quantity("workout")} per week. Replans upcoming unstarted days and new cycles. Individual lineups stay attached to their workout number. Past dates and started workouts stay in place.")
     Wide("Apply weekly split","Check",enabled=count>0){
-        s.applyWeek(week,names=names.toMap(),start=start);save();go(1);msg("Weekly split saved")
+        s.applyWeek(week,names=names.toMap(),start=start);saveWithMessage("Weekly split saved");go(1)
     }
     if(s.split.isNotEmpty() || s.rotation.isNotEmpty())Wide("Restore daily rotation","RotateCcw",false){
         s.applyWeek(emptyList());save();go(1)

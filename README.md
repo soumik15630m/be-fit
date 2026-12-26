@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- A saving indicator distinguishes pending local writes. If storage fails, free space and tap Retry before closing the app. Save confirmations follow the completed atomic write.
+
 - If a backup contains damaged log records, Repform lists the affected entries and offers a merge-only preview of the validated remainder. Recovery requires a readable file and a valid underlying plan and settings. Existing data takes priority.
 
 - Long-press the launcher icon for Walk, Workout, Water and Weigh in. Add Repform walk in Android’s Quick Settings editor to open walk controls. Starting the sensor still requires an explicit tap in the app.

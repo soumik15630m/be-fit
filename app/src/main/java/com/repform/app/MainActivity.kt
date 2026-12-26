@@ -45,6 +45,9 @@ internal val writer=Executors.newSingleThreadExecutor()
 class MainActivity:ComponentActivity() {
     lateinit var s:Store
     var revision by mutableIntStateOf(0)
+    var saving by mutableStateOf(false)
+    var failedWrite by mutableStateOf(false)
+    private var saveNumber=0L
     var page by mutableIntStateOf(0)
     var tab by mutableIntStateOf(0)
     var idx by mutableIntStateOf(0)
@@ -154,15 +157,20 @@ class MainActivity:ComponentActivity() {
                 if(log.none {it.walkId==x.walkId}){log+=x;added=true}
             }
             if(added && page!=5)walkSummary(w.date,entry)
-            save {storage.edit().remove(key).remove("end.${w.id}").apply()}
-            msg("Walk saved · ${w.steps} steps · ${entry.durationLabel()}")
+            save {
+                storage.edit().remove(key).remove("end.${w.id}").apply()
+                runOnUiThread {if(!isDestroyed)msg("Walk saved · ${w.steps} steps · ${entry.durationLabel()}")}
+            }
         }
     }
     fun export(name:String,text:String){output=text;exportFile.launch("Repform-$name")}
     fun restore()=importFile.launch(arrayOf("*/*"))
     fun addPhoto()=photo.launch("image/*")
     fun msg(text:String)=Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
+    fun saveWithMessage(message:String)=save {runOnUiThread {if(!isDestroyed)msg(message)}}
     fun save(complete:()->Unit={}){
+        val number=++saveNumber
+        saving=true
         s.active?.measureRest(s.timer)
         revision++
         syncAlarm()
@@ -172,9 +180,20 @@ class MainActivity:ComponentActivity() {
         writer.execute {
             runCatching {
                 val stream=data.startWrite()
-                try {stream.write(json.toByteArray());data.finishWrite(stream)}
-                catch(t:Throwable){data.failWrite(stream);throw t}
+                val bytes=json.toByteArray()
+                try {
+                    stream.write(bytes)
+                    stream.fd.sync()
+                    data.finishWrite(stream)
+                }catch(t:Throwable){data.failWrite(stream);throw t}
+                check(data.baseFile.length()==bytes.size.toLong())
             }.onSuccess {
+                runOnUiThread {
+                    if(!isDestroyed && saveNumber==number){
+                        saving=false
+                        failedWrite=false
+                    }
+                }
                 complete()
                 if(automaticCopies())runCatching { dailyCopy(json) }
                     .onFailure { runOnUiThread { msg("Automatic backup failed. Check storage and export manually.") } }
@@ -182,7 +201,12 @@ class MainActivity:ComponentActivity() {
                     widget=snapshot
                     applicationContext.refreshWidget(snapshot)
                 }
-            }.onFailure { runOnUiThread { msg("Storage failed. Please export a backup.") } }
+            }.onFailure { runOnUiThread {
+                if(!isDestroyed && saveNumber==number){
+                    saving=false;failedWrite=true
+                    msg("Changes not saved. Free storage and retry before closing Repform.")
+                }
+            } }
         }
     }
     fun open(title:String,stage:Boolean=false,content:@Composable ()->Unit){modals+=Modal(title,stage,content)}
@@ -325,6 +349,12 @@ class MainActivity:ComponentActivity() {
         }
         val modal=c.modals.lastOrNull()
         if(modal!=null || !s.startConfirmed)key(modal){Sheet(modal)}
+        if(c.failedWrite){
+            Flex(Modifier.align(Alignment.TopCenter).background(theme.panel).padding(horizontal=16.dp)){
+                Txt("Unsaved changes · check storage",14,true,Red,Modifier.weight(1f))
+                Link(if(c.saving)"Retrying…" else "Retry"){if(!c.saving)c.saveWithMessage("Saved")}
+            }
+        }else if(c.saving)Txt("Saving…",12,color=Sub,modifier=Modifier.align(Alignment.TopEnd).background(theme.panel,soft).padding(5.dp))
     }
 }
 fun safeToTick(c:MainActivity)=c.s.active!=null||c.s.timer!=null||WalkService.current!=null||c.s.timedWalk!=null
