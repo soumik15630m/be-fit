@@ -81,6 +81,7 @@ fun backup(text:String):Store{
             require(a.i!=-1 && !x.skip && !previous.skip && previous.slot==x.slot && x.kg>=.1 && x.kg<previous.kg)
         }}
         for(x in a.items+a.log){
+            require((x.plannedKg?:0.0) in 0.0..100.0 && (x.plannedValue?:1) in 1..3600 && (x.finish==null || x.finish in setResults))
             require(x.metres in 0.0..999999.0 && (x.restoreKg?:0.0) in 0.0..100.0)
             require(x.rest==null || x.rest in 0..900)
             require(x.note.orEmpty().length<=2000 && !(x.warmup && x.drop))

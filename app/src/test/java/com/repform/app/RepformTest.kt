@@ -6,6 +6,50 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun originalTargetsOutliveOverridesCorrectionsAndUndo(){
+        val s=Store()
+        val x=s.guide("floor")
+        val target=x.planned()
+        val a=Session(0,mutableListOf(x))
+        s.active=a
+        x.kg=9.0;x.finish="Partial reps";x.value=7
+        a.record(false)
+        assertNull(x.finish)
+        assertFalse(a.log.single().working())
+        a.correct(0,10.0,6,2,"",false)
+        assertEquals(target,backup(gson.toJson(s)).active!!.log.single().planned())
+        a.undo()
+        assertEquals("Partial reps",x.finish)
+    }
+    @Test fun timelineUsesExactSetAndRecomputesSessionVolume(){
+        val s=Store()
+        val e=exercises.getValue("floor")
+        s.logLift(e,today().add(-1),5.0,8,2,2)
+        s.logLift(e,today(),6.0,8,2,2)
+        assertEquals(1,s.records().first {it.kind=="Heaviest lift"}.ordinal())
+        assertEquals(2,s.records().first {it.kind=="Session volume"}.ordinal())
+        s.quickLogs.last().practice=true
+        assertTrue(s.records().isEmpty())
+    }
+    @Test fun legacyBackupWithPausedDropAndPhotoKeepsItsData(){
+        val s=Store()
+        s.pics+=Pic(today(),"data:image/jpeg;base64,/9j/")
+        s.cues["floor"]="seat 4"
+        s.dayRoutines[0]=listOf(exercises.getValue("floor").move())
+        val a=Session(0,mutableListOf(s.guide("floor").copy(kg=6.0)),paused=now())
+        s.active=a
+        a.record(false);a.addDrop(4.0,6,1)
+        s.timer=Timer("Rest",50.0,paused=true)
+        val legacy=com.google.gson.JsonParser.parseString(gson.toJson(s)).asJsonObject
+        legacy.remove("versions")
+        for(k in listOf("items","log"))legacy["active"].asJsonObject[k].asJsonArray.forEach {
+            it.asJsonObject.remove("plannedKg");it.asJsonObject.remove("plannedValue")
+        }
+        val copy=backup(gson.toJson(backup(legacy.toString())))
+        assertTrue(copy.active!!.paused>0 && copy.active!!.log.last().drop && copy.timer!!.paused)
+        assertNull(copy.active!!.item.planned())
+        assertEquals(s.pics,copy.pics);assertEquals(s.cues,copy.cues);assertEquals(s.dayRoutines,copy.dayRoutines)
+    }
     @Test fun templateCheckpointsSurviveRenamesAndStockResets(){
         val s=Store()
         val first=listOf(exercises.getValue("floor").move())

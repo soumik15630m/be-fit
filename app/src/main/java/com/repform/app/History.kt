@@ -15,6 +15,7 @@ fun Item.effort()=if(rir<0)"" else " · "+(if(rir==4)"4+" else rir.toString())+"
 }
 
 data class LiftRecord(val session:Session,val item:Item,val kind:String,val previous:Double,val value:Double,val unit:String){
+    fun ordinal()=session.log.filter {it.slot==item.slot}.indexOfFirst {it===item}+1
     fun description()="$kind · ${previous.fmt()} → ${value.fmt()} $unit ("+(if(value>previous)"+" else "")+(value-previous).fmt()+")"
 }
 
@@ -51,7 +52,18 @@ private class RecordBook {
 }
 fun Store.records():List<LiftRecord>{
     val book=RecordBook()
-    return trainingLog().filterNot {it.practice}.flatMap { a->a.log.flatMap {book.accept(a,it)} }
+    var best=0.0
+    return buildList {
+        for(a in trainingLog().filterNot {it.practice}){
+            a.log.forEach {addAll(book.accept(a,it))}
+            val total=a.workingVolume()
+            if(total>best){
+                val last=a.log.last {it.working() && !it.e.sec && !it.e.assisted && it.kg>0}
+                if(best>0)add(LiftRecord(a,last,"Session volume",best,total,"kg"))
+                best=total
+            }
+        }
+    }
 }
 fun Store.recordAlert(x:Item):String? {
     if(muteRecords || prefs.quiet || !x.working() || active?.practice==true)return null
@@ -102,7 +114,7 @@ fun MainActivity.recordBook()=open("Personal records"){
     }
     val hits=remember(app.revision){state.records().asReversed()}.filter {(it.item.e.name+" "+it.kind).contains(q,true)}
     if(hits.isEmpty())Empty("No matching improvements yet")
-    hits.forEach { r->Entry("Trophy",r.item.e.name,r.session.date.date("d MMM yyyy")+" · "+r.description()){review(r.session)} }
+    hits.forEach { r->Entry("Trophy",r.item.e.name+" · set "+r.ordinal(),r.session.date.date("d MMM yyyy")+" · "+r.description()){review(r.session)} }
 }
 
 fun MainActivity.editLoggedSets(a:Session)=open("Edit logged sets"){
@@ -121,6 +133,9 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
     var note by remember {mutableStateOf(x.note.orEmpty())}
     var distance by remember {mutableStateOf(x.metres.fmt())}
     var warm by remember {mutableStateOf(x.warmup)}
+    var result by remember {mutableStateOf(x.finish?:"Regular")}
+    x.planned()?.let {Detail("Original suggestion",it)}
+    Choice("Set result",result,setResults){result=it}
     PairRow {
         if(x.e.gear>0)Column(Modifier.weight(1f)){Input(x.e.loadUnit,load,true){load=it}}
         Column(Modifier.weight(1f)){Input(if(x.e.sec)"Seconds" else "Reps",reps,true){reps=it}}
@@ -134,6 +149,7 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
     Wide(if(x.skip)"Mark completed" else "Save correction","Check",enabled=ok && (distance.toDoubleOrNull()?:-1.0) in 0.0..999999.0){
         a.correct(index,load.toDouble(),reps.toInt(),left,note,warm)
         a.log[index].metres=distance.toDouble()
+        a.log[index].finish=result.takeUnless {it=="Regular"}
         save();back()
     }
 }

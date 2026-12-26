@@ -54,8 +54,20 @@ internal fun MainActivity.incrementEditor(e:Exercise)=open("Load increments"){
     }
     Link("Restore automatic increments"){s.increments.remove(e.id);save();back()}
 }
+internal val setResults=listOf("Regular","Failure","Partial reps","Assisted reps","AMRAP","Stopped early")
 @Composable internal fun SetExtras(x:Item){
     val c=app
+    x.planned()?.let {Txt("Suggested · $it · unconfirmed",13,color=Sub)}
+    Flex {
+        Link(x.finish?:"Set result","ListChecks"){
+            c.open("Set result"){
+                Note("AMRAP means as many reps as possible. Partial, assisted and early stops stay out of regular records and progression.")
+                setResults.forEach {label->Entry("Check",label,if((x.finish?:"Regular")==label)"Selected" else ""){
+                    x.finish=label.takeUnless {it=="Regular"};c.save();c.back()
+                }}
+            }
+        }
+    }
     Flex {
         Link(if(x.metres>0)"${x.metres.fmt()} m" else "Add distance","Ruler"){
             c.open("Set distance"){

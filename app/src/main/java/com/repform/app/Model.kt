@@ -122,12 +122,16 @@ fun readExercises(text:String)=catalog(text).map { r->
 
 data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
     var skip:Boolean=false,var rir:Int=-1,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false,
-    var warmup:Boolean=false,var note:String?=null,var metres:Double=0.0,var restoreKg:Double?=null) {
+    var warmup:Boolean=false,var note:String?=null,var metres:Double=0.0,var restoreKg:Double?=null,
+    val plannedKg:Double?=null,val plannedValue:Int?=null,var finish:String?=null) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
-    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")+(if(metres>0)" · ${metres.fmt()} m" else "")
-    fun working()=!skip && !drop && !warmup
+    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")+(if(metres>0)" · ${metres.fmt()} m" else "")+finish?.let {" · $it"}.orEmpty()
+    fun planned():String?=plannedValue?.let {v->
+        v.toString()+(if(e.sec)" s" else " reps")+(if(e.gear>0 && plannedKg!=null)" × "+e.loadLabel(plannedKg) else "")
+    }
+    fun working()=!skip && !drop && !warmup && finish !in listOf("Partial reps","Assisted reps","Stopped early")
     fun score()=value*(if(e.gear>0 && !e.assisted)kg else 1.0)
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
@@ -153,6 +157,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         log+=item.copy(skip=skip,rir=rir,at=now())
         item.restoreKg?.let {item.kg=it;item.restoreKg=null}
         item.metres=0.0
+        item.finish=null
         second=false
         rir=-1
         item.warmup=false
@@ -168,7 +173,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     fun addDrop(kg:Double,reps:Int,left:Int){
         val last=log.last()
         require(!last.skip && !last.warmup && last.e.gear>0 && kg>=.1 && kg<last.kg && reps in 1..last.e.maxValue && left in -1..4)
-        log+=last.copy(drop=true,kg=kg,value=reps,rir=left,at=now())
+        log+=last.copy(drop=true,finish=null,plannedKg=null,plannedValue=null,kg=kg,value=reps,rir=left,at=now())
     }
     fun undo(){
         val last=log.removeLastOrNull()?:return
@@ -177,6 +182,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         second=false
         rir=last.rir
         item.warmup=last.warmup
+        item.finish=last.finish
         item.kg=last.kg
         item.restoreKg=last.restoreKg
         item.metres=last.metres
@@ -345,7 +351,7 @@ class Store {
         if(up && kg>goal)why="All sets reached ${target.hi} with 2+ left. Try ${kg.fmt()} kg, up from ${goal.fmt()} kg."
         if(id in custom && kg!=goal)why="Requested ${goal.fmt()} kg · available ${kg.fmt()} kg with this equipment."
         if(e.assisted)why="Log assistance supplied by the machine. Less support for the same reps is progress."
-        return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest)
+        return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest,plannedKg=kg,plannedValue=value)
     }
     fun setDefault(e:Exercise,kg:Double?) {
         require(e.gear>0)

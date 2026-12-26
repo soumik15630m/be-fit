@@ -257,8 +257,20 @@ fun MainActivity.review(a:Session){
     }
 }
 @Composable fun Summary(a:Session){
+    val c=app
     Detail("Logged sets","${a.logged().size} / ${a.total()}");Detail("Lifting volume",a.volume().fmt()+" kg")
-    a.items.forEach { x->Detail(x.e.name,a.log.filter {it.slot==x.slot}.joinToString(" · "){it.result()}.ifEmpty { "—" }) }
+    a.items.forEach { x->
+        val rows=a.log.filter {it.slot==x.slot}
+        Detail(x.e.name,rows.joinToString(" · "){it.result()}.ifEmpty { "—" })
+        if(rows.any {it.planned()!=null})Link("Targets and results · ${x.e.name}"){
+            c.open(x.e.name){
+                rows.forEachIndexed {i,row->
+                    Detail("Set ${i+1} · suggested",row.planned()?:"—")
+                    Detail(if(row.skip)"Skipped" else "Confirmed",row.result()+row.effort())
+                }
+            }
+        }
+    }
     if(a.notes.isNotBlank())Note(a.notes)
 }
 fun MainActivity.record(skip:Boolean=false){
