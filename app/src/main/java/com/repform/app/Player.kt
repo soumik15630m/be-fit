@@ -102,7 +102,7 @@ fun MainActivity.tools()=open("Timers"){
         Link("Exercises","Plus"){c.manageLineup(a)}
     }
     if(a.log.any {it.skip})Txt("${a.log.count {it.skip}} skipped",13,color=Sub)
-    a.log.lastOrNull()?.takeIf { !it.skip && !it.warmup && it.kg>.1 && it.e.gear>0 }?.let {last->
+    a.log.lastOrNull()?.takeIf { !it.skip && !it.warmup && it.kg>.1 && it.e.gear>0 && !it.e.assisted }?.let {last->
         Txt("Last · ${last.e.name} · ${last.result()}",13,color=Sub)
         Link("Log a drop set","Plus"){c.dropSet(a,last)}
     }
@@ -158,7 +158,7 @@ fun MainActivity.tools()=open("Timers"){
                     val loads=listOf(0.0)+s.prefs.loads(e.gear).keys
                     val next=if(dir>0)loads.firstOrNull {it>x.kg} else loads.lastOrNull {it<x.kg}
                     if(next==null)c.msg("No other balanced load available") else x.kg=next
-                }else x.kg=(x.kg+dir*.5).coerceIn(0.0,e.limit(s.prefs))
+                }else x.kg=(round((x.kg+dir*(s.increments[e.id]?:.5))*1000)/1000).coerceIn(0.0,e.limit(s.prefs))
                 c.save()
             }
         }
@@ -171,6 +171,7 @@ fun MainActivity.tools()=open("Timers"){
             s.timer=Timer("Hold",x.value.toDouble(),if(!e.side)0 else if(a.second)2 else 1);c.save()
         }
         if(e.side)Note("Complete both sides before logging one set.")
+        SetExtras(x)
         if(!e.sec){
             Effort(a.rir){a.rir=it;c.save()}
         }

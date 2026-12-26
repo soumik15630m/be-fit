@@ -60,13 +60,20 @@ fun MainActivity.weightDetails(e:Exercise)=open(e.name){
     val state=app.s
     val history=state.history(e.id)
     val recorded=remember(app.revision){state.recentLifts()[e.id].orEmpty()}
-    val best=recorded.maxByOrNull {it.kg}
+    val work=recorded.filter {it.working()}
+    val best=if(e.assisted)work.minByOrNull {it.kg} else work.maxByOrNull {it.kg}
     val next=state.nextLift(e.id)
     val fixed=state.custom[e.id]
     var manual by remember { mutableStateOf(fixed!=null) }
     var text by remember { mutableStateOf((fixed?:next.kg).fmt()) }
-    Detail("Last set",recorded.firstOrNull()?.result()?:"—")
-    Detail("Heaviest set",best?.result()?:"—")
+    Detail("Last working set",work.firstOrNull()?.result()?:"—")
+    Detail(if(e.assisted)"Least support" else "Heaviest set",best?.result()?:"—")
+    Detail("Progression",if(fixed!=null)"Fixed" else if(e.assisted)"Assistance" else "Automatic")
+    val nextDate=state.plan.indices.filter {state.pending(it) && state.scheduledMoves(it).any {m->m.id==e.id}}.minOfOrNull {state.plan[it].date}
+    Detail("Target date",if(state.active?.items?.any {it.id==e.id}==true)"In progress" else nextDate?:"Unscheduled")
+    if(fixed!=null && fixed!=next.kg)Note("Requested ${fixed.fmt()} kg · current target ${next.kg.fmt()} kg. Check your active equipment.")
+    Link("Increment · ${(state.increments[e.id]?:.5).fmt()} kg"){incrementEditor(e)}
+    if(e.equipmentName=="Barbell")Link("Bar and plate calculator"){barEditor(next.kg)}
     Detail("Next weight",next.weight())
     Detail("Next target",next.result())
     Note(next.why)
@@ -107,14 +114,18 @@ fun MainActivity.setWeight(x:Item)=open(x.e.name){
     val e=x.e
     var text by remember { mutableStateOf(x.kg.fmt()) }
     var pin by remember { mutableStateOf(false) }
+    var once by remember {mutableStateOf(false)}
     val kg=text.toDoubleOrNull()
     Input(e.loadUnit,text,true){text=it}
     LoadOptions(e,kg){text=it.fmt()}
     Gap(10);Tick("Make this the default for every routine",pin){pin=it}
+    if(!pin)Tick("Use for this set only",once){once=it}
     val valid=(!pin && kg==0.0) || s.prefs.canUse(e,kg)
     if(!valid)Note("Choose an available weight within your ${e.limit(s.prefs).fmt()} kg limit. Zero is available for unloaded practice.")
+    else if(!pin && once)Note("The next set returns to the original target.")
     else Note("This changes the current and remaining sets. Tap Log set after each set you complete.")
     Wide("Apply weight","Check",enabled=valid){
+        x.restoreKg=if(once && !pin)x.restoreKg?:x.kg else null
         if(pin)s.setDefault(e,kg) else x.kg=requireNotNull(kg)
         save();back()
     }
@@ -128,6 +139,7 @@ fun MainActivity.quickLift(e:Exercise)=open(e.name){
     var sets by remember {mutableStateOf("1")}
     var reps by remember {mutableStateOf(target.value.toString())}
     var rir by remember {mutableIntStateOf(-1)}
+    var distance by remember {mutableStateOf("")}
     val kg=text.toDoubleOrNull()
     DateBox(date,max=today()){date=it};Gap(12)
     if(e.gear>0){
@@ -143,11 +155,13 @@ fun MainActivity.quickLift(e:Exercise)=open(e.name){
         Gap(12)
         Effort(rir){rir=it}
     }
-    val valid=kg!=null && kg in 0.0..100.0 && sets.toIntOrNull() in 1..20 && reps.toIntOrNull() in 1..e.maxValue
+    Input("Metres per set · optional",distance,true){distance=it}
+    val valid=kg!=null && kg in 0.0..100.0 && sets.toIntOrNull() in 1..20 && reps.toIntOrNull() in 1..e.maxValue &&
+        (distance.ifEmpty {"0"}.toDoubleOrNull()?:-1.0) in 0.0..999999.0
     if(!valid)Note("Use 0–100 kg, 1–20 sets and a count from 1 to ${e.maxValue}.")
     else Note("Logs $sets × $reps ${if(e.sec)"sec" else "reps"} at ${e.loadLabel(kg!!)}. Your workout plan stays on the same day.")
     Wide("Log sets","Check",enabled=valid){
-        s.logLift(e,date,requireNotNull(kg),reps.toInt(),sets.toInt(),rir)
+        s.logLift(e,date,requireNotNull(kg),reps.toInt(),sets.toInt(),rir,distance.ifEmpty {"0"}.toDouble())
         val alert=s.recordAlert(s.quickLogs.last().log.first())
         save();back();msg(alert?:"Sets logged · ${e.name}")
     }

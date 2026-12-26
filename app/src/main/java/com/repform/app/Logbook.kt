@@ -210,6 +210,7 @@ fun MainActivity.extraSet(a:Session,x:Item){
         Tick("Warm-up set",x.warmup){x.warmup=it;c.save()}
         if(e.side)Note("Complete both sides before logging.")
         if(e.gear>0)Txt(e.loadUnit,13,color=Sub)
+        SetExtras(x)
         if(e.sec && c.s.timer==null)Link("Time hold","Timer"){c.s.timer=Timer("Hold",x.value.toDouble());c.save()}
         Flex {
             Link("Undo","Undo2"){c.undo()}

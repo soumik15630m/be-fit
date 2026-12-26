@@ -6,6 +6,33 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun assistedRepsRewardLessSupportAndDoNotInflateVolume(){
+        exercises=exercises+gymCatalog().associateBy {it.id}
+        val s=Store()
+        val e=exercises.getValue("gym_apull")
+        s.logLift(e,today().add(-1),20.0,8,1,2)
+        s.logLift(e,today(),15.0,8,1,2)
+        assertEquals(0.0,s.quickLogs.last().volume(),0.0)
+        assertTrue(s.records().any {it.kind.startsWith("Least assistance") && it.value==15.0})
+        val carry=exercises.getValue("carry")
+        s.logLift(carry,today().add(-2),8.0,30,1,-1,10.0)
+        s.logLift(carry,today().add(-1),8.0,30,1,-1,15.0)
+        assertTrue(backup(gson.toJson(s)).records().any {it.kind=="Longest distance"})
+    }
+    @Test fun barInventoryAndSingleSetOverrides(){
+        val s=Store()
+        s.collarMass=1.0
+        val (total,plates)=s.platesPerSide(62.0)
+        assertEquals(62.0,total,0.0)
+        assertEquals(1,plates.sum())
+        assertEquals(62.0,s.platesPerSide(62.6).first,0.0)
+        val a=Session(0,mutableListOf(s.guide("floor").copy(kg=3.0,restoreKg=5.0)))
+        a.record(false)
+        assertEquals(5.0,a.item.kg,0.0)
+        assertEquals(3.0,a.log.single().kg,0.0)
+        a.undo()
+        assertEquals(3.0,a.item.kg,0.0)
+    }
     @Test fun pausedCalendarAndExportKeepPlanIndices(){
         val s=Store()
         val start="2026-02-01"

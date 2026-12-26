@@ -27,6 +27,9 @@ fun backup(text:String):Store{
     require(p.excludedDates.all {LocalDate.parse(it).toString()==it})
     require(p.effortMode in listOf("RIR","RPE","Off"))
     require(s.exerciseRest.all {(id,n)->id in library && n in 0..900})
+    require(s.increments.all {(id,n)->id in library && n in .01..50.0})
+    require(s.barMass in 0.0..100.0 && s.collarMass in 0.0..25.0 && s.barPlates.size in 1..10 &&
+        s.barPlates.size==s.barPairs.size && s.barPlates.all {it in .1..50.0} && s.barPairs.all {it in 0..40})
     require(s.noteHistory.all {(id,notes)->id in library && notes.all {it.length<=2200}})
     require(p.name.length<=100 && Regex("#[0-9a-fA-F]{6}").matches(p.accent))
     require(p.tempo.size==3 && p.tempo.indices.all { p.tempo[it] in (if(it==1)0 else 1)..10 })
@@ -73,6 +76,7 @@ fun backup(text:String):Store{
             require(a.i!=-1 && !x.skip && !previous.skip && previous.slot==x.slot && x.kg>=.1 && x.kg<previous.kg)
         }}
         for(x in a.items+a.log){
+            require(x.metres in 0.0..999999.0 && (x.restoreKg?:0.0) in 0.0..100.0)
             require(x.rest==null || x.rest in 0..900)
             require(x.note.orEmpty().length<=2000 && !(x.warmup && x.drop))
             require(x.id in library && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0..11)

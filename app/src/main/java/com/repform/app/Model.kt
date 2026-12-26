@@ -122,13 +122,13 @@ fun readExercises(text:String)=catalog(text).map { r->
 
 data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
     var skip:Boolean=false,var rir:Int=-1,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false,
-    var warmup:Boolean=false,var note:String?=null) {
+    var warmup:Boolean=false,var note:String?=null,var metres:Double=0.0,var restoreKg:Double?=null) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
-    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")
+    fun result()=if(skip)"Skip" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")+(if(metres>0)" · ${metres.fmt()} m" else "")
     fun working()=!skip && !drop && !warmup
-    fun score()=value*(if(e.gear>0)kg else 1.0)
+    fun score()=value*(if(e.gear>0 && !e.assisted)kg else 1.0)
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
     var notes:String="",val start:Long=now(),var breaks:Long=0,var paused:Long=0,var rir:Int=-1,
@@ -146,11 +146,13 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         else -> null
     }
     fun next()=items.indexOfFirst { sets(it).size<it.sets }
-    fun volume()=logged().filterNot { it.e.sec }.sumOf { it.kg*it.value*it.e.gear*(if(it.e.side)2 else 1) }
+    fun volume()=logged().filterNot { it.e.sec || it.e.assisted }.sumOf { it.kg*it.value*it.e.gear*(if(it.e.side)2 else 1) }
     // Return true when moving straight to the second half of a superset.
     fun record(skip:Boolean):Boolean {
         if(next()<0 || sets(item).size>=item.sets)return false
         log+=item.copy(skip=skip,rir=rir,at=now())
+        item.restoreKg?.let {item.kg=it;item.restoreKg=null}
+        item.metres=0.0
         second=false
         rir=-1
         item.warmup=false
@@ -176,6 +178,8 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         rir=last.rir
         item.warmup=last.warmup
         item.kg=last.kg
+        item.restoreKg=last.restoreKg
+        item.metres=last.metres
         item.value=last.value
     }
 }
@@ -224,6 +228,11 @@ class Store {
     val custom=mutableMapOf<String,Double>()
     val cues=mutableMapOf<String,String>()
     val exerciseRest=mutableMapOf<String,Int>()
+    val increments=mutableMapOf<String,Double>()
+    var barMass=20.0
+    var collarMass=0.0
+    var barPlates=listOf(20.0,15.0,10.0,5.0,2.5,1.25)
+    var barPairs=listOf(2,1,1,1,1,1)
     val noteHistory=mutableMapOf<String,MutableList<String>>()
     val myExercises=mutableMapOf<String,Exercise>()
     val favorites=mutableSetOf<String>()
@@ -308,7 +317,7 @@ class Store {
             ?:work.lastOrNull {it.first.i!=-1}?:work.lastOrNull())?.second.orEmpty()
         val prev=last.groupBy {it.kg}.maxWithOrNull(compareBy({it.value.size},{it.key}))?.value?.last()
         val low=adjust && day().level()>0
-        val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
+        val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom && !e.assisted
         val goal=custom[id]?:prev?.kg?:e.kg
         val limit=e.limit(prefs)
         var kg=goal.coerceAtMost(limit)
@@ -326,13 +335,15 @@ class Store {
             }
             if(kg==0.0)why="No balanced load at this weight. Rehearse unloaded or choose a replacement."
         } else if(up) {
-            kg=min(limit,round(goal*105)/100);value=target.lo
+            kg=min(limit,increments[id]?.let {round((goal+it)*1000)/1000}?: (round(goal*105)/100));value=target.lo
             why=if(kg>goal)"Optional 5% increase. Check your available plates before lifting." else "At your configured limit. Maintain control and repeat the load."
         }
         val scores=work.map { it.second.maxOf(Item::score) }
         if(!up && scores.size>=4 && scores.takeLast(3).max()<=scores.dropLast(3).max())why="Three sessions without a new best. Check technique, sleep and effort before adding load."
         if(low){value=target.lo;why="Your check-in suggests keeping this easy. Stay at a comfortable weight or take a rest."}
         if(up && kg>goal)why="All sets reached ${target.hi} with 2+ left. Try ${kg.fmt()} kg, up from ${goal.fmt()} kg."
+        if(id in custom && kg!=goal)why="Requested ${goal.fmt()} kg · available ${kg.fmt()} kg with this equipment."
+        if(e.assisted)why="Log assistance supplied by the machine. Less support for the same reps is progress."
         return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest)
     }
     fun setDefault(e:Exercise,kg:Double?) {
@@ -350,12 +361,13 @@ class Store {
         }
     }
 
-    fun logLift(e:Exercise,date:String,kg:Double,value:Int,count:Int,rir:Int) {
+    fun logLift(e:Exercise,date:String,kg:Double,value:Int,count:Int,rir:Int,metres:Double=0.0) {
+        require(metres in 0.0..999999.0)
         require(kg in 0.0..100.0 && (e.gear>0 || kg==0.0) && count in 1..20 && rir in -1..4)
         require(value in 1..e.maxValue && LocalDate.parse(date).toString() in "2000-01-01"..today())
         val stamp=if(date==today())now() else LocalDate.parse(date).atTime(java.time.LocalTime.now())
             .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val x=Item(e.id,0,count,e.lo,e.hi,kg,value,"Quick log",rir=rir,at=stamp)
+        val x=Item(e.id,0,count,e.lo,e.hi,kg,value,"Quick log",rir=rir,at=stamp,metres=metres)
         quickLogs+=Session(-1,mutableListOf(x),log=MutableList(count){x.copy()},start=stamp,date=date,rir=rir,location=locationName())
     }
     fun routine(type:Int)=routines[type]?:stockRoutine(type)
@@ -440,8 +452,18 @@ data class Walk(val id:Long,val steps:Int,val baseline:Int=-1,val date:String=to
 val Exercise.maxValue get()=if(sec)3600 else 300
 val Exercise.dumbbell get()=gear>0 && equipmentName=="Dumbbell"
 fun Exercise.limit(p:Prefs)=if(dumbbell)p.limit else 100.0
-val Exercise.loadUnit get()=if(gear==2)"Per hand (kg)" else if(dumbbell)"One dumbbell (kg)" else "Load (kg)"
+val Exercise.assisted get()=equipmentName=="Assisted"
+val Exercise.loadUnit get()=when{
+    assisted->"Assistance (kg)"
+    equipmentName=="Added weight"->"Added (kg)"
+    gear==2->"Per hand (kg)"
+    dumbbell->"One dumbbell (kg)"
+    else->"Combined load (kg)"
+}
 fun Exercise.loadLabel(kg:Double)=when {
+    assisted->kg.fmt()+" kg assistance"
+    equipmentName=="Added weight"->kg.fmt()+" kg added"
+    equipmentName=="Cardio"->"Cardio"
     gear==0 -> "Bodyweight"
     kg==0.0 -> "Unloaded"
     else -> kg.fmt()+" kg "+if(gear==2)"each" else "total"

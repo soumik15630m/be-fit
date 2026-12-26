@@ -12,7 +12,7 @@ internal fun mergeBackup(current:String,incoming:Store,selected:Set<String>):Imp
     fun compatible(id:String):Boolean{
         val e=incoming.myExercises[id]?:return true
         val local=out.myExercises[id]?:return false
-        return local.sec==e.sec && local.side==e.side && local.gear==e.gear
+        return local.sec==e.sec && local.side==e.side && local.gear==e.gear && local.assisted==e.assisted
     }
     if("Workouts" in selected){
         val seen=(out.trainingLog()+listOfNotNull(out.active)).map {it.start}.toMutableSet()

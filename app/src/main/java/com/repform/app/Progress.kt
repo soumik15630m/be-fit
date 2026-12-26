@@ -131,7 +131,20 @@ internal fun pointsByDate(series:List<Pair<String,Double>>):List<Float>{
 @Composable fun Strength(e:Exercise){
     val s=app.s
     val history=s.history(e.id)
-    Chart(history.map { (a,sets)->a.date to sets.maxOf { if(e.gear>0)it.kg else it.value.toDouble() } },if(e.gear>0)"kg" else if(e.sec)"sec" else "reps")
+    val working=history.mapNotNull {(a,sets)->sets.filter {it.working()}.takeIf {it.isNotEmpty()}?.let {a to it}}
+    if(e.gear>0){
+        Detail("Load",e.loadUnit)
+        Chart(working.map {(a,sets)->a.date to if(e.assisted)sets.minOf {it.kg} else sets.maxOf {it.kg}},"kg")
+        if(e.assisted)Note("Lower assistance means less support. Compare equal rep counts.")
+        val loads=working.flatMap {it.second}.map {it.kg}.distinct()
+        if(loads.isNotEmpty()){
+            var selected by remember(e.id,loads){mutableStateOf(loads.last())}
+            Choice("Compare at the same load",e.loadLabel(selected),loads.map {e.loadLabel(it)}){name->selected=loads.first {e.loadLabel(it)==name}}
+            Chart(working.mapNotNull {(a,sets)->sets.filter {it.kg==selected}.maxOfOrNull {it.value}?.let {a.date to it.toDouble()}},if(e.sec)"sec" else "reps")
+        }
+    }else Chart(working.map {(a,sets)->a.date to sets.maxOf {it.value.toDouble()}},if(e.sec)"sec" else "reps")
+    val distances=working.mapNotNull {(a,sets)->sets.maxOf {it.metres}.takeIf {it>0}?.let {a.date to it}}
+    if(distances.isNotEmpty()){H("Farthest set");Chart(distances,"m")}
     Note(s.guide(e.id).why)
     history.takeLast(6).reversed().forEach { (a,sets)->Detail(a.date.date(),sets.joinToString(" · "){it.result()}) }
 }

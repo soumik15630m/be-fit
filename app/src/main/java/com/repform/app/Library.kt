@@ -5,7 +5,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import java.util.UUID
 
-private val equipmentNames=listOf("Bodyweight","Dumbbell","Barbell","Machine","Cable","Kettlebell","Band","Suspension","Added weight","Cardio","Other")
+private val equipmentNames=listOf("Bodyweight","Dumbbell","Barbell","Machine","Cable","Kettlebell","Band","Suspension","Added weight","Assisted","Cardio","Other")
 val Exercise.equipmentName get()=equipment?:if(gear==0)"Bodyweight" else "Dumbbell"
 val Exercise.hasDemo get()=!id.startsWith("own_") && !id.startsWith("gym_")
 fun Exercise.matches(q:String):Boolean {
@@ -76,11 +76,11 @@ fun MainActivity.customExercise(existing:Exercise?=null,duplicate:Boolean=false,
             }
         }
         val count=value.toIntOrNull()?:0
-        val handles=if(gear=="Bodyweight")0 else if(perHand)2 else 1
+        val handles=when(gear){"Bodyweight","Cardio","Suspension","Band"->0;"Assisted","Added weight"->1;else->if(perHand)2 else 1}
         val proposed=Exercise(id,name.trim(),muscles.split(',').map {it.trim()}.filter {it.isNotEmpty()}.distinct(),
             sets.toIntOrNull()?:0,count,count,0.0,handles,(if(timed)"s" else "")+(if(side)"u" else ""),
             listOf(steps.trim()).filter {it.isNotBlank()},"","",gear,specs.toMap().mapValues {it.value.trim()}.filterValues {it.isNotEmpty()})
-        val valid=s.validExercise(proposed) && (!edit || handles==existing!!.gear)
+        val valid=s.validExercise(proposed) && (!edit || handles==existing!!.gear && proposed.assisted==existing.assisted)
         if(!valid)Note("Name, primary muscle and a valid set target are required. Keep existing logging units when editing.")
         Wide("Save exercise","Check",enabled=valid){
             s.myExercises[id]=proposed;s.activateLibrary();save();back();onSaved(proposed)
@@ -124,6 +124,8 @@ fun gymCatalog():List<Exercise>{
         "srow|Suspension row|Suspension|Back/Biceps/Core|0",
         "schest|Suspension chest press|Suspension|Chest/Triceps/Core|0",
         "wpull|Weighted pull-up|Added weight|Back/Biceps",
+        "apull|Assisted pull-up|Assisted|Back/Biceps",
+        "adip|Assisted dip|Assisted|Triceps/Chest",
         "wdip|Weighted dip|Added weight|Triceps/Chest",
         "hamstretch|Hamstring stretch|Bodyweight|Hamstrings|0|su",
         "pecstretch|Doorway chest stretch|Bodyweight|Chest/Shoulders|0|su",

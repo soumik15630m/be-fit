@@ -15,7 +15,7 @@ fun Item.effort()=if(rir<0)"" else " · "+(if(rir==4)"4+" else rir.toString())+"
 }
 
 data class LiftRecord(val session:Session,val item:Item,val kind:String,val previous:Double,val value:Double,val unit:String){
-    fun description()="$kind · ${previous.fmt()} → ${value.fmt()} $unit (+${(value-previous).fmt()})"
+    fun description()="$kind · ${previous.fmt()} → ${value.fmt()} $unit ("+(if(value>previous)"+" else "")+(value-previous).fmt()+")"
 }
 
 // Rebuild in training order so backdated corrections, deletes and restores all
@@ -32,7 +32,16 @@ private class RecordBook {
                 if(old!=null)add(LiftRecord(a,x,label,old,value,unit))
             }
         }
-        if(x.e.gear>0){
+        if(x.metres>0)track("Longest distance",x.metres,"m")
+        if(x.e.assisted){
+            val label="Least assistance · ${x.value} reps"
+            val key=x.id to label
+            val old=highs[key]
+            if(old==null || old>x.kg){
+                highs[key]=x.kg
+                if(old!=null)add(LiftRecord(a,x,label,old,x.kg,"kg"))
+            }
+        }else if(x.e.gear>0){
             track("Heaviest lift",x.kg,"kg")
             if(!x.e.sec)track("Personal best · set volume",x.score()*x.e.gear*(if(x.e.side)2 else 1),"kg")
         }
@@ -110,6 +119,7 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
     var reps by remember {mutableStateOf(x.value.toString())}
     var left by remember {mutableIntStateOf(x.rir)}
     var note by remember {mutableStateOf(x.note.orEmpty())}
+    var distance by remember {mutableStateOf(x.metres.fmt())}
     var warm by remember {mutableStateOf(x.warmup)}
     PairRow {
         if(x.e.gear>0)Column(Modifier.weight(1f)){Input(x.e.loadUnit,load,true){load=it}}
@@ -118,10 +128,12 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
     Gap(12);Effort(left){left=it}
     if(!x.drop && a.log.getOrNull(index+1)?.drop!=true)Tick("Warm-up set",warm){warm=it}
     Gap(10);Input("Set note",note,multi=true){note=it}
+    Input("Distance in metres · 0 for none",distance,true){distance=it}
     val ok=a.canCorrect(index,load.toDoubleOrNull()?:-1.0,reps.toIntOrNull()?:0,left)
     if(!ok)Note("Use 0–100 kg and 1–${x.e.maxValue} counts. Each drop must be lighter than the previous set.")
-    Wide(if(x.skip)"Mark completed" else "Save correction","Check",enabled=ok){
+    Wide(if(x.skip)"Mark completed" else "Save correction","Check",enabled=ok && (distance.toDoubleOrNull()?:-1.0) in 0.0..999999.0){
         a.correct(index,load.toDouble(),reps.toInt(),left,note,warm)
+        a.log[index].metres=distance.toDouble()
         save();back()
     }
 }

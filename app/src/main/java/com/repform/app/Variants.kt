@@ -65,7 +65,7 @@ internal fun Store.mergeProblem(source:Exercise,target:Exercise):String? {
     val both=setOf(source.id,target.id)
     return when {
         both.size!=2 || !myExercises.keys.containsAll(both) || target.id in archived->"Choose two distinct personal exercises with an active destination."
-        source.gear!=target.gear || source.sec!=target.sec || source.side!=target.side->"These exercises use different logging units."
+        source.gear!=target.gear || source.sec!=target.sec || source.side!=target.side || source.assisted!=target.assisted->"These exercises use different logging units."
         active?.items?.any {it.id in both}==true->"Finish the current workout first."
         (routines.values+savedRoutines.values+dayRoutines.values).any {ms->ms.map {it.id}.containsAll(both)}->"Remove one of these movements from the shared routine first."
         else->null

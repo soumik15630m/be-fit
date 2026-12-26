@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Exercise weights** supports adjustable increments, a one-set override, and a barbell calculator with collars and matched plate pairs. The existing 100 kg input ceiling remains. Assisted exercises record support separately from added load and exclude it from tonnage. Enter distance per set in metres for loaded carries and timed efforts. Strength charts compare reps at the same load.
+
 - **Train → Calendar** switches among month, week and agenda views. Set the week start, jump to a date or export unstarted sessions as an iCalendar file. Open a day to swap, move, skip or shift the remaining plan. **Pause program** shifts upcoming days and silences workout reminders during a break.
 - **Body → Report** compares a chosen date range against an equal prior period. The calendar week compares the same weekdays last week. Planned sets and minutes are estimates from the current templates.
 
