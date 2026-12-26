@@ -2,11 +2,13 @@
 
 The 272 requests below preserve the order and wording of the 1.2.0 review. References to current behavior describe that baseline. The first ten overlap the detailed requests. Counts describe requests, not distinct features.
 
-Implemented 33 · Partial 57 · Open 170 · Verify 9 · Deferred 3
+Implemented 33 · Verified 1 · Partial 56 · Open 170 · Verify 9 · Deferred 3
 
 **Implemented** means the feature ships in this increment. Physical device coverage is tracked separately. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
 
 ### Validation boundaries
+
+- After publication, the signed 1.2.0 updater on an Android 14 emulator found 1.3.0, downloaded and verified the public APK and launched the Android installer. Android reported version code 4 after installation. A paused workout reopened with its 10-rep set and remaining rest time. The public download matched the signed build and GitHub digest `22b3533b419eca00c795cfb004bd22e18f420a16bef81adc31657f663ec5357c`. This test used sample records and did not cover a large training history.
 
 - The signed R8 build passed 37 release unit tests. Lint reported zero errors, five version warnings and two storage estimation warnings.
 - On a temporary Android 14 emulator, a direct upgrade from signed 1.2.0 retained a 2,345-step sample log and a paused workout. The compact view opened, the timer-only walk continued across an app restart, and the daily backup verified and restored.
@@ -294,7 +296,7 @@ Implemented 33 · Partial 57 · Open 170 · Verify 9 · Deferred 3
 - **233 · Partial** — Tell me whether an update failed because of connectivity, rate limits, storage, verification, install permission or cancellation. *More failures are distinguished. Separate all storage, transport and installer errors.*
 - **234 · Implemented** — Avoid opening a surprise update dialog during a workout. Pause interruptions until the session ends.
 - **235 · Partial** — Offer “remind me later,” skip this version, a pre-update backup and brief release notes after installation. *Skip, later, notes and backup access are available. Add a post-install summary.*
-- **236 · Partial** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Verify the public installer path separately from direct signed APK upgrades.*
+- **236 · Verified** — Test the full in-app download and Android installer journey from the previous signed release with saved history and a paused workout. Public asset verification covers only part of that path. *Passed on the Android 14 emulator.*
 - **237 · Open** — Include an optional diagnostics report that strips names, photos, health values and notes. Preview the report before sharing.
 
 ## Small usability and accessibility fixes
