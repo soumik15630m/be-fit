@@ -5,9 +5,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
-    <application android:label="Repform" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:allowBackup="false">
+    <application android:label="Repform" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:allowBackup="false" android:icon="@drawable/repform"
+        android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false"/>
-        <activity android:name=".WristActivity" android:exported="true">
+        <activity android:name=".WristActivity" android:taskAffinity="com.repform.app.wrist" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

@@ -82,7 +82,7 @@ class WristActivity:Activity(){
         refresh={
             val left=store.getLong("rest",0)-SystemClock.elapsedRealtime()
             rest.text=if(left>0)"Rest ${(left+999)/1000} s" else "Ready"
-            status.text="Awaiting transfer · "+store.all.keys.count {it.startsWith("out/")}
+            status.text=getString(R.string.transfer,store.all.keys.count {it.startsWith("out/")})
         }
     }
     private fun exercises(){
@@ -101,7 +101,7 @@ class WristActivity:Activity(){
         fun adjust(key:String,unit:String,initial:Int,min:Int,max:Int,scale:Int=1,step:Int=1):()->Int{
             var v=store.getInt(key,initial).coerceIn(min,max)
             val title=label("")
-            fun update(){title.text=(if(scale==1)v.toString() else (v.toDouble()/scale).toString())+" "+unit}
+            fun update(){title.text=getString(R.string.value_unit,if(scale==1)v.toString() else (v.toDouble()/scale).toString(),unit)}
             update()
             val pair=LinearLayout(this)
             column.addView(pair,-1,-2)
