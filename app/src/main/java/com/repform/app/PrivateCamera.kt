@@ -59,7 +59,7 @@ internal fun MainActivity.privateCamera()=open("Private camera"){
     var index by remember {mutableIntStateOf(0)}
     var guides by remember {mutableStateOf(true)}
     var delayed by remember {mutableStateOf(false)}
-    key(index){
+    key(index,androidx.compose.ui.platform.LocalConfiguration.current.orientation){
         var ratio by remember {mutableStateOf<Float?>(null)}
         var reason by remember {mutableStateOf("")}
         var remaining by remember {mutableIntStateOf(0)}
