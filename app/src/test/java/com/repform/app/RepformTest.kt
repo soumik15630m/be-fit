@@ -6,6 +6,29 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun variantsStayDistinctUntilConfirmedMerge(){
+        val catalog=gymCatalog()
+        assertTrue(catalog.any {it.matches("BB RDL")})
+        assertTrue(catalog.any {it.matches("trx row")})
+        val a=catalog.first().copy(id="own_a",attributes=mapOf("Family" to "Bench","Grip" to "Narrow"))
+        val b=a.copy(id="own_b",name="Flat",attributes=mapOf("Family" to "Bench"))
+        assertEquals(a.family(),b.family())
+        assertTrue(a.matches("Narrow"))
+        assertEquals("Push",a.tags("Pattern").single())
+        val s=Store()
+        s.myExercises.putAll(listOf(a,b).associateBy {it.id})
+        s.activateLibrary()
+        s.savedRoutines["Test"]=listOf(a.move(),b.move())
+        assertNotNull(s.mergeProblem(a,b))
+        s.savedRoutines["Test"]=listOf(a.move())
+        s.logLift(a,today(),20.0,8,2,-1)
+        assertTrue(s.history(b.id).isEmpty())
+        s.mergeExercises(a,b)
+        val restored=backup(gson.toJson(s))
+        assertEquals(2,restored.history(b.id).single().second.size)
+        assertEquals(b.id,restored.savedRoutines.getValue("Test").single().id)
+        assertTrue(a.id in restored.archived)
+    }
     @Test fun protectedBackupRestoresAndRejectsWrongPasswordAndDamage(){
         val s=Store()
         s.pics+=Pic(today(),"data:image/jpeg;base64,/9j/")

@@ -5,15 +5,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import java.util.UUID
 
-private val equipmentNames=listOf("Bodyweight","Dumbbell","Barbell","Machine","Cable","Kettlebell","Band","Other")
+private val equipmentNames=listOf("Bodyweight","Dumbbell","Barbell","Machine","Cable","Kettlebell","Band","Suspension","Added weight","Cardio","Other")
 val Exercise.equipmentName get()=equipment?:if(gear==0)"Bodyweight" else "Dumbbell"
 val Exercise.hasDemo get()=!id.startsWith("own_") && !id.startsWith("gym_")
 fun Exercise.matches(q:String):Boolean {
     fun clean(v:String)=v.lowercase().filter {it.isLetterOrDigit()}
+        .replace("dumbell","dumbbell").replace("kettleball","kettlebell")
+        .replace("pressup","pushup")
     val search=clean(q)
     val initials=name.split(' ','-').mapNotNull {it.firstOrNull()}.joinToString("")
-    return search in clean(name+" "+muscles.joinToString()+" "+equipmentName) ||
-        search==clean(initials) || (id=="rdl" && search=="rdl") || search==clean(id)
+    val terms=listOf(name,equipmentName,initials,id)+muscles+attributes.orEmpty().values+aliases[id].orEmpty()
+    return terms.any {search in clean(it)} || q.trim().split(' ').all {word->
+        val key=when(clean(word)){"db"->"dumbbell";"bb"->"barbell";"kb"->"kettlebell";else->clean(word)}
+        terms.any {key in clean(it)}
+    }
 }
 
 fun Store.catalogWithCustom():Map<String,Exercise> = exercises.filterKeys {!it.startsWith("own_")}+myExercises
@@ -24,7 +29,7 @@ fun Store.validExercise(e:Exercise):Boolean=e.id.startsWith("own_") && e.name.is
     e.gear in 0..2 && e.equipment in equipmentNames && e.extra in listOf("","s","u","su") &&
     e.kg in 0.0..100.0 && (e.gear>0 || e.kg==0.0) && e.sets in 1..20 &&
     e.lo in 1..e.maxValue && e.hi in e.lo..e.maxValue && e.steps.size<=5 && e.steps.all {it.length<=2000} &&
-    e.breath.length<=2000 && e.mistake.length<=2000
+    e.breath.length<=2000 && e.mistake.length<=2000 && e.attributes.orEmpty().all {(k,v)->k in attributeKeys && v.length<=100}
 
 fun MainActivity.customExercise(existing:Exercise?=null,duplicate:Boolean=false,onSaved:(Exercise)->Unit={}){
     val edit=existing!=null && !duplicate
@@ -39,6 +44,10 @@ fun MainActivity.customExercise(existing:Exercise?=null,duplicate:Boolean=false,
         var steps by remember {mutableStateOf(existing?.steps?.joinToString(" ").orEmpty())}
         var sets by remember {mutableStateOf((existing?.sets?:3).toString())}
         var value by remember {mutableStateOf((existing?.lo?:10).toString())}
+        val specs=remember {mutableStateMapOf<String,String>().apply {
+            putAll(existing?.attributes.orEmpty())
+            if(duplicate && existing!=null)put("Family",existing.family())
+        }}
         Input("Exercise name",name,hint="Seated cable row"){name=it}
         Gap(10);Input("Muscles · primary first, comma separated",muscles,hint="Back, biceps"){muscles=it}
         Gap(10);Choice("Equipment",gear,equipmentNames){gear=it}
@@ -53,11 +62,24 @@ fun MainActivity.customExercise(existing:Exercise?=null,duplicate:Boolean=false,
             Column(Modifier.weight(1f)){Input(if(timed)"Seconds" else "Reps",value,true){value=it}}
         }
         Gap(10);Input("Setup and instructions",steps,multi=true){steps=it}
+        var more by remember {mutableStateOf(false)}
+        Link(if(more)"Hide variant details" else "Variant and search details"){more=!more}
+        if(more){
+            Note("Use the same family name to compare variants. Each keeps separate records.")
+            attributeKeys.forEach {key->
+                val options=specOptions[key]
+                if(options==null)Input(key,specs[key].orEmpty()){specs[key]=it}
+                else Choice(key,specs[key]?:"Automatic",listOf("Automatic")+options){
+                    if(it=="Automatic")specs.remove(key) else specs[key]=it
+                }
+                Gap(6)
+            }
+        }
         val count=value.toIntOrNull()?:0
         val handles=if(gear=="Bodyweight")0 else if(perHand)2 else 1
         val proposed=Exercise(id,name.trim(),muscles.split(',').map {it.trim()}.filter {it.isNotEmpty()}.distinct(),
             sets.toIntOrNull()?:0,count,count,0.0,handles,(if(timed)"s" else "")+(if(side)"u" else ""),
-            listOf(steps.trim()).filter {it.isNotBlank()},"","",gear)
+            listOf(steps.trim()).filter {it.isNotBlank()},"","",gear,specs.toMap().mapValues {it.value.trim()}.filterValues {it.isNotEmpty()})
         val valid=s.validExercise(proposed) && (!edit || handles==existing!!.gear)
         if(!valid)Note("Name, primary muscle and a valid set target are required. Keep existing logging units when editing.")
         Wide("Save exercise","Check",enabled=valid){
@@ -94,12 +116,27 @@ fun gymCatalog():List<Exercise>{
         "band|Band pull-apart|Band|Upper back/Shoulders|0",
         "mountain|Mountain climber|Bodyweight|Core/Shoulders|0",
         "deadbug|Dead bug|Bodyweight|Core|0",
-        "hanging|Hanging knee raise|Bodyweight|Core/Hips|0"
+        "hanging|Hanging knee raise|Bodyweight|Core/Hips|0",
+        "bandrow|Resistance band row|Band|Back/Biceps|0",
+        "bandwalk|Lateral band walk|Band|Glutes/Hips|0",
+        "kbpress|Kettlebell press|Kettlebell|Shoulders/Triceps|1|u",
+        "kbdead|Kettlebell deadlift|Kettlebell|Glutes/Hamstrings",
+        "srow|Suspension row|Suspension|Back/Biceps/Core|0",
+        "schest|Suspension chest press|Suspension|Chest/Triceps/Core|0",
+        "wpull|Weighted pull-up|Added weight|Back/Biceps",
+        "wdip|Weighted dip|Added weight|Triceps/Chest",
+        "hamstretch|Hamstring stretch|Bodyweight|Hamstrings|0|su",
+        "pecstretch|Doorway chest stretch|Bodyweight|Chest/Shoulders|0|su",
+        "cycle|Stationary bike|Cardio|Quads/Glutes|0|s",
+        "erg|Rowing machine|Cardio|Back/Quads|0|s",
+        "mill|Treadmill|Cardio|Quads/Calves|0|s"
     )
     return entries.map {entry->
         val parts=entry.split('|')
-        Exercise("gym_"+parts[0],parts[1],parts[3].split('/'),3,8,12,0.0,parts.getOrNull(4)?.toInt()?:1,
-            "",emptyList(),"","",parts[2])
+        val mode=parts.getOrNull(5).orEmpty()
+        val target=if(parts[2]=="Cardio")300 else if('s' in mode)30 else 8
+        Exercise("gym_"+parts[0],parts[1],parts[3].split('/'),if(target==300)1 else 3,target,maxOf(target,12),0.0,parts.getOrNull(4)?.toInt()?:1,
+            mode,emptyList(),"","",parts[2])
     }
 }
 
@@ -107,6 +144,18 @@ fun gymCatalog():List<Exercise>{
     val c=app
     val state=c.s
     val live=exercises.getValue(e.id)
+    val variants=exercises.values.filter {it.family().equals(live.family(),true)}
+    live.attributes.orEmpty().forEach {(key,value)->Detail(key,value)}
+    if(variants.size>1)Link("Compare variants","ChartColumn"){c.open(live.family()){
+        variants.forEach {v->
+            val rows=state.history(v.id).flatMap {it.second}.filter {it.working()}
+            H(v.name)
+            Note((listOf(v.equipmentName)+v.attributes.orEmpty().filterKeys {it!="Family"}.values).joinToString(" · "))
+            Detail("Working sets",rows.size)
+            Detail("Best by load × count",rows.maxByOrNull {it.score()}?.result()?:"—")
+            Detail("Latest",rows.lastOrNull()?.result()?:"—")
+        }
+    }}
     Tick("Favorite",e.id in state.favorites){
         if(it)state.favorites.add(e.id) else state.favorites.remove(e.id)
         c.save()
@@ -117,6 +166,7 @@ fun gymCatalog():List<Exercise>{
     }
     if(e.id in state.myExercises){
         val hidden=e.id in state.archived
+        if(!hidden)Link("Merge into another custom exercise"){c.mergePreview(live)}
         Link(if(hidden)"Restore to library" else "Archive · keep history","BookOpen"){
             if(hidden)state.archived.remove(e.id) else state.archived.add(e.id)
             c.save();c.back()

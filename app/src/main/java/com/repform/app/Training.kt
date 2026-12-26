@@ -83,21 +83,36 @@ import kotlin.math.*
     var q by remember { mutableStateOf("") }
     var f by remember { mutableIntStateOf(0) }
     Input("",q,hint="Find an exercise or muscle"){q=it}
+    val filters=remember {mutableStateMapOf<String,String>()}
+    var expanded by remember {mutableStateOf(false)}
+    Link("Filters · ${filters.size}","SlidersHorizontal"){expanded=!expanded}
+    if(expanded){
+        for(key in filterKeys){
+            val choices=exercises.values.flatMap {it.tags(key)}.distinct().sorted()
+            Choice(key,filters[key]?:"Any",listOf("Any")+choices){
+                if(it=="Any")filters.remove(key) else filters[key]=it
+            }
+        }
+        Link("Clear filters"){filters.clear()}
+    }
     if(!swap)Link("Create exercise","Plus"){c.customExercise {c.info(it)}}
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=14.dp),horizontalArrangement=Arrangement.spacedBy(5.dp)){
-        (listOf("All")+types+listOf("Bodyweight","Favorites","My exercises","Recent","Archived")).forEachIndexed { i,label-> Chip(label,f==i){f=i} }
+        (listOf("All")+types+listOf("Bodyweight","Favorites","My exercises","Recent","Archived","Frequent")).forEachIndexed { i,label-> Chip(label,f==i){f=i} }
     }
     val recent=remember(c.revision){c.s.trainingLog().flatMap {it.logged()}.asReversed().map {it.id}.distinct()}
+    val frequency=remember(c.revision){c.s.trainingLog().flatMap {a->a.logged().map {it.id}.distinct()}.groupingBy {it}.eachCount()}
     val items=exercises.values.filter { e->
+        filters.all {(k,v)->v in e.tags(k)} &&
         (e.id in c.s.archived)==(f==9) && (!swap||!c.s.prefs.body||e.gear==0) && e.matches(q) && when(f){
             in 1..4->c.s.routine(f-1).any {it.id==e.id}
             5->e.gear==0
             6->e.id in c.s.favorites
             7->e.id in c.s.myExercises
             8->e.id in recent
+            10->e.id in frequency
             else->true
         }
-    }.sortedBy { if(f==8)recent.indexOf(it.id) else if(it.id in c.s.favorites)0 else 1 }
+    }.sortedBy { if(f==10)-(frequency[it.id]?:0) else if(f==8)recent.indexOf(it.id) else if(it.id in c.s.favorites)0 else 1 }
     if(items.isEmpty())Empty("No exercises match")
     for(e in items)key(e.id){
         Row(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).clickable {

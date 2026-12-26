@@ -100,7 +100,8 @@ fun validRoutine(moves:List<Move>,library:Map<String,Exercise> = exercises)=move
     moves.indices.all { !moves[it].pair || moves.getOrNull(it+1)?.pair==false }
 fun cycle(start:String,c:Int=0)=MutableList(30){ Plan(listOf(0,1,2,0,1,2,3)[(it+c%3*2)%7],start.add(it),it+1,c) }
 data class Exercise(val id:String,val name:String,val muscles:List<String>,val sets:Int,val lo:Int,val hi:Int,
-    val kg:Double,val gear:Int,val extra:String,val steps:List<String>,val mistake:String,val breath:String,val equipment:String?=null) {
+    val kg:Double,val gear:Int,val extra:String,val steps:List<String>,val mistake:String,val breath:String,val equipment:String?=null,
+    val attributes:Map<String,String>?=null) {
     val sec get()='s' in extra
     val side get()='u' in extra
     val hold get()='h' in extra
