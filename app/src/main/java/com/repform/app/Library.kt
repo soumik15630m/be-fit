@@ -9,12 +9,12 @@ private val equipmentNames=listOf("Bodyweight","Dumbbell","Barbell","Machine","C
 val Exercise.equipmentName get()=equipment?:if(gear==0)"Bodyweight" else "Dumbbell"
 val Exercise.hasDemo get()=!id.startsWith("own_") && !id.startsWith("gym_")
 fun Exercise.matches(q:String):Boolean {
-    fun clean(v:String)=v.lowercase().filter {it.isLetterOrDigit()}
+    fun clean(v:String)=v.lowercase().filter {it.isLetterOrDigit() || it.category==CharCategory.NON_SPACING_MARK || it.category==CharCategory.COMBINING_SPACING_MARK}
         .replace("dumbell","dumbbell").replace("kettleball","kettlebell")
         .replace("pressup","pushup")
     val search=clean(q)
     val initials=name.split(' ','-').mapNotNull {it.firstOrNull()}.joinToString("")
-    val terms=listOf(name,equipmentName,initials,id)+muscles+attributes.orEmpty().values+aliases[id].orEmpty()
+    val terms=listOf(name,equipmentName,initials,id)+movementNames[name].orEmpty()+muscles+attributes.orEmpty().values+aliases[id].orEmpty()
     return terms.any {search in clean(it)} || q.trim().split(' ').all {word->
         val key=when(clean(word)){"db"->"dumbbell";"bb"->"barbell";"kb"->"kettlebell";else->clean(word)}
         terms.any {key in clean(it)}

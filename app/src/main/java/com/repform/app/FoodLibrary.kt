@@ -28,7 +28,7 @@ private val names=listOf("Rice bhat chawal bhaat ভাত चावल","Roti c
 private fun String.searchKey()=lowercase().replace(Regex("[ ,._-]"),"")
 internal fun Food.matchesFood(q:String):Boolean{
     val key=title.searchKey()
-    val alias=names.filter {key.startsWith(it.substringBefore(' ').lowercase())}.joinToString(" ")
+    val alias=(names.filter {key.startsWith(it.substringBefore(' ').lowercase())}+foodNames[title].orEmpty()).joinToString(" ")
     return q.trim().split(' ').all {word->word.searchKey() in key || alias.contains(word,true)}
 }
 internal fun Store.servings()=days.toSortedMap().values.flatMap {it.meals}.asReversed().filterNot {it.quick}

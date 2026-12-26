@@ -65,8 +65,8 @@ class WalkService:Service(),SensorEventListener2 {
         return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps).setContentTitle(notice(if(paused)"Repform · Walk paused" else "Repform · Walking"))
             .setContentText(notice(w.goalText()?:"${w.steps} steps","Tracking active")).setWhen(w.id+w.breaks).setUsesChronometer(!paused && !privateNotices()).setShowWhen(!privateNotices())
             .setOnlyAlertOnce(true).setOngoing(true).setContentIntent(launch)
-            .addAction(Notification.Action.Builder(null,if(paused)"Resume" else "Pause",toggle).build())
-            .addAction(Notification.Action.Builder(null,"Stop & save",finish).build()).build()
+            .addAction(Notification.Action.Builder(null,noticeLabel(if(paused)"Resume" else "Pause"),toggle).build())
+            .addAction(Notification.Action.Builder(null,noticeLabel("Stop & save"),finish).build()).build()
     }
     private val handler=Handler(Looper.getMainLooper())
     private var goalTone:ToneGenerator?=null

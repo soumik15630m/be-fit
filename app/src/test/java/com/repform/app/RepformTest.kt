@@ -6,6 +6,28 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun bothScriptsFindEveryBundledFoodAndExerciseWithoutLosingEnglish(){
+        val all=exercises.values+gymCatalog()
+        val menu=foods+catalog(File(assets,"food-sources.json").readText())
+        assertEquals(all.map {it.name}.toSet(),movementNames.keys)
+        assertEquals(menu.map {it.title}.toSet(),foodNames.keys)
+        for(lang in 1..2){
+            for(e in all){
+                val label=e.name.localLabel(lang)
+                assertNotEquals(e.name,label)
+                assertTrue(e.matches(label) && e.matches(e.name))
+                e.breath.split(" · ").filter {it.isNotBlank()}.forEach {assertNotEquals(it,it.localLabel(lang))}
+            }
+            for(food in menu){
+                val label=food.title.localLabel(lang)
+                assertNotEquals(food.title,label)
+                assertTrue(food.matchesFood(label) && food.matchesFood(food.title))
+            }
+        }
+        assertEquals("2/4 · বিশ্রাম","2/4 · Rest".localLabel(2))
+        assertEquals("चक्कर 3","Lap 3".localLabel(1))
+        assertEquals("15 পদক্ষেপ","15 steps".localLabel(2))
+    }
     @Test fun translationPreservesMeasurementsAndConfirmationWords(){
         assertFalse(canTranslate("https://example.com"))
         assertFalse(canTranslate("বাংলা"))

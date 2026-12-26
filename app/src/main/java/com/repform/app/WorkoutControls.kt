@@ -36,13 +36,13 @@ class WorkoutControls:BroadcastReceiver(){
             val open=PendingIntent.getActivity(c,ID,Intent(c,MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE)
             val n=Notification.Builder(c,channel).setSmallIcon(R.drawable.steps).setContentIntent(open)
-                .setContentTitle(if(c.privateNotices())"Repform" else if(confirm!=null)"Confirm $confirm?" else if(a.paused>0)"Workout paused" else "Repform workout")
-                .setContentText(if(confirm!=null)"Tap again within 10 seconds" else "Tap an action twice to confirm")
+                .setContentTitle(c.notice(if(confirm!=null)"Confirm $confirm?" else if(a.paused>0)"Workout paused" else "Repform workout"))
+                .setContentText(c.noticeLabel(if(confirm!=null)"Tap again within 10 seconds" else "Tap an action twice to confirm"))
                 .setVisibility(if(c.privateNotices())Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC).setOngoing(true).setOnlyAlertOnce(true)
             fun button(action:String,label:String=action){
                 val intent=Intent(c,WorkoutControls::class.java).setAction(action)
                     .setData(android.net.Uri.parse("repform:control/$version")).putExtra("version",version)
-                n.addAction(Notification.Action.Builder(null,label,PendingIntent.getBroadcast(c,ID,intent,PendingIntent.FLAG_IMMUTABLE)).build())
+                n.addAction(Notification.Action.Builder(null,c.noticeLabel(label),PendingIntent.getBroadcast(c,ID,intent,PendingIntent.FLAG_IMMUTABLE)).build())
             }
             if(confirm!=null){
                 button(confirm,"Confirm");button("Cancel")

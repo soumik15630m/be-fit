@@ -62,7 +62,7 @@ private fun Context.notifyRest(at:Long,done:Boolean,confirm:Boolean=false):Boole
     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return false
     val channel=if(done)"rest_complete" else "rest_countdown"
     val notifications=restNotifications
-    notifications.createNotificationChannel(NotificationChannel(channel,if(done)"Rest complete" else "Rest countdown",
+    notifications.createNotificationChannel(NotificationChannel(channel,noticeLabel(if(done)"Rest complete" else "Rest countdown"),
         if(done)NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW))
     if(!notifications.areNotificationsEnabled() || notifications.getNotificationChannel(channel)?.importance==NotificationManager.IMPORTANCE_NONE)return false
     val open=PendingIntent.getActivity(this,7,Intent(this,MainActivity::class.java)
@@ -73,8 +73,8 @@ private fun Context.notifyRest(at:Long,done:Boolean,confirm:Boolean=false):Boole
         .setVisibility(if(privateNotices())Notification.VISIBILITY_PRIVATE else Notification.VISIBILITY_PUBLIC).setOngoing(!done).setAutoCancel(done)
     if(done)message.setTimeoutAfter(60000)
     else message.setWhen(at).setUsesChronometer(true).setChronometerCountDown(true)
-        .addAction(Notification.Action.Builder(null,"+15 s",command(ADD,at)).build())
-    if(!done)message.addAction(Notification.Action.Builder(null,"Skip",command(SKIP,at)).build())
+        .addAction(Notification.Action.Builder(null,noticeLabel("+15 s"),command(ADD,at)).build())
+    if(!done)message.addAction(Notification.Action.Builder(null,noticeLabel("Skip"),command(SKIP,at)).build())
     return try {
         notifications.notify(if(done)FINISHED else TICKING,message.build())
         true

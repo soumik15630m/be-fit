@@ -250,6 +250,7 @@ class MainActivity:ComponentActivity() {
         alignWorkoutClock()
         s.active?.measureRest(s.timer)
         revision++
+        syncNoticeLanguage(s.prefs.language)
         syncAlarm()
         syncRest()
         WorkoutControls.show(this)
@@ -323,7 +324,7 @@ class MainActivity:ComponentActivity() {
         val args=Bundle().apply {putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,s.prefs.cueLevel/100f)}
         val engine=voice?:return
         val lang=s.prefs.language
-        val code=listOf("en","hi","bn")[lang]
+        val code=languageCodes[lang]
         val local=engine.voices?.firstOrNull {!it.isNetworkConnectionRequired && it.locale.language==code}
         val english=engine.voices?.firstOrNull {!it.isNetworkConnectionRequired && it.locale.language=="en"}
         val chosen=local?:english?:return
@@ -407,6 +408,7 @@ class MainActivity:ComponentActivity() {
             s.migrateClocks()
             s.activateLibrary()
             idx=s.current()
+            syncNoticeLanguage(s.prefs.language)
             syncAlarm(restart=true)
             reconcileRest()
             if(alignWorkoutClock())save()

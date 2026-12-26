@@ -16,7 +16,11 @@ import androidx.compose.ui.unit.dp
 internal val Context.shield get()=getSharedPreferences("shield",Context.MODE_PRIVATE)
 internal fun Context.shielded(key:String)=shield.getBoolean(key,false)
 internal fun Context.privateNotices()=shielded("private") || shielded("lock")
-internal fun Context.notice(normal:String,plain:String="Repform")=if(privateNotices())plain else normal
+internal fun Context.syncNoticeLanguage(language:Int){
+    if(shield.getInt("language",0)!=language)shield.edit().putInt("language",language).apply()
+}
+internal fun Context.noticeLabel(text:String)=text.localLabel(shield.getInt("language",0))
+internal fun Context.notice(normal:String,plain:String="Repform")=noticeLabel(if(privateNotices())plain else normal)
 internal fun MainActivity.secureWindow(){
     val flag=WindowManager.LayoutParams.FLAG_SECURE
     if(shielded("secure") || shielded("lock") || shielded("photos"))window.addFlags(flag)
