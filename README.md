@@ -1,6 +1,6 @@
 # Repform for Android
 
-See the [272-item improvement tracker](docs/ROADMAP.md) for the 1.8.0 release, remaining features and device tests.
+See the [272-item improvement tracker](docs/ROADMAP.md) for source coverage, released features and device tests.
 
 Repform runs on Android 9 or newer. Kotlin and Jetpack Compose render the phone interface. Workouts, the movement viewer, daily tracking and nutrition work offline.
 
@@ -31,7 +31,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
-- Profile → Language adds Hindi and Bengali for primary controls, summaries of all 31 built-in exercises and common spoken timer cues where an offline voice is installed. English names remain searchable. Detailed instructions, voice recognition and some labels remain English.
+- Profile → Language adds Hindi and Bengali for primary controls, summaries of all 31 built-in exercises and common spoken timer cues where an offline voice is installed. English names remain searchable. Download the optional Wi-Fi pack (about 30 MB per language) for additional labels and detailed instructions. Google ML Kit Translate 17.0.3 runs on device. Tap the attribution bar to toggle original text or remove the pack from Language. Automatic translations can be inaccurate. See [Google’s translation disclaimer](https://cloud.google.com/translate/attribution#disclaimer).
 
 - Profile → Measurement units independently selects kg/lb, cm/in, km/mi and ml/US fl oz. Common numeric fields convert on edit and displayed quantities use your selection. Switching units does not rewrite stored records. Explicitly metric formats such as equipment inventories, voice entry, share files and Health Connect keep their own units.
 

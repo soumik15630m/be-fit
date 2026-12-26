@@ -44,3 +44,4 @@ Activity Compose 1.10.1, Compose Foundation 1.7.8, Core KTX 1.16.0, Gson 2.11.0,
 JUnit 4.13.2 and test JSON 20240303.
 Google ML Kit barcode-scanning 17.3.0 and text-recognition 16.0.1.
 Google Play services Wearable 20.0.1 for the phone and Wear OS companion.
+Google ML Kit Translate 17.0.3 for optional on-device language packs.

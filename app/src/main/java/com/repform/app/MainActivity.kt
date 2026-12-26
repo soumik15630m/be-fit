@@ -241,7 +241,7 @@ class MainActivity:ComponentActivity() {
     fun export(name:String,text:String){output=text;exportFile.launch("Repform-$name")}
     fun restore()=importFile.launch(arrayOf("*/*"))
     fun addPhoto()=photo.launch("image/*")
-    fun msg(text:String)=Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
+    fun msg(text:String)=Toast.makeText(this,if(::s.isInitialized)text.localLabel(s.prefs.language) else text,Toast.LENGTH_SHORT).show()
     fun saveWithMessage(message:String)=save {runOnUiThread {if(!isDestroyed)msg(message)}}
     fun save(complete:()->Unit={}){
         val number=++saveNumber
@@ -421,7 +421,7 @@ class MainActivity:ComponentActivity() {
                 revision
                 val dark=androidx.compose.foundation.isSystemInDarkTheme()
                 CompositionLocalProvider(LocalApp provides this@MainActivity,LocalPalette provides remember(revision,dark){Palette(s.prefs,dark)}){
-                    if(appLocked)LockScreen() else Repform()
+                    WithLanguage(s.prefs.language){if(appLocked)LockScreen() else Repform()}
                 }
             }
             if(s.startConfirmed){updates.automatic();syncOn("open")}

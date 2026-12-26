@@ -4,6 +4,21 @@ import androidx.compose.runtime.*
 
 internal val languages=listOf("English","हिन्दी","বাংলা")
 private val phrases="""
+Language|भाषा|ভাষা
+Translate|अनुवाद करें|অনুবাদ করুন
+Show original|मूल पाठ|মূল লেখা
+Language pack|भाषा पैक|ভাষার প্যাক
+Download on Wi-Fi|वाई-फ़ाई पर डाउनलोड करें|ওয়াই-ফাইতে ডাউনলোড করুন
+Remove language pack|भाषा पैक हटाएँ|ভাষার প্যাক সরান
+Bundled text only|सिर्फ़ ऐप का पाठ|শুধু অ্যাপের লেখা
+Offline pack ready|ऑफ़लाइन पैक तैयार है|অফলাইন প্যাক প্রস্তুত
+Checking pack|पैक जाँच रहे हैं|প্যাক পরীক্ষা চলছে
+Downloading pack|डाउनलोड जारी है|ডাউনলোড চলছে
+Removing pack|पैक हटा रहे हैं|প্যাক সরানো হচ্ছে
+Could not update pack. Retry on Wi-Fi.|पैक अपडेट नहीं हुआ। वाई-फ़ाई पर फिर कोशिश करें।|প্যাক আপডেট হয়নি। ওয়াই-ফাইতে আবার চেষ্টা করুন।
+Core text works offline. Download about 30 MB on Wi-Fi for additional on-device translations. Tap the top bar to see the original. Translations can be inaccurate.|मुख्य पाठ ऑफ़लाइन है। और अनुवाद के लिए वाई-फ़ाई पर लगभग 30 एमबी डाउनलोड करें। मूल पाठ के लिए ऊपर की पट्टी छुएँ। अनुवाद में गलतियाँ हो सकती हैं।|মূল লেখা অফলাইনে আছে। ফোনে আরও অনুবাদের জন্য ওয়াই-ফাইতে প্রায় ৩০ এমবি ডাউনলোড করুন। আসল লেখা দেখতে উপরের বারে চাপুন। অনুবাদে ভুল থাকতে পারে।
+Google Translate disclaimer|Google Translate की शर्तें|Google Translate-এর দায়বর্জন
+Install an offline voice for spoken cues.|बोले गए संकेतों के लिए ऑफ़लाइन आवाज़ इंस्टॉल करें।|কথ্য সংকেতের জন্য অফলাইন ভয়েস ইনস্টল করুন।
 Today|आज|আজ
 Train|अभ्यास|ব্যায়াম
 Body|शरीर|শরীর
@@ -122,5 +137,6 @@ bwc|मज़बूत सहारा लें। एड़ियाँ उठ
     val c=app
     val p=c.s.prefs
     Choice("Language · भाषा · ভাষা",languages[p.language],languages){p.language=languages.indexOf(it);c.save()}
-    Note("Main controls, movement cues and timer speech use this language. Detailed instructions and other screens retain English. Install the corresponding offline voice in Android for speech.")
+    Note("Install an offline voice for spoken cues.")
+    PackSettings()
 }

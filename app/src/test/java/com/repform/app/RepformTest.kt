@@ -6,6 +6,16 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun translationPreservesMeasurementsAndConfirmationWords(){
+        assertFalse(canTranslate("https://example.com"))
+        assertFalse(canTranslate("বাংলা"))
+        assertFalse(canTranslate("12:00"))
+        assertTrue(canTranslate("Recover last session"))
+        assertEquals("१२.५ किलो",safeTranslation("12.5 kg","१२.५ किलो"))
+        assertEquals("10 kg",safeTranslation("10 kg","১০০ কেজি"))
+        assertEquals("Type RESET",safeTranslation("Type RESET","মুছুন"))
+        assertEquals("Steps",safeTranslation("Steps",""))
+    }
     @Test fun recoveredCounterAndDetectorIgnoreOfflineEventsAndCommands(){
         val start=Walk(1000,0,gps=true,heart=true).sample(100,false,500).sample(112,false,11000)
         assertEquals(12,start.steps)

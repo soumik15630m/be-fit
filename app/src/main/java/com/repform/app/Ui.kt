@@ -66,8 +66,8 @@ val app @Composable get()=LocalApp.current.also { it.revision }
     spacing:Float=if(bold)-.02f*size else 0f,line:Float=size*1.45f,font:FontFamily=regular,align:TextAlign=TextAlign.Start){
     val decimal=remember(LocalConfiguration.current){separator()}
     val units=app.s.prefs.alternateUnits
-    val language=app.s.prefs.language
-    val text=remember(s,units,decimal,language){s.localLabel(language).inUnits(units).regionalNumbers(decimal)}
+    val formatted=remember(s,units,decimal){s.inUnits(units).regionalNumbers(decimal)}
+    val text=localized(formatted)
     BasicText(text,modifier,style=TextStyle(color=color,fontSize=size.sp,fontFamily=font,fontWeight=if(bold)FontWeight.Bold else FontWeight.Normal,
         lineHeight=line.sp,letterSpacing=spacing.sp,textAlign=align,platformStyle=PlatformTextStyle(includeFontPadding=false),
         lineHeightStyle=LineHeightStyle(LineHeightStyle.Alignment.Center,LineHeightStyle.Trim.None)))
@@ -109,11 +109,13 @@ internal fun actionName(name:String)=when(name){
 @Composable fun Dot(color:Color){Box(Modifier.size(9.dp).background(color,CircleShape));Space(5)}
 @Composable fun Divider()=Box(Modifier.fillMaxWidth().height(1.dp).background(theme.line))
 @Composable fun Round(icon:String,size:Int=40,outline:Boolean=false,flat:Boolean=false,background:Color=theme.chip,label:String=actionName(icon),action:()->Unit){
-    Box(Modifier.size(maxOf(size,48).dp).semantics {contentDescription=label}.clip(CircleShape).then(when{outline->Modifier.border(1.dp,theme.line,CircleShape);flat->Modifier;else->Modifier.background(background)})
+    val description=localized(label)
+    Box(Modifier.size(maxOf(size,48).dp).semantics {contentDescription=description}.clip(CircleShape).then(when{outline->Modifier.border(1.dp,theme.line,CircleShape);flat->Modifier;else->Modifier.background(background)})
         .clickable(role=Role.Button,onClick=action),contentAlignment=Alignment.Center){ Icon(icon,if(size<31)16 else 19,Ink) }
 }
 @Composable fun Link(s:String,icon:String="",color:Color=theme.accent,spoken:String?=null,action:()->Unit){
-    Row(Modifier.heightIn(min=44.dp).semantics {if(spoken!=null)contentDescription=spoken else if(s.isEmpty())contentDescription=actionName(icon)}.clip(soft).clickable(role=Role.Button,onClick=action),verticalAlignment=Alignment.CenterVertically){
+    val description=localized(spoken?:if(s.isEmpty())actionName(icon) else "")
+    Row(Modifier.heightIn(min=44.dp).semantics {if(description.isNotEmpty())contentDescription=description}.clip(soft).clickable(role=Role.Button,onClick=action),verticalAlignment=Alignment.CenterVertically){
         if(icon.isNotBlank()){Icon(icon,17,color);Space(6)}
         Txt(s,13,true,color)
     }
@@ -186,12 +188,12 @@ internal fun submitLabel(label:String)=label.substringBefore(' ') in
 }
 @Composable fun Entry(icon:String,name:String,sub:String="",end:String="ChevronRight",first:Boolean=false,action:()->Unit){
     if(!first)Divider()
-    Row(Modifier.fillMaxWidth().heightIn(min=64.dp).clickable(role=Role.Button,onClickLabel=when(end){
+    Row(Modifier.fillMaxWidth().heightIn(min=64.dp).clickable(role=Role.Button,onClickLabel=localized(when(end){
         "Pencil"->"Edit $name"
         "Trash2"->"Remove $name"
         "Plus"->"Add $name"
         else->"Open $name"
-    },onClick=action).padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
+    }),onClick=action).padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically){
         Icon(icon,21);Space(10)
         Column(Modifier.weight(1f)){Txt(name,15,true);if(sub.isNotEmpty()){Gap(3);Txt(sub,14,color=Sub,line=21f)}}
         Space(10);Icon(end,17)
@@ -248,6 +250,8 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
             if(focused && field.text==value)field=field.copy(selection=TextRange(0,value.length))
         }
     }
+    val description=localized(label.ifBlank {hint})
+    val problem=issue?.let {localized(it)}
     BasicTextField(shown,{ input->
         val it=if(number)input.text.replace(separator(),'.') else input.text
         if(!number || it.matches(Regex("[0-9]{0,6}([.,][0-9]{0,3})?"))){
@@ -258,7 +262,7 @@ internal fun String.timeError()=if(validClock(this))null else "Use HH:mm, e.g. 0
                 change(accepted)
             }
         } },
-        Modifier.fillMaxWidth().focusRequester(requester).semantics {contentDescription=label.ifBlank {hint};if(issue!=null)error(issue)}
+        Modifier.fillMaxWidth().focusRequester(requester).semantics {contentDescription=description;if(problem!=null)error(problem)}
             .heightIn(min=if(multi)100.dp else 47.dp).onFocusChanged {
                 if(!focused && it.isFocused && number)field=shown.copy(selection=TextRange(0,value.length))
                 focused=it.isFocused
