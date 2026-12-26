@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Rest alert settings link directly to precise alarm access. Returning from Android settings refreshes a running countdown. Interrupted step tracking stays paused at its last reading until you resume, save or discard. Old notification actions cannot resume a recovered walk.
+
 - Custom foods keep the original label values and gram amount alongside the normalized per-100-g values. Choose a preparation such as raw, dry, soaked, cooked or drained. Give separate entries distinct names for different preparations.
 
 - A saving indicator distinguishes pending local writes. If storage fails, free space and tap Retry before closing the app. Save confirmations follow the completed atomic write.

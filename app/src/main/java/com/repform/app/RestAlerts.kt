@@ -16,7 +16,9 @@ private val Context.restState get()=getSharedPreferences("rest_alert",Context.MO
 private val Context.restAlarms get()=getSystemService(AlarmManager::class.java)
 private val Context.restNotifications get()=getSystemService(NotificationManager::class.java)
 private fun Context.command(action:String,at:Long)=PendingIntent.getBroadcast(this,0,
-    Intent(this,RestAlerts::class.java).setAction(action).putExtra("at",at),
+    Intent(this,RestAlerts::class.java).setAction(action)
+        .apply {if(action!=END)data=android.net.Uri.parse("repform:rest/$at")}
+        .putExtra("at",at),
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
 fun Timer.deadline()=if(kind=="Rest" && !paused)start+(left*1000).toLong() else 0L
@@ -61,7 +63,7 @@ class RestAlerts:BroadcastReceiver(){
     override fun onReceive(context:Context,intent:Intent){
         with(context){
             val at=intent.getLongExtra("at",0)
-            if(at<=0 || restState.getLong("at",0)!=at)return
+            if(at<=0 || (intent.action!=END && now()>=at) || restState.getLong("at",0)!=at)return
             when(intent.action){
                 ADD,SKIP->{
                     val next=if(intent.action==ADD)at+15000 else 0L
@@ -123,6 +125,11 @@ fun MainActivity.wasDelivered(t:Timer)=t.kind=="Rest" && t.deadline()==restState
                 c.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,c.packageName))
             }.onFailure {c.msg("Open Repform notifications in system settings.")}}
+        }
+        if(Build.VERSION.SDK_INT>=31 && !precise)Link("Allow precise rest alarms","Timer"){
+            runCatching {c.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:${c.packageName}")))}
+                .onFailure {c.msg("Open Alarms & reminders in Android settings.")}
         }
         Link("Alarm settings","Settings"){c.alarmEditor()}
     }

@@ -19,6 +19,10 @@ fun Context.stepSensor():Sensor? {
 }
 fun Context.canTrack()=Build.VERSION.SDK_INT<29 || ContextCompat.checkSelfPermission(this,Manifest.permission.ACTIVITY_RECOGNITION)==PackageManager.PERMISSION_GRANTED
 
+internal fun Context.walkIntent(w:Walk,action:String)=Intent(this,WalkService::class.java)
+    .setAction(action).setData(android.net.Uri.parse("repform:walk/${w.id}/${w.paused}"))
+    .putExtra("walkId",w.id).putExtra("paused",w.paused)
+
 class WalkService:Service(),SensorEventListener2 {
     companion object {
         var current by mutableStateOf<Walk?>(null)
@@ -51,8 +55,8 @@ class WalkService:Service(),SensorEventListener2 {
     private fun notification(w:Walk):Notification {
         val flags=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val launch=PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).setAction("com.repform.app.widget.cardio").addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),flags)
-        val finish=PendingIntent.getService(this,1,Intent(this,WalkService::class.java).setAction(STOP),flags)
-        val toggle=PendingIntent.getService(this,2,Intent(this,WalkService::class.java).setAction(TOGGLE),flags)
+        val finish=PendingIntent.getService(this,1,walkIntent(w,STOP),flags)
+        val toggle=PendingIntent.getService(this,2,walkIntent(w,TOGGLE),flags)
         val paused=w.paused!=0L
         return Notification.Builder(this,CHANNEL).setSmallIcon(R.drawable.steps).setContentTitle(if(paused)"Repform · Walk paused" else "Repform · Walking")
             .setContentText("${w.steps} steps").setWhen(w.id+w.breaks).setUsesChronometer(!paused)
@@ -86,9 +90,16 @@ class WalkService:Service(),SensorEventListener2 {
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         if(stoppingAt!=0L)return START_STICKY
-        val action=intent?.action
+        var action=intent?.action
         val existing=current?:storage.getString("active",null)?.let {gson.fromJson(it,Walk::class.java).recover()}
         if(existing==null && intent==null){stopSelf();return START_NOT_STICKY}
+        if(action!=null && existing?.acceptsCommand(intent!!.getLongExtra("walkId",-1),
+            intent.getLongExtra("paused",-1))!=true){
+            if(current!=null)return START_STICKY
+            if(existing==null){stopSelf();return START_NOT_STICKY}
+            // Never interpret a queued pause from before process loss as resume.
+            action=null
+        }
         if(action==STOP || action==DISCARD){
             if(action==STOP && current?.paused==0L){
                 stoppingAt=now()

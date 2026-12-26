@@ -64,6 +64,7 @@ class MainActivity:ComponentActivity() {
         revision++
     }
     val alarmPermission=registerForActivityResult(RequestPermission()){allowed->
+        if(allowed && ::s.isInitialized){reconcileRest();syncRest(restart=true)}
         if(!allowed && ::s.isInitialized)permissionHelp("Notifications are off. Workout timers remain visible in Repform, but background alerts may be silent.")
         revision++
     }
@@ -107,7 +108,12 @@ class MainActivity:ComponentActivity() {
     private val permissions=registerForActivityResult(RequestMultiplePermissions()){
         if(canTrack())startWalk() else if(::s.isInitialized)permissionHelp("Allow physical activity to count steps. Use a timer-only walk or log minutes manually without this permission.")
     }
+    fun timerWalk(){
+        if(s.timedWalk!=null || WalkService.current!=null || recoverInterruptedWalk())return
+        s.timedWalk=Walk(now(),0,timerOnly=true,environment=s.walkMode);save()
+    }
     fun track(){
+        if(recoverInterruptedWalk())return
         if(stepSensor()==null){msg("No step sensor detected. Log minutes manually.");return}
         val needed=buildList {
             if(Build.VERSION.SDK_INT>=29 && !canTrack())add(Manifest.permission.ACTIVITY_RECOGNITION)
@@ -118,9 +124,7 @@ class MainActivity:ComponentActivity() {
             Wide("Continue"){back();permissions.launch(needed.toTypedArray())}
             Link("Use a timer instead"){
                 back()
-                if(s.timedWalk==null && WalkService.current==null){
-                    s.timedWalk=Walk(now(),0,timerOnly=true,environment=s.walkMode);save()
-                }
+                timerWalk()
             }
             Link("App settings"){systemSettings()}
         }
@@ -131,7 +135,8 @@ class MainActivity:ComponentActivity() {
     fun walkCommand(action:String){
         val w=s.timedWalk
         if(w==null){
-            startService(Intent(this,WalkService::class.java).setAction(action))
+            val active=WalkService.current?:return
+            startService(walkIntent(active,action))
         }else{
             if(action==WalkService.STOP){
                 val stop=now()
@@ -293,7 +298,10 @@ class MainActivity:ComponentActivity() {
             if(Build.VERSION.SDK_INT>=34 && checkSelfPermission(android.health.connect.HealthPermissions.READ_STEPS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
                 healthSteps.clear();preferHealth=false
             }
-            reconcileRest();revision++
+            reconcileRest()
+            if((s.timer?.deadline()?:0L)>now())syncRest(restart=true)
+            recoverInterruptedWalk()
+            revision++
         }
     }
     override fun onPause(){RestAlerts.foreground=false;super.onPause()}

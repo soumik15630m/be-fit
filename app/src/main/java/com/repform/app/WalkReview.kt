@@ -1,6 +1,5 @@
 package com.repform.app
 
-import android.content.Intent
 import java.time.*
 
 internal val walkModes=listOf("Outdoor","Indoor","Treadmill")
@@ -39,22 +38,30 @@ internal fun MainActivity.walkSummary(date:String="",x:Cardio,day:Day?=null):Uni
     if(index>=0 && day==null)Link("Edit activity","Pencil"){back();editActivity(requireNotNull(d),index)}
     Wide("Done"){back()}
 }
-internal fun MainActivity.recoverInterruptedWalk(){
+internal fun MainActivity.recoverInterruptedWalk():Boolean{
     val storage=getSharedPreferences("walk",android.content.Context.MODE_PRIVATE)
-    if(WalkService.current!=null || s.timedWalk!=null)return
-    val raw=storage.getString("active",null)?:return
-    val paused=gson.fromJson(raw,Walk::class.java).recover()
+    val live=WalkService.current
+    if((live!=null && !live.interrupted) || s.timedWalk!=null)return false
+    val raw=storage.getString("active",null)?:return false
+    if(modals.any {it.title=="Interrupted walk"})return true
+    val paused=live?:gson.fromJson(raw,Walk::class.java).recover()
     storage.edit().putString("active",gson.toJson(paused)).apply()
     open("Interrupted walk"){
         Note("Paused at ${stampTime(paused.paused)} · ${paused.steps} steps · ${clock((paused.activeMs()/1000).toInt())}. Time after the last reliable reading is excluded.")
         fun command(action:String){
             if(WalkService.current?.id?.let {it!=paused.id}==true){back();return}
             if(action==WalkService.TOGGLE && WalkService.current?.paused==0L){back();return}
-            startService(Intent(this@recoverInterruptedWalk,WalkService::class.java).setAction(action))
+            startService(walkIntent(paused,action))
             back()
         }
-        Wide("Resume",enabled=canTrack() && stepSensor()!=null){command(WalkService.TOGGLE)}
+        val ready=canTrack() && stepSensor()!=null
+        if(!ready){
+            Note("Resuming needs a step sensor and physical activity access. You can still save or discard.")
+            Link("App settings"){systemSettings()}
+        }
+        Wide("Resume",enabled=ready){command(WalkService.TOGGLE)}
         Wide("Save walk",primary=false){command(WalkService.STOP)}
         Link("Discard",color=Red){command(WalkService.DISCARD)}
     }
+    return true
 }

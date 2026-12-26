@@ -41,7 +41,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
         when {
             w!=null->Btn("Stop & save",icon="CircleStop",start=true){c.stopWalk()}
             sensor->Chip("Start walk",true){c.track()}
-            else->Chip("Start timer",true){c.s.timedWalk=Walk(now(),0,timerOnly=true,environment=c.s.walkMode);c.save()}
+            else->Chip("Start timer",true){c.timerWalk()}
         }
     }
     if(c.s.stepGoal>0){
@@ -72,7 +72,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
             Wide("Start walk","Footprints",false){c.track()}
             Note("Tracking continues with the screen locked. Allow notifications to stop and save without reopening Repform.")
         }else Note("No step sensor detected. Time your walk or add minutes and steps manually.")
-        Link("Start a timer-only walk","Timer"){c.s.timedWalk=Walk(now(),0,timerOnly=true,environment=c.s.walkMode);c.save()}
+        Link("Start a timer-only walk","Timer"){c.timerWalk()}
         if(WalkService.error!="")Note(WalkService.error)
     }
     Link("Walk history & goals","History"){c.activityHistory()}

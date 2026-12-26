@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun restoredWalkRejectsStaleCommandsAndSkipsTheOfflineGap(){
+        val active=Walk(1000,8,baseline=170,reading=17000)
+        val saved=gson.fromJson(gson.toJson(active),Walk::class.java).recover()
+        assertTrue(saved.interrupted)
+        assertFalse(saved.acceptsCommand(active.id,0))
+        assertFalse(saved.acceptsCommand(999,saved.paused))
+        assertTrue(saved.acceptsCommand(active.id,17000))
+        assertEquals(17000L,saved.parts(980000).single().second.end)
+        val resumed=saved.toggle(980000).sample(500,false,981000)
+        assertFalse(resumed.interrupted)
+        assertEquals(8,resumed.steps)
+        assertEquals(17000L,resumed.activeMs(981000))
+    }
     @Test fun foodLabelsKeepOriginalPortionAndPreparation(){
         val s=Store()
         val f=listOf("Rice bowl",120.0,1.0,29.0,0.0)
