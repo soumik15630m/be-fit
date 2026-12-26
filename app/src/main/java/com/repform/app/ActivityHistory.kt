@@ -15,6 +15,7 @@ fun Walk.status()=when{
 }
 
 fun MainActivity.activityHistory()=open("Walk history & goals"){
+    Link("Import a GPX walk","Upload"){restore()}
     val state=app.s
     var goal by remember {mutableStateOf(state.stepGoal.toString())}
     var minutes by remember {mutableStateOf(state.weeklyMinutes.toString())}
@@ -58,7 +59,7 @@ fun MainActivity.activityHistory()=open("Walk history & goals"){
     }
     Gap(12);H("Activities")
     for((date,d) in state.days.toSortedMap().entries.reversed())for((i,x) in d.cardio.withIndex().reversed()){
-        val source=when {x.timerOnly->"Timer";x.walkId>0->"Sensor";else->"Manual"}
+        val source=when {x.track!=null && x.walkId==0L->"GPX";x.timerOnly->"Timer";x.walkId>0->"Sensor";else->"Manual"}
         val km=if(x.distanceKm>0)x.distanceKm else x.steps*state.strideCm/100000.0
         val detail=buildList {
             add(listOfNotNull(source,x.environment,x.durationLabel(),"${x.steps} steps").joinToString(" · "))

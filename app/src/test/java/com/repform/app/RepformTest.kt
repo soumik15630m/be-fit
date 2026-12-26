@@ -6,6 +6,15 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun gpxRoundTripKeepsGapsAndHidesRepeatVisits(){
+        val points=listOf(0,1,2,3,4,0,6,7,8,9).mapIndexed {i,n->Fix(10000L+i*5000,0.0,n*.001,20.0,i==0)}
+        val safe=points.hidePlaces(100,points[2])
+        assertTrue(safe.none {it.lon in listOf(0.0,.002,9*.001)})
+        assertEquals(3,safe.count {it.gap})
+        assertEquals(safe,readTrack(safe.gpx()))
+        assertTrue(runCatching {readTrack("<!DOCTYPE gpx><gpx/>")}.isFailure)
+        assertTrue(runCatching {readTrack(points.reversed().gpx())}.isFailure)
+    }
     @Test fun routesRejectJumpsOmitPausesAndStayOutOfDefaultExports(){
         val a=Fix(1000,0.0,0.0)
         val w=Walk(1000,42,gps=true,heart=true,pulses=listOf(Pulse(1010,110))).withFix(a,4f)

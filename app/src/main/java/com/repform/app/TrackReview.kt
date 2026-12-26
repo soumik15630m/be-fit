@@ -31,6 +31,7 @@ internal fun MainActivity.trackReview(x:Cardio)=open("Recorded sensors"){
     if(points.isNotEmpty()){
         H("Route · north up")
         TrackPreview(points)
+        if(points.size>1)Link("Review GPX export","Download"){shareTrack(points)}
         val distance=points.trackKm()
         Detail("Recorded distance",distance.fmt()+" km")
         if(distance>0)Detail("Active pace",clock((x.millis()/1000/distance).toInt())+" / km")

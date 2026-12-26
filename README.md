@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Walk history accepts timestamped GPX tracks. In route review, export a GPX copy after previewing privacy zones around both ends and an optional third point. Return visits inside these zones are removed too. Remaining timestamps and coordinates are precise.
+
 - Start a standard walk without location, or open Walking & cardio → Walk with GPS or heart rate. Opt in separately each time. Walk history shows route shape, pace, kilometre splits, altitude estimates and device heart readings with gaps. Private copies include samples. Portable backups exclude samples by default.
 
 - Exercise setup → Compare two local set videos opens a silent synchronized slow review. Scrub, advance by one reference frame, adjust alignment and mark frame pairs. Export annotations before closing. Uses average frame rates and requires locally decodable clips with frame metadata.
