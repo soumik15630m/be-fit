@@ -43,7 +43,7 @@ class DailyCounter:Service(),SensorEventListener{
         return Notification.Builder(this,"daily_steps").setSmallIcon(R.drawable.steps).setOnlyAlertOnce(true)
             .setOngoing(true).setContentIntent(open).setContentTitle(notice("All-day pedometer"))
             .setContentText(notice("${phoneTotal()?:0} steps today","Tracking active"))
-            .addAction(Notification.Action.Builder(null,"Stop",stop).build()).build()
+            .addAction(Notification.Action.Builder(null,noticeLabel("Stop"),stop).build()).build()
     }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
         if(intent?.action=="stop"){stopSelf();return START_NOT_STICKY}

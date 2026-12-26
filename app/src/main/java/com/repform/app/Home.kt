@@ -92,6 +92,7 @@ import java.time.LocalDate
         }
         }
     }
+    if(!edit)Link("Language · भाषा · ভাষা"){c.open("Language"){LanguageSettings()}}
     Gap(18);DateBox(date,"Start date"){date=it};Gap(13)
     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
         listOf("Today","Tomorrow","Next Monday").forEachIndexed { i,name->
@@ -226,7 +227,7 @@ import java.time.LocalDate
                                     .background(if(selected)theme.accent else if(logged)theme.accent.copy(.12f) else Color.Transparent)
                                     .semantics {
                                         val status=when {logged->"Completed";j in s.retired->"Skipped";s.plan[j].date<today()->"Missed";else->"Planned"}
-                                        contentDescription="${s.plan[j].date} · ${s.plan[j].label} · $status"
+                                        contentDescription="${s.plan[j].date} · ${s.plan[j].label} · $status".localLabel(s.prefs.language)
                                         this.selected=selected
                                     }.clickable { c.idx=j }.padding(vertical=6.dp),horizontalAlignment=Alignment.CenterHorizontally){
                                     Txt(s.plan[j].date.date("EEE"),12,color=if(selected)Dark else Sub,line=18f)

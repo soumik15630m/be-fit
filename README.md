@@ -31,7 +31,7 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
-- Profile → Language adds Hindi and Bengali for primary controls, summaries of all 31 built-in exercises and common spoken timer cues where an offline voice is installed. All 130 foods and 74 exercises have bundled Hindi and Bengali search names. English names remain searchable. Download the optional Wi-Fi pack (about 30 MB per language) for additional labels and detailed instructions. Google ML Kit Translate 17.0.3 runs on device. Tap the attribution bar to toggle original text or remove the pack from Language. Automatic translations can be inaccurate. See [Google’s translation disclaimer](https://cloud.google.com/translate/attribution#disclaimer).
+- Setup and Profile → Language offer Hindi and Bengali for primary controls, all 93 guided exercise steps, 31 form warnings and spoken timer cues where an offline voice is installed. All 130 foods and 74 exercises have bundled Hindi and Bengali search names. English names remain searchable. Download the optional Wi-Fi pack (about 30 MB per language) for additional labels and detailed instructions. Google ML Kit Translate 17.0.3 runs on device. Tap the attribution bar to toggle original text or remove the pack from Language. Automatic translations can be inaccurate. See [Google’s translation disclaimer](https://cloud.google.com/translate/attribution#disclaimer).
 
 - Profile → Measurement units independently selects kg/lb, cm/in, km/mi and ml/US fl oz. Common numeric fields convert on edit and displayed quantities use your selection. Switching units does not rewrite stored records. Explicitly metric formats such as equipment inventories, voice entry, share files and Health Connect keep their own units.
 

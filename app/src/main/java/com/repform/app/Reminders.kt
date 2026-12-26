@@ -31,9 +31,9 @@ internal fun Context.reminderTarget(action:String)=PendingIntent.getActivity(thi
     Intent(this,MainActivity::class.java).setAction("com.repform.app.widget.$action")
         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE)
 internal fun Notification.Builder.workoutActions(context:Context)=apply {
-    addAction(Notification.Action.Builder(null,"Start",context.reminderTarget("train")).build())
-    addAction(Notification.Action.Builder(null,"Reschedule",context.reminderTarget("shift")).build())
-    addAction(Notification.Action.Builder(null,"Rest day",context.reminderTarget("restday")).build())
+    addAction(Notification.Action.Builder(null,context.noticeLabel("Start"),context.reminderTarget("train")).build())
+    addAction(Notification.Action.Builder(null,context.noticeLabel("Reschedule"),context.reminderTarget("shift")).build())
+    addAction(Notification.Action.Builder(null,context.noticeLabel("Rest day"),context.reminderTarget("restday")).build())
 }
 
 private val Context.reminderData get()=getSharedPreferences("reminders",Context.MODE_PRIVATE)

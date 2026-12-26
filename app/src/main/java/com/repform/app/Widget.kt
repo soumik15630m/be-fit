@@ -147,12 +147,12 @@ fun Context.refreshWidget(saved:WidgetView?=null){
     }.getOrNull()?:return
     val views=RemoteViews(packageName,R.layout.workout_widget)
     fun row(id:Int,label:String,target:String){
-        views.setTextViewText(id,label)
+        views.setTextViewText(id,noticeLabel(label))
         val intent=Intent().setClassName(this,packageName+".WidgetAction").setAction(PREFIX+target)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         views.setOnClickPendingIntent(id,PendingIntent.getActivity(this,id,intent,PendingIntent.FLAG_IMMUTABLE))
     }
-    views.setTextViewText(R.id.widget_title,state.title+" · "+clockNow())
+    views.setTextViewText(R.id.widget_title,noticeLabel(state.title)+" · "+clockNow())
     row(R.id.workout,state.workout,"workout")
     row(R.id.step_count,state.walk,if(state.active)"cardio" else "walkNow")
     row(R.id.water,state.water,"serve")

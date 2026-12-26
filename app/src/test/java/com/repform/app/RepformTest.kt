@@ -6,6 +6,20 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun eachGuidedMovementHasAllThreeStepsAndAFormWarningInEachScript(){
+        for(e in exercises.values){
+            assertEquals(e.steps,e.instructions(0))
+            assertEquals(e.mistake,e.warning(0))
+            for(lang in 1..2){
+                val script=if(lang==1)'\u0900'..'\u097f' else '\u0980'..'\u09ff'
+                assertEquals(e.steps.size,e.instructions(lang).size)
+                for(line in e.instructions(lang)+e.warning(lang))assertTrue(e.id,line.any {it in script})
+                val own=e.copy(id="own_example")
+                assertEquals(own.steps,own.instructions(lang))
+                assertEquals(own.mistake,own.warning(lang))
+            }
+        }
+    }
     @Test fun regionalVoiceEntriesNeedAnExplicitConfirmationInTheSelectedLanguage(){
         assertEquals(12 to 8.5,spokenSet("बारह बार आठ दशमलव पाँच किलो",300,0.0,true,false))
         assertEquals(12 to 8.5,spokenSet("১২ বার, ৮.৫ কেজি",300,0.0,true,false))
@@ -42,6 +56,10 @@ class RepformTest {
         assertEquals("2/4 · বিশ্রাম","2/4 · Rest".localLabel(2))
         assertEquals("चक्कर 3","Lap 3".localLabel(1))
         assertEquals("15 পদক্ষেপ","15 steps".localLabel(2))
+        for(lang in 1..2){
+            for(label in focuses+listOf("30 workouts","DAY 06","6 exercises","12 sets","0 / 30 completed · 0 planned in a row"))
+                assertFalse(label.localLabel(lang).any {it in 'a'..'z' || it in 'A'..'Z'})
+        }
     }
     @Test fun translationPreservesMeasurementsAndConfirmationWords(){
         assertFalse(canTranslate("https://example.com"))

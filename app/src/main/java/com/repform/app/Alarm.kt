@@ -134,8 +134,8 @@ private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getStri
             if(timeout>0)setTimeoutAfter(timeout)
             if(!test){
                 if(alarmStore.getInt("count",0)<alarmStore.getInt("limit",3))
-                    addAction(Notification.Action.Builder(null,"Snooze ${alarmStore.getInt("snooze",10)} min",actionIntent(LATER)).build())
-                addAction(Notification.Action.Builder(null,"Dismiss",actionIntent(DISMISS)).build())
+                    addAction(Notification.Action.Builder(null,noticeLabel("Snooze ${alarmStore.getInt("snooze",10)} min"),actionIntent(LATER)).build())
+                addAction(Notification.Action.Builder(null,noticeLabel("Dismiss"),actionIntent(DISMISS)).build())
             }
         }
         .build()

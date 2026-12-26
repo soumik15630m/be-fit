@@ -2,9 +2,15 @@
 
 The 272 requests below preserve the order and wording of the 1.2.0 review. References to current behavior describe that baseline. The first ten overlap the detailed requests. Counts describe requests, not distinct features.
 
-Implemented 257 · Verified 2 · Partial 1 · Open 0 · Verify 9 · Deferred 3
+Implemented 258 · Verified 2 · Partial 0 · Open 0 · Verify 9 · Deferred 3
 
 **Implemented** means the feature is available in the current source. Changes after 1.8.0 are unreleased. Physical device coverage is tracked separately. **Verified** records a completed test for the versions specified. **Partial** includes a note about remaining work. **Open** needs implementation or further review. **Verify** requires additional testing. **Deferred** covers shared services excluded from the local app.
+
+### Unreleased changes
+
+- The screen-off rest test exercises both notification actions without an open activity. Run the `LockScreenChecks` instrumentation with `-e disposable yes` on a disposable Android 14 emulator with the screen off, notifications enabled and precise alarm access. It checks the 15-second extension, stale taps, protected Skip and a full 90-second alert.
+- To repeat the walk check, use the same instrumentation with `-e scenario walk` and launch Repform after the test exits. Save should record 80 steps and one minute. Repeat with Discard and reopen. The fixture cannot verify live motion events.
+- Hindi and Bengali pack downloads and the original-text toggle were exercised on Android 14. Hardware speech recognition, watch interaction and vendor lock-screen restrictions still need device testing.
 
 ### Changes in 1.8.0
 
@@ -387,7 +393,7 @@ Of the five partial requests, 250 and 262 are implemented, 223 passed the migrat
 - **249 · Implemented** — Offer undo after deleting a meal, water entry, activity, photo or routine item. Keep confirmations for irreversible changes.
 - **250 · Implemented** — Highlight invalid fields, explain why Save is disabled and keep entered values after an error. *Shared inline errors and screen-reader feedback cover numeric and time inputs. Combined rules have instructions, and the measurement warning keeps edits in place.*
 - **251 · Implemented** — Follow system date format, first weekday, decimal separator and 12/24-hour clock. Show the year on older history entries. *Regional dates, system time pickers, regional decimal display and configurable system first weekday. Stored and exported machine-readable values use canonical formats.*
-- **252 · Partial** — Localize labels, food aliases, timer speech and exercise instructions. Let users choose regional languages and retain English exercise names for search. *English, Hindi and Bengali choices cover core navigation and controls, regional food aliases, 31 movement summaries and common timer cues with compatible offline voices. Detailed text, watch screens and voice entry still include English.*
+- **252 · Implemented** — Localize labels, food aliases, timer speech and exercise instructions. Let users choose regional languages and retain English exercise names for search. *Setup and Profile offer English, Hindi and Bengali. Bundled names cover 130 foods and 74 exercises, with English search retained. All 93 guided steps, 31 form warnings, breath cues, timer prompts and watch controls are bundled. Optional Wi-Fi packs translate additional phone text locally with an original-text toggle. Some results can fall back to English. On-device dictation and speech require compatible language support.*
 - **253 · Implemented** — Use consistent labels across screens, including “muscle workload” versus “recovery map,” singular set counts and “completed” versus “skipped.”
 - **254 · Implemented** — Add clearer empty states with a direct action such as log first set, create exercise, pick a split or connect steps.
 - **255 · Implemented** — Add a help glossary for reps in reserve, effort ratings, estimated max, volume, supersets, drop sets and the meaning of each chart.
