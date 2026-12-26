@@ -10,7 +10,7 @@ data class BulkLoads(val place:String,val before:Map<String,Double>,val after:Ma
 internal fun Store.loadKey(id:String)=locationName()+"/"+id
 internal fun Store.evidence(id:String)=history(id).filter { (a,_)->
     (a.location==null || a.location==locationName()) && !a.practice && a.outcome !in listOf("Partial","Early")
-}.map { (a,rows)->a to rows.filter {it.working()} }.filter {it.second.isNotEmpty()}
+}.map { (a,rows)->a to rows.filter {it.working() && it.otherCount==null} }.filter {it.second.isNotEmpty()}
 
 internal fun List<Pair<Session,List<Item>>>.basis()=lastOrNull { (a,rows)->a.i!=-1 && rows.size>=rows.first().sets }
     ?:lastOrNull {it.first.i!=-1}?:lastOrNull()

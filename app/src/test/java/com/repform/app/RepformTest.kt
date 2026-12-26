@@ -6,6 +6,24 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun unequalSidesDoNotDoubleWork(){
+        val s=Store()
+        val e=exercises.values.first {it.side && it.gear>0 && !it.sec}
+        val x=s.guide(e.id).copy(kg=5.0,value=10,sets=2,otherCount=6,otherKg=4.0)
+        val a=Session(0,mutableListOf(x))
+        s.active=a
+        a.record(false)
+        assertEquals(74.0*e.gear,a.volume(),0.0)
+        assertNull(a.item.otherCount)
+        a.item.rightFirst=true;a.item.otherCount=0;a.item.otherKg=0.0
+        a.record(false)
+        val copy=backup(gson.toJson(s)).active!!
+        assertEquals(124.0*e.gear,copy.volume(),0.0)
+        assertEquals(74.0*e.gear,copy.workingVolume(),0.0)
+        assertTrue(copy.log.last().result().contains("L unfinished"))
+        copy.undo()
+        assertEquals(0,copy.item.otherCount)
+    }
     @Test fun trainingBlockScalesUnstartedWeeks(){
         val s=Store()
         val m=Move("floor",3,6,8,load=8.0)

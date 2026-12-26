@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- For unilateral movements choose Log left and right separately. Enter zero for an unfinished second side. Corrections and CSV preserve both results. Total volume uses the actual work and separate sides do not drive automatic load increases.
+
 - Weekly split → Training blocks lets you preview a sequence of weekly percentages across unstarted dates, designate an optional final test and review sets, volume and records by week. Each date stays editable.
 
 - Choose Schedule another session on a calendar date to add a named workout with its own reminder. Add multiple times on one date or repeat on weekdays. Extra sessions log independently of the regular cycle.

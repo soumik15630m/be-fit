@@ -21,7 +21,7 @@ internal fun Store.saveCue(id:String,draft:String,journal:String){
     }
     if(journal.isNotBlank())entries.add("${today()} · "+journal.trim())
 }
-internal fun Session.workingVolume()=log.filter {it.working() && !it.e.sec && !it.e.assisted}.sumOf {it.kg*it.value*it.e.gear*(if(it.e.side)2 else 1)}
+internal fun Session.workingVolume()=log.filter {it.working() && !it.e.sec && !it.e.assisted}.sumOf {it.setVolume()}
 internal fun Session.classification()=when {
     practice->"Practice"
     i==-1->"Quick log"

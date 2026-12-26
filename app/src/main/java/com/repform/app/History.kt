@@ -44,7 +44,7 @@ private class RecordBook {
             }
         }else if(x.e.gear>0){
             track("Heaviest lift",x.kg,"kg")
-            if(!x.e.sec)track("Personal best · set volume",x.score()*x.e.gear*(if(x.e.side)2 else 1),"kg")
+            if(!x.e.sec)track("Personal best · set volume",x.setVolume(),"kg")
         }
         val load=if(x.e.gear==0)"" else " at "+x.weight()
         track((if(x.e.sec)"Longest hold" else "Most reps")+load,x.value.toDouble(),if(x.e.sec)"s" else "reps")
@@ -144,13 +144,16 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
         Column(Modifier.weight(1f)){Input(if(x.e.sec)"Seconds" else "Reps",reps,true,next=true,issue=reps.whole(1,x.e.maxValue)){reps=it}}
     }
     Gap(12);Effort(left){left=it}
-    if(!x.drop && a.log.getOrNull(index+1)?.drop!=true)Tick("Warm-up set",warm){warm=it}
+    val sides=remember {SideDraft(x)}
+    if(!x.drop)OtherSide(x,sides)
+    if(!x.drop && !x.extraWarmup && a.log.getOrNull(index+1)?.drop!=true)Tick("Warm-up set",warm){warm=it}
     Gap(10);Input("Set note",note,multi=true){note=it}
     Input("Distance in metres · 0 for none",distance,true,issue=distance.amount(0.0,999999.0)){distance=it}
     val ok=a.canCorrect(index,load.toDoubleOrNull()?:-1.0,reps.toIntOrNull()?:0,left)
     if(!ok)Note("Use 0–100 kg and 1–${x.e.maxValue} counts. Each drop must be lighter than the previous set.")
-    Wide(if(x.skip)"Mark completed" else "Save correction","Check",enabled=ok && (distance.toDoubleOrNull()?:-1.0) in 0.0..999999.0){
+    Wide(if(x.skip)"Mark completed" else "Save correction","Check",enabled=ok && sides.valid(x.e) && (distance.toDoubleOrNull()?:-1.0) in 0.0..999999.0){
         a.correct(index,load.toDouble(),reps.toInt(),left,note,warm)
+        sides.assign(a.log[index])
         a.log[index].metres=distance.toDouble()
         a.log[index].finish=result.takeUnless {it=="Regular"}
         save();back()

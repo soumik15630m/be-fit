@@ -56,6 +56,10 @@ internal fun MainActivity.incrementEditor(e:Exercise)=open("Load increments"){
 }
 internal val setResults=listOf("Regular","Failure","Partial reps","Assisted reps","AMRAP","Stopped early")
 @Composable internal fun SetExtras(x:Item){
+    val owner=app
+    if(x.e.side)owner.s.active?.let {a->
+        Link(x.otherCount?.let {x.sideSummary()}?:"Log left and right separately"){owner.sideEditor(a)}
+    }
     val c=app
     x.planned()?.let {Txt("Suggested · $it · unconfirmed",13,color=Sub)}
     Flex {

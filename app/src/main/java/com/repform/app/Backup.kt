@@ -134,6 +134,7 @@ fun backup(text:String):Store{
             x.prescription?.let {require(it.id==x.id && it.valid(library))}
             require(x.rest==null || x.rest in 0..900)
             require(x.note.orEmpty().length<=2000 && !(x.warmup && x.drop))
+            require(if(x.otherCount==null)x.otherKg==null else library[x.id]?.side==true && x.otherCount in 0..library.getValue(x.id).maxValue && (x.otherKg?:-1.0) in 0.0..100.0)
             require(x.id in library && x.sets in 1..20 && x.value in 1..3600 && x.kg in 0.0..100.0 && x.slot in 0 until MAX_MOVES)
             require(x.lo in 1..3600&&x.hi in x.lo..3600 && x.why.length<=600)
         }

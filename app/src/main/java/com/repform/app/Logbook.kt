@@ -215,7 +215,7 @@ fun MainActivity.extraSet(a:Session,x:Item){
         Gap(12)
         Txt("Set ${logged.size+1} of ${x.sets} · ${x.range()}",15,true)
         Tick("Warm-up set",x.warmup){x.warmup=it;c.save()}
-        if(e.side)Note("Complete both sides before logging.")
+        if(e.side)Note("Use separate results for unequal or unfinished sides.")
         if(e.gear>0)Txt(e.loadUnit,13,color=Sub)
         SetExtras(x)
         if(e.sec && c.s.hold==null)Link("Time hold","Timer"){c.s.hold=Timer("Hold",x.value.toDouble());c.save()}

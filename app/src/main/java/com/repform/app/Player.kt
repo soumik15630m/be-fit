@@ -167,7 +167,7 @@ fun MainActivity.tools()=open("Timers"){
         if(e.sec&&s.hold==null)Btn(if(a.second)"Time second side" else if(e.side)"Start first side" else "Start timer",icon="Timer",primary=false){
             s.hold=Timer("Hold",x.value.toDouble(),if(!e.side)0 else if(a.second)2 else 1);c.save()
         }
-        if(e.side)Note("Complete both sides before logging one set.")
+        if(e.side)Note("Log set uses matching sides unless you enter separate results.")
         SetExtras(x)
         if(!e.sec){
             Effort(a.rir){a.rir=it;c.save()}

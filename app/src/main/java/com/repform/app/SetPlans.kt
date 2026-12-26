@@ -116,7 +116,7 @@ internal fun MainActivity.warmSet(a:Session)=open("Extra warm-up"){
     Input(if(x.e.sec)"Seconds" else "Reps",count,true,issue=count.whole(1,x.e.maxValue)){count=it}
     Note("Adds a separate warm-up. The current set and progression stay unchanged.")
     Wide("Log warm-up","Check",enabled=kg!=null && count.toIntOrNull() in 1..x.e.maxValue){
-        a.log+=x.copy(warmup=true,extraWarmup=true,kg=requireNotNull(kg),value=count.toInt(),at=now(),
+        a.log+=x.copy(warmup=true,rightFirst=false,otherCount=null,otherKg=null,extraWarmup=true,kg=requireNotNull(kg),value=count.toInt(),at=now(),
             finish=null,metres=0.0,plannedKg=null,plannedValue=null,prescription=null)
         save();back()
     }

@@ -30,7 +30,7 @@ internal fun Session.highlight(record:LiftRecord?,loads:Boolean,dateVisible:Bool
     val sets=logged()
     val rows=sets.groupBy {it.slot}.values.map {group->
         val x=group.first()
-        val counts=group.sumOf {it.value}.toString()+if(x.e.sec)" sec" else " reps"
+        val counts=group.sumOf {it.countBoth()}.toString()+if(x.e.sec)" sec" else " reps"
         val weight=if(loads && x.e.gear>0)"   /   "+group.maxBy {it.kg}.weight()+" peak" else ""
         x.e.name to "${group.size.quantity("set")}   /   $counts$weight"
     }

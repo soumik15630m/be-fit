@@ -15,7 +15,7 @@ internal fun Session.measureRest(timer:Timer?,time:Long=now()){
 }
 
 internal fun Item.estimatedMax():Double?{
-    if(!working() || e.sec || e.assisted || e.equipmentName=="Added weight" || kg<=0 || value !in 2..10)return null
+    if(!working() || otherCount!=null || e.sec || e.assisted || e.equipmentName=="Added weight" || kg<=0 || value !in 2..10)return null
     return kg*(1+value/30.0)
 }
 
@@ -130,8 +130,8 @@ internal fun MainActivity.weeklyReview()=open("Weekly review"){
     }}
     Note("You logged ${sets.size.quantity("working set")} vs $prior in the prior period ("+(if(delta>0)"+" else "")+"$delta). Missing sessions may affect the comparison.")
     Detail("Working volume",current.sumOf {it.workingVolume()}.fmt()+" kg")
-    Detail("Unloaded reps",sets.filter {it.e.gear==0 && !it.e.sec}.sumOf {it.value})
-    Detail("Timed work",clock(sets.filter {it.e.sec}.sumOf {it.value}))
+    Detail("Unloaded reps",sets.filter {it.e.gear==0 && !it.e.sec}.sumOf {it.countBoth()})
+    Detail("Timed work",clock(sets.filter {it.e.sec}.sumOf {it.countBoth()}))
     Detail("By reps · 1–5 / 6–12 / 13+",listOf(1..5,6..12,13..3600).joinToString(" / "){range->sets.count {!it.e.sec && it.value in range}.toString()})
     Detail("Mean RIR · 4+ counted as 4",sets.filter {it.rir>=0}.map {it.rir.toDouble()}.mean("RIR"))
     H("Sets and frequency",size=16)

@@ -139,15 +139,16 @@ data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,va
     var skip:Boolean=false,var rir:Int=-1,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false,
     var warmup:Boolean=false,var note:String?=null,var metres:Double=0.0,var restoreKg:Double?=null,
     var plannedKg:Double?=null,var plannedValue:Int?=null,var finish:String?=null,val prescription:Move?=null,
-    var baseKg:Double?=null,var setIndex:Int=0,val extraWarmup:Boolean=false) {
+    var baseKg:Double?=null,var setIndex:Int=0,val extraWarmup:Boolean=false,
+    var rightFirst:Boolean=false,var otherCount:Int?=null,var otherKg:Double?=null) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
-    fun result()=if(skip)"Skipped" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")+(if(metres>0)" · ${metres.fmt()} m" else "")+finish?.let {" · $it"}.orEmpty()
+    fun result()=if(skip)"Skipped" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+(if(otherCount!=null)sideSummary() else value.toString()+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else ""))+(if(metres>0)" · ${metres.fmt()} m" else "")+finish?.let {" · $it"}.orEmpty()
     fun planned():String?=plannedValue?.let {v->
         v.toString()+(if(e.sec)" s" else " reps")+(if(e.gear>0 && plannedKg!=null)" × "+e.loadLabel(requireNotNull(plannedKg)) else "")
     }
-    fun working()=!skip && !drop && !warmup && finish !in listOf("Partial reps","Assisted reps","Stopped early")
+    fun working()=otherCount!=0 && !skip && !drop && !warmup && finish !in listOf("Partial reps","Assisted reps","Stopped early")
     fun score()=value*(if(e.gear>0 && !e.assisted)kg else 1.0)
 }
 data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:MutableList<Item> = mutableListOf(),
@@ -166,13 +167,14 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         else -> null
     }
     fun next()=items.indexOfFirst { sets(it).size<it.sets }
-    fun volume()=logged().filterNot { it.e.sec || it.e.assisted }.sumOf { it.kg*it.value*it.e.gear*(if(it.e.side)2 else 1) }
+    fun volume()=logged().filterNot { it.e.sec || it.e.assisted }.sumOf {it.setVolume()}
     // Return true when moving straight to the second half of a superset.
     fun record(skip:Boolean,prefs:Prefs=Prefs()):Boolean {
         if(next()<0 || sets(item).size>=item.sets)return false
         log+=item.copy(skip=skip,rir=rir,at=now())
         item.restoreKg?.let {item.kg=it;item.restoreKg=null}
         item.metres=0.0
+        item.otherCount=null;item.otherKg=null;item.rightFirst=false
         item.finish=null
         second=false
         rir=-1
@@ -190,7 +192,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     fun addDrop(kg:Double,reps:Int,left:Int){
         val last=log.last()
         require(!last.skip && !last.warmup && last.e.gear>0 && kg>=.1 && kg<last.kg && reps in 1..last.e.maxValue && left in -1..4)
-        log+=last.copy(drop=true,finish=null,plannedKg=null,plannedValue=null,kg=kg,value=reps,rir=left,at=now())
+        log+=last.copy(drop=true,otherCount=null,otherKg=null,rightFirst=false,finish=null,plannedKg=null,plannedValue=null,kg=kg,value=reps,rir=left,at=now())
     }
     fun undo(){
         val last=log.removeLastOrNull()?:return
@@ -206,6 +208,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         item.kg=last.kg
         item.restoreKg=last.restoreKg
         item.metres=last.metres
+        item.rightFirst=last.rightFirst;item.otherCount=last.otherCount;item.otherKg=last.otherKg
         item.value=last.value
     }
 }
