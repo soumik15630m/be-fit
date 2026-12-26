@@ -31,6 +31,7 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
+        <service android:name=".DailyCounter" android:exported="false" android:foregroundServiceType="health"/>
         <service android:name=".WalkService" android:exported="false" android:foregroundServiceType="health"/>
         <activity android:name=".HealthPrivacy" android:exported="true">
             <intent-filter>

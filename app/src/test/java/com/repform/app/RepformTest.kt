@@ -6,6 +6,15 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun phoneStepsUseOnlyNewDeltasAndNeverStackSources(){
+        assertEquals(0,phoneDelta(-1,4700,false))
+        assertEquals(3,phoneDelta(4700,4703,false))
+        assertEquals(0,phoneDelta(4703,3,false))
+        assertEquals(1,phoneDelta(-1,1,true))
+        assertEquals(100,dailyGoal(100,null,null,false,true))
+        assertEquals(271,dailyGoal(100,271,455L,false,true))
+        assertEquals(455,dailyGoal(100,271,455L,true,true))
+    }
     @Test fun photoCropAlwaysLeavesPixels(){
         assertEquals(0,cropTop(1,1f))
         assertEquals(0,cropTop(100,-.5f))

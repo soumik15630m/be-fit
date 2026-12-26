@@ -161,6 +161,7 @@ class MainActivity:ComponentActivity() {
         val pic=withContext(Dispatchers.IO){ runCatching { readPhoto(uri) }.getOrNull() }
         if(pic!=null)photoDetails(pic) else msg("Choose a JPG, PNG or WebP image.")
     }}
+    internal val dailyPermission=registerForActivityResult(RequestMultiplePermissions()){beginDayCount()}
     private val permissions=registerForActivityResult(RequestMultiplePermissions()){
         if(canTrack())startWalk() else if(::s.isInitialized)permissionHelp("Allow physical activity to count steps. Use a timer-only walk or log minutes manually without this permission.")
     }

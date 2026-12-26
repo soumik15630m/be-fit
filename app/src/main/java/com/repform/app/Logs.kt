@@ -22,6 +22,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
 @Composable fun QuickWalk(){
     val c=app
     val w=WalkService.current?:c.s.timedWalk
+    val phone=c.phoneTotal()
     val sensor=remember {c.stepSensor()!=null}
     val steps=c.s.day().steps()+(w?.stepsOn(today())?:0)
     Flex(Modifier.clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(10.dp)){
@@ -29,6 +30,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
             Icon("Footprints",21,theme.accent);Space(9)
             Column {
                 val reading=c.healthSteps[today()]
+                if(phone!=null && c.shielded("phoneGoal") && !c.preferHealth)Txt("$phone steps · Phone",15,true)
                 if(c.preferHealth && reading!=null)Txt("${reading.first} steps · Health Connect",15,true)
                 Txt("$steps steps · Repform",if(c.preferHealth)13 else 15,true)
                 if(reading!=null)Txt("Health Connect · ${reading.first} since midnight through "+stampTime(reading.second),12,color=Sub)
@@ -45,7 +47,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
         }
     }
     if(c.s.stepGoal>0){
-        val source=if(c.preferHealth)c.healthSteps[today()]?.first?.toInt()?:steps else steps
+        val source=dailyGoal(steps,phone,c.healthSteps[today()]?.first,c.preferHealth,c.shielded("phoneGoal"))
         Gap(6);Bar(source,c.s.stepGoal)
         Txt("${(c.s.stepGoal-source).coerceAtLeast(0)} steps left · ${c.s.stepGoal} goal · ${c.s.stepPace(source)}",13,color=Sub)
     }
@@ -78,6 +80,7 @@ fun Store.week(k:String,offset:Int=0)=days(7,offset).mapNotNull {days[it]?.metri
         if(WalkService.error!="")Note(WalkService.error)
     }
     Link("Walk history & goals","History"){c.activityHistory()}
+    PhoneSteps()
 }
 fun MainActivity.log(kind:String,initial:String=today())=open(when(kind){"weight"->"Measurements";"cardio"->"Walking & cardio";"sleep"->"Readiness";else->"Water"}){
     var date by remember { mutableStateOf(initial) }

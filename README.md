@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Walking & cardio → Start all-day counting runs an independent foreground pedometer. Pick phone steps, logged walks or an available Health Connect reading for the Today goal. They are never summed. Restart after reboot. Stop and forget phone totals separately from walk history.
+
 - Privacy can lock progress photos separately or blur previews until tapped. Photo details → Crop and export saves one selected image as a new PNG. Review the manual face crop first. The original stays unchanged.
 
 - Under Privacy, require Android authentication at launch and optionally whenever leaving the app. Use the device credential or a strong biometric on Android 11 and newer, and the device credential on older versions. Screen protection also blocks screenshots. This UI lock does not encrypt files or revoke previous exports.
