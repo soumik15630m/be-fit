@@ -186,6 +186,12 @@ class Store {
     var plan=cycle(today())
     var split:List<Int> = emptyList()
     val weekNames=mutableMapOf<Int,String>()
+    var rotation:List<String> = emptyList()
+    var rotationStart=""
+    val pinnedRoutines=mutableSetOf<String>()
+    val archivedRoutines=mutableSetOf<String>()
+    val folders=mutableMapOf<String,String>()
+    val retired=mutableSetOf<Int>()
     val sessions= mutableListOf<Session>()
     // Standalone sets contribute to strength and volume without consuming a plan day.
     val quickLogs=mutableListOf<Session>()
@@ -224,7 +230,8 @@ class Store {
     fun current():Int {
         active?.takeIf {it.i>=0}?.let { return it.i }
         val finished=sessions.mapTo(hashSetOf()){ it.i }
-        if(split.isNotEmpty()){
+        finished.addAll(retired)
+        if(split.isNotEmpty() || rotation.isNotEmpty()){
             val date=today()
             plan.indices.firstOrNull {it !in finished && plan[it].date>=date}?.let {return it}
         }
@@ -232,7 +239,7 @@ class Store {
     }
     fun streak(date:String=today()):Int {
         val completed=sessions.filter {it.date<=date}.map {it.i}.toSet()
-        return plan.indices.filter {plan[it].date<date || (plan[it].date==date && it in completed)}
+        return plan.indices.filter {it !in retired && (plan[it].date<date || (plan[it].date==date && it in completed))}
             .sortedByDescending {plan[it].date}.takeWhile {it in completed}.size
     }
     fun scheduledMoves(i:Int)=dayRoutines[i]?:plan[i].named?.let {savedRoutines[it]}?:routine(plan[i].type)
@@ -264,7 +271,7 @@ class Store {
         }
         val completed=sessions.mapTo(hashSetOf()) { it.i }
         for(i in plan.indices){
-            if(i==active?.i || i in completed)continue
+            if(i==active?.i || i in completed || i in retired)continue
             val moves=scheduledMoves(i)
             moves.firstOrNull { it.id==id }?.let { return guide(id,move=it) }
         }

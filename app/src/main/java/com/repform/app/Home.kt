@@ -159,7 +159,7 @@ import java.time.LocalDate
                 Icon("Dumbbell",15,gray);Space(5);Txt("${list.size} exercises",13,color=gray)
             }
             Gap(22)
-            Btn(if(done!=null)"Review workout" else if(active!=null)"Resume workout" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
+            Btn(if(i in s.retired)"Reopen skipped day" else if(done!=null)"Review workout" else if(active!=null)"Resume workout" else "Start workout",icon=if(done!=null)"ChartColumn" else "Play",start=true){c.start(i)}
         }
     }
     Gap(12)
@@ -194,6 +194,7 @@ import java.time.LocalDate
     }
     Gap(14)
     if(count==30)Entry("CalendarRange","Build your next 30 workouts","Use your performance history",first=true){c.generate()}
+    else if(count+(base until base+30).count {it in s.retired}==30)Link("Plan next cycle"){c.generate()}
     if(!preview&&plan.date!=today()&&done==null&&active==null){
         val future=plan.date>today()
         Entry("CalendarDays",if(future)"Next up · "+plan.date.date() else "Pick up where you left off",

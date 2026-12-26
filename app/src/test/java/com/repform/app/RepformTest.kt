@@ -6,6 +6,36 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun rotationsContinueAcrossCyclesAndSkipLockedWorkouts(){
+        val s=Store()
+        s.savedRoutines["A"]=listOf(Move("floor",3,8,10))
+        s.savedRoutines["B"]=listOf(Move("row",2,8,10))
+        s.retired.add(0)
+        s.setRotation(listOf("My · A","Rest","My · B"),today())
+        assertEquals(today().add(2),s.plan[1].date)
+        assertEquals("B",s.plan[1].named)
+        assertEquals("A",s.plan[2].named)
+        assertFalse(today() in s.alarmDates())
+        val copy=backup(gson.toJson(s))
+        val next=copy.nextCycle(copy.plan.last().date.add(1))
+        assertNotEquals(copy.plan.last().named,next.first().named)
+        copy.repeatCycle(copy.plan.last().date.add(1))
+        assertEquals(60,backup(gson.toJson(copy)).plan.size)
+        assertFalse(copy.validRotation(listOf("Rest")))
+        copy.applyWeek(classicWeek)
+        assertTrue(copy.rotation.isEmpty())
+    }
+    @Test fun moveAndUndoWholeSuperset(){
+        val draft=RoutineDraft(Store(),0,null)
+        val before=listOf(Move("floor",3,8,10,pair=true),Move("row",2,8,10),Move("curl",1,8,10))
+        draft.moves=before
+        draft.moveGroup(1,1)
+        assertEquals(listOf("curl","floor","row"),draft.moves.map {it.id})
+        assertTrue(draft.moves[1].pair)
+        draft.undo()
+        assertEquals(before,draft.moves)
+        assertEquals(7,Store().weekCopies(today(),today().add(7)).size)
+    }
     @Test fun variantsStayDistinctUntilConfirmedMerge(){
         val catalog=gymCatalog()
         assertTrue(catalog.any {it.matches("BB RDL")})

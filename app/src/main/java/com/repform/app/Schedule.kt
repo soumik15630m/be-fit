@@ -20,10 +20,11 @@ fun validWeek(week:List<Int>)=week.size==7 && week.all {it in -1..3} && week.any
 fun Store.applyWeek(week:List<Int>,from:String=today(),names:Map<Int,String> = emptyMap(),start:String?=null){
     require(week.isEmpty() || validWeek(week))
     require(names.all {(d,name)->d in week.indices && week[d]>=0 && name in savedRoutines})
-    val locked=(sessions+listOfNotNull(active)).map {it.i}.filter {it>=0}.toSet()
+    val locked=(sessions+listOfNotNull(active)).map {it.i}.filter {it>=0}.toSet()+retired
     val blocked=locked.map {plan[it].date}.toSet()
     val first=plan.indices.firstOrNull {it !in locked && plan[it].date>=from}
     split=week.toList()
+    rotation=emptyList()
     weekNames.clear();weekNames.putAll(names)
     if(first==null)return
     var date=LocalDate.parse(start?:plan[first].date)
@@ -40,6 +41,7 @@ fun Store.applyWeek(week:List<Int>,from:String=today(),names:Map<Int,String> = e
 
 fun Store.nextCycle(start:String):List<Plan>{
     val c=plan.size/30
+    if(rotation.isNotEmpty())return rotationDates(start).take(30).mapIndexed {i,p->p.copy(num=i+1,cycle=c)}.toList()
     if(split.isEmpty())return cycle(start,c)
     var date=LocalDate.parse(start)
     return List(30){ i->
@@ -53,7 +55,9 @@ fun Store.nextCycle(start:String):List<Plan>{
 fun MainActivity.weekEditor()=open("Weekly split"){
     val week=remember {s.split.ifEmpty {classicWeek}.toMutableStateList()}
     val names=remember {mutableStateMapOf<Int,String>().apply {putAll(s.weekNames)}}
-    val labels=types+"Rest"+s.savedRoutines.keys.map {"My · $it"}
+    val labels=types+"Rest"+s.visibleNames().map {"My · $it"}
+    Link("Flexible rotation or alternating weeks","Repeat2"){rotationEditor()}
+    Link("Copy seven days","CalendarDays"){copyWeek()}
     var start by remember {mutableStateOf(maxOf(today(),s.plan.first().date))}
     DateBox(start,"Start on or after",min=today()){start=it}
     Note("Choose one routine per weekday. Rest days leave a gap between workouts.")
@@ -81,7 +85,7 @@ fun MainActivity.weekEditor()=open("Weekly split"){
     Wide("Apply weekly split","Check",enabled=count>0){
         s.applyWeek(week,names=names.toMap(),start=start);save();go(1);msg("Weekly split saved")
     }
-    if(s.split.isNotEmpty())Wide("Restore daily rotation","RotateCcw",false){
+    if(s.split.isNotEmpty() || s.rotation.isNotEmpty())Wide("Restore daily rotation","RotateCcw",false){
         s.applyWeek(emptyList());save();go(1)
     }
 }
@@ -94,7 +98,7 @@ fun MainActivity.calendar()=open("Workout calendar"){
     val scheduled=state.plan.indices.groupBy {state.plan[it].date}
     val completed=state.sessions.map {it.i}.toSet()
     val logged=state.trainingLog().groupBy {it.date}
-    fun missed(i:Int)=state.plan[i].date<today() && i !in completed && i!=state.active?.i
+    fun missed(i:Int)=state.plan[i].date<today() && i !in completed && i!=state.active?.i && i !in state.retired
     val accent=LocalPalette.current.accent
     Flex {
         Round("ChevronLeft"){selection=month.minusMonths(1).atDay(1)}
@@ -149,6 +153,7 @@ fun MainActivity.calendar()=open("Workout calendar"){
         val done=state.done(i)
         if(done?.date==day)continue
         val status=when {
+            i in state.retired->"Skipped · Reopen"
             done!=null->"Completed "+done.date.date()
             state.active?.i==i->"In progress"
             missed(i)->"Missed · View workout"

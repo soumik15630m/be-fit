@@ -116,14 +116,16 @@ fun MainActivity.editSet(a:Session,index:Int)=open(a.log[index].e.name){
 fun MainActivity.deleteWorkout(a:Session)=open("Delete workout?"){
     val list=if(a.i<0)s.quickLogs else s.sessions
     val index=list.indexOfFirst {it===a}
-    Note("Remove ${a.logged().size.quantity("set")} from ${a.date.date("d MMM yyyy")} and recalculate records."+
-        if(a.i>=0)" This will reopen the scheduled day." else "")
+    var reopen by remember {mutableStateOf(true)}
+    Note("Remove ${a.logged().size.quantity("set")} from ${a.date.date("d MMM yyyy")} and recalculate records.")
+    if(a.i>=0)Tick("Reopen the scheduled day instead of marking skipped",reopen){reopen=it}
     Wide("Delete workout",primary=false,enabled=index>=0){
         list.removeAt(index)
+        if(a.i>=0 && !reopen)s.retired.add(a.i)
         save();go(1,2)
         open("Workout removed"){
             Wide("Undo deletion","Undo2"){
-                list.add(index,a);save();go(1,2);review(a)
+                s.retired.remove(a.i);list.add(index,a);save();go(1,2);review(a)
             }
             Wide("Done",primary=false){back()}
         }

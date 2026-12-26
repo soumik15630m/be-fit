@@ -49,6 +49,7 @@ import kotlin.math.*
                             Column(Modifier.fillMaxWidth().padding(if(small)9.dp else 13.dp)){
                                 Flex {Txt("Day "+p.num.pad(),12,color=Sub);Icon(when {
                                     s.done(i)!=null -> "CircleCheck"
+                                    i in s.retired -> "X"
                                     i in s.dayRoutines -> "Pencil"
                                     p.type==3 -> "Wind"
                                     else -> "Dumbbell"
@@ -139,29 +140,39 @@ fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
     Entry("ChartColumn","Performance history","${s.history(e.id).size} sessions"){open(e.name){Strength(e)}}
 }
 fun MainActivity.generate(){
-    val next=s.plan.last().date.add(1)
+    val next=s.plan.maxOf {it.date}.add(1)
     open("Next 30 workouts"){
         var date by remember { mutableStateOf(next) }
-        Note(if(s.split.isEmpty())"The next plan rotates the starting muscle group. Earlier unfinished days remain available."
+        Note(if(s.rotation.isNotEmpty())"Continues your flexible rotation." else if(s.split.isEmpty())"The next plan rotates the starting muscle group. Earlier unfinished days remain available."
             else "Adds 30 workouts on your weekly split, skipping rest days.")
         DateBox(date,"Start date",min=next){date=it}
-        Wide("Add next cycle"){val base=s.plan.size;s.plan.addAll(s.nextCycle(date));save();go(1,i=base)}
+        Wide("Continue program"){val base=s.plan.size;s.plan.addAll(s.nextCycle(date));save();go(1,i=base)}
+        Wide("Repeat last cycle",primary=false){val base=s.plan.size;s.repeatCycle(date);save();go(1,i=base)}
+        Link("Change program","CalendarRange"){weekEditor()}
+        Link("Archive remaining days"){archiveCycle()}
     }
 }
 fun MainActivity.schedule(i:Int){
     if(i<0)return generate()
-    if(i==0&&s.active==null&&s.sessions.isEmpty()&&s.plan.size==30&&s.split.isEmpty())return open("Change your start date"){Setup(true)}
+    if(i in s.retired)return start(i)
     s.done(i)?.let { return review(it) }
     if(s.active?.i==i)return msg("This session has already started")
     open("Reschedule day "+s.plan[i].num){
         var date by remember {mutableStateOf(maxOf(today(),s.plan[i].date))}
         DateBox(date,"New training date"){date=it}
-        Note("Shifts this workout and later uncompleted days by the same number of days. Completed sessions stay in history.")
+        Wide("Move only this workout","CalendarDays",false,enabled=s.plan.indices.none {it!=i && s.plan[it].date==date}){
+            s.plan[i].date=date;save();close()
+        }
+        Note("Update schedule shifts this workout and later uncompleted days together. Completed sessions stay in history.")
         if(s.split.isNotEmpty())Note("This overrides the weekly pattern. Reapply Weekly split to realign future workouts.")
         Wide("Update schedule"){if(s.shift(i,date)){save();close()}else msg("Pick a free date after the previous unfinished workout.")}
     }
 }
 fun MainActivity.start(i:Int){
+    if(i in s.retired)return open("Skipped day"){
+        Wide("Reopen on the plan"){s.retired.remove(i);save();go(0,i=i)}
+        Link("Keep skipped"){back()}
+    }
     s.done(i)?.let {return review(it)}
     s.active?.let {
         if(it.i==i)return resumeWorkout()

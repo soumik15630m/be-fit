@@ -123,7 +123,7 @@ private fun Context.showAlert(test:Boolean=false){
 
 fun Store.alarmDates():Set<String>{
     val locked=sessions.mapTo(hashSetOf()){it.i}
-    return plan.indices.filter {it !in locked && it!=active?.i}.mapTo(hashSetOf()){plan[it].date}
+    return plan.indices.filter {it !in locked && it !in retired && it!=active?.i}.mapTo(hashSetOf()){plan[it].date}
 }
 
 fun MainActivity.alarmEditor()=open("Workout alarm"){

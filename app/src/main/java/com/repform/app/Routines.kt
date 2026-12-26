@@ -7,6 +7,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
 
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.contentDescription
@@ -33,18 +35,37 @@ internal class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
     private fun inherited()=if(day==null)stockRoutine(type) else state.routine(type)
     private fun initialMoves()=if(day==null)state.routine(type) else state.scheduledMoves(day)
     var moves by mutableStateOf(initialMoves())
+    var previous by mutableStateOf<List<Move>?>(null)
+    private var previousFollow=false
+    fun undo(){
+        moves=previous?:return
+        previous=null
+        follow=previousFollow
+    }
+    fun moveGroup(index:Int,delta:Int){
+        val groups=mutableListOf<MutableList<Move>>()
+        moves.forEachIndexed {i,m->
+            if(moves.getOrNull(i-1)?.pair==true)groups.last().add(m) else groups.add(mutableListOf(m))
+        }
+        val start=groups.indexOfFirst {moves[index] in it}
+        val to=(start+delta).coerceIn(groups.indices)
+        if(start!=to){groups.add(to,groups.removeAt(start));change(groups.flatten())}
+    }
     var follow by mutableStateOf(if(day==null)type !in state.routines else day !in state.dayRoutines && state.plan[day].named==null)
 
     fun reset(newType:Int=type){
+        previous=null
         type=newType
         moves=inherited()
         follow=true
     }
     fun change(updated:List<Move>){
+        previous=moves
+        previousFollow=follow
         // Reordering or removing a partner must never pair two unrelated moves.
         moves=updated.mapIndexed { i,m->
             val old=moves.indexOfFirst {it.id==m.id}
-            if(m.pair && moves[old].pair && moves[old+1].id!=updated.getOrNull(i+1)?.id)m.copy(pair=false) else m
+            if(m.pair && moves.getOrNull(old)?.pair==true && moves[old+1].id!=updated.getOrNull(i+1)?.id)m.copy(pair=false) else m
         }
         follow=false
     }
@@ -72,9 +93,10 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
         val key=name.trim()
         val available=key.isNotBlank() && key.length<=100 && (key !in s.savedRoutines || (key==original && !duplicate))
         if(!available)Note("Choose a unique routine name.")
-        RoutineEditor(draft,true,available){
+        RoutineEditor(draft,true,available,if(duplicate)null else original){
             if(original!=null && !duplicate && original!=key){
                 s.savedRoutines.remove(original)
+                s.renameProgram(original,key)
                 s.weekNames.replaceAll {_,name->if(name==original)key else name}
                 s.plan.replaceAll {if(it.named==original)it.copy(named=key) else it}
             }
@@ -84,7 +106,7 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
     }
 }
 
-@Composable private fun RoutineEditor(draft:RoutineDraft,named:Boolean=false,available:Boolean=true,onSave:(()->Unit)?=null){
+@Composable private fun RoutineEditor(draft:RoutineDraft,named:Boolean=false,available:Boolean=true,original:String?=null,onSave:(()->Unit)?=null){
     val c=app
     val day=draft.day
     val moves=draft.moves
@@ -106,14 +128,36 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
         Eyebrow("${moves.size} moves · ${moves.sumOf {it.sets}} sets")
         Link("Add exercise","Plus"){
             if(moves.size==12)c.msg("Up to 12 exercises per routine")
-            else c.pickMove(moves){draft.change(moves+it)}
+            else c.chooseExercises(moves.mapIndexed {i,m->c.s.guide(m.id,i,m)}){draft.change(moves+it)}
         }
+    }
+    if(draft.previous!=null)Link("Undo last change","Undo2"){draft.undo()}
+    if(moves.size<12)Link("Copy from a routine or day"){c.copyInto(draft)}
+    if(day==null && (!named || original!=null)){
+        val impacted=c.s.plan.indices.filter {i->
+            val p=c.s.plan[i]
+            i !in c.s.retired && i !in c.s.dayRoutines && c.s.done(i)==null && c.s.active?.i!=i &&
+                (if(named)p.named==original else p.named==null && p.type==draft.type)
+        }
+        Link("Preview affected dates · ${impacted.size}"){c.open("Affected dates"){
+            Note("Started workouts and custom days keep their lineups.")
+            impacted.forEach {i->Detail(c.s.plan[i].date.date("EEE d MMM yyyy"),"Day ${c.s.plan[i].num}")}
+        }}
+    }
+    if(moves.isNotEmpty()){
+        val seconds=moves.sumOf {m->m.sets*(if(m.exercise.sec)m.hi else m.hi*c.s.prefs.tempo.sum())*(if(m.exercise.side)2 else 1)+(m.sets-1)*(m.rest?:c.s.prefs.rest)}
+        Note("About ${(seconds+59)/60} min at your tempo, excluding setup. Long-press a number and drag to move a block.")
     }
     moves.forEachIndexed { index,move->
         val e=move.exercise
         Divider()
         Row(Modifier.fillMaxWidth().clickable {c.editMove(draft,index)}.padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically){
-            Txt((index+1).pad(),13,true,Sub)
+            Txt((index+1).pad(),14,true,Sub,Modifier.pointerInput(moves){
+                var y=0f
+                detectDragGesturesAfterLongPress(onDragStart={y=0f},onDragEnd={
+                    draft.moveGroup(index,kotlin.math.round(y/72.dp.toPx()).toInt())
+                }){change,offset->change.consume();y+=offset.y}
+            }.padding(vertical=12.dp,horizontal=5.dp))
             Space(10)
             Column(Modifier.weight(1f)){
                 Txt(e.name,15,true)
@@ -128,8 +172,8 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
                 }
                 if(detail.isNotEmpty())Txt(detail.joinToString(" · "),12,color=LocalPalette.current.accent)
             }
-            if(index>0)MoveArrow("Move ${e.name} up",true){draft.shift(index,-1)}
-            if(index<moves.lastIndex)MoveArrow("Move ${e.name} down",false){draft.shift(index,1)}
+            if(index>0 && moves[index-1].pair.not())MoveArrow("Move ${e.name} up",true){draft.moveGroup(index,-1)}
+            if(index<moves.lastIndex && !move.pair)MoveArrow("Move ${e.name} down",false){draft.moveGroup(index,1)}
             Round("Pencil",36,flat=true){c.editMove(draft,index)}
         }
     }

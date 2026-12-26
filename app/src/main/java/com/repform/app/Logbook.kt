@@ -52,7 +52,7 @@ fun MainActivity.repeatWorkout(a:Session)=open("Repeat workout"){
     }else Note("Replace duplicate exercises before repeating.")
 }
 
-private fun MainActivity.chooseExercises(existing:List<Item>,accept:(List<Move>)->Unit){
+internal fun MainActivity.chooseExercises(existing:List<Item>,accept:(List<Move>)->Unit){
     val selected=mutableStateListOf<String>()
     open("Choose exercises"){
         var query by remember {mutableStateOf("")}
@@ -82,6 +82,19 @@ fun MainActivity.saveAsRoutine(a:Session)=open("Save as routine"){
     Input("Routine name",name){name=it}
     val key=name.trim()
     val moves=a.moves()
+    if(a.i>=0 && validRoutine(moves)){
+        val plan=s.plan[a.i]
+        val template=plan.named
+        Note("Your logged sets belong to this session. Close to keep changes here only, update the recurring template, or save a new one below.")
+        Link("Update "+plan.label+" template"){open("Update recurring routine?"){
+            Note("Unstarted days using this template will change. Custom day overrides and completed workouts stay intact.")
+            Wide("Update template"){
+                if(template!=null)s.savedRoutines[template]=moves else s.saveRoutine(plan.type,null,moves)
+                save();back();back()
+            }
+            Link("Keep this workout only"){back();back()}
+        }}
+    }
     if(!validRoutine(moves))Note("Remove duplicate exercises before saving a routine.")
     if(key in s.savedRoutines)Note("Choose a different name to keep both routines.")
     Wide("Save routine","Check",enabled=key.isNotBlank() && key !in s.savedRoutines && validRoutine(moves)){
@@ -92,13 +105,23 @@ fun MainActivity.saveAsRoutine(a:Session)=open("Save as routine"){
 fun MainActivity.savedList()=open("My routines"){
     val state=app.s
     Link("Create a routine","Plus"){editNamed(null)}
+    Link("Flexible rotation","CalendarRange"){rotationEditor()}
+    var archived by remember {mutableStateOf(false)}
+    var folder by remember {mutableStateOf("")}
+    Tick("Show archived routines",archived){archived=it}
+    Choice("Folder",folder.ifEmpty {"All folders"},listOf("All folders")+state.folders.values.distinct().sorted()){folder=if(it=="All folders")"" else it}
     if(state.savedRoutines.isEmpty())Note("Start from scratch or save any workout from its lineup or history.")
-    for((name,moves) in state.savedRoutines)Entry("ListChecks",name,"${moves.size} exercises · ${moves.sumOf {it.sets}.quantity("set")}"){
+    for(name in state.visibleNames(archived).filter {folder.isEmpty() || state.folders[it]==folder}){
+        val moves=state.savedRoutines.getValue(name)
+        val pinned=name in state.pinnedRoutines
+        Entry("ListChecks",if(pinned)"★ $name" else name,listOfNotNull(state.folders[name],moves.size.quantity("exercise"),moves.sumOf {it.sets}.quantity("set")).joinToString(" · ")){
         open(name){
             moves.forEach { Detail(it.exercise.name,"${it.sets} × ${it.lo}–${it.hi}") }
             Wide("Start workout","Play"){freeWorkout(name,moves)}
             Wide("Edit routine","Pencil",false){editNamed(name)}
             Link("Duplicate","Plus"){editNamed(name,true)}
+            Link("Organize","Settings"){organizeRoutine(name)}
+        }
         }
     }
 }

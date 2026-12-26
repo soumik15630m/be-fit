@@ -31,6 +31,9 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Weekly split → Flexible rotation** repeats a sequence of workouts and rest days across cycles. Use two days for A/B or duplicate a week to alternate two weeks. **Copy seven days** previews matching planned dates before replacing unstarted lineups. Move just one workout from its calendar button. Archive remaining workouts from the cycle menu and reopen skipped days individually.
+- **My routines** supports folders, pins and archiving. In the routine editor, select several movements, copy a block, drag its number or use arrows to move a superset, and undo the last change. Preview affected dates before saving.
+
 - **Empty workout** starts an extra workout with any selected exercises. It leaves the scheduled day available. **My routines** creates, edits and duplicates named routines. Save a routine from a workout lineup or history. Repeat a workout using new suggestions or its first working weights.
 - In the player, **Set table** switches to a compact log with direct numeric entry and optional effort. Tap a completed row to correct it. Use **Exercises** to add movements, reorder the lineup, remove unstarted movements or adjust remaining sets. Finishing early shows the remaining work before you confirm.
 

@@ -20,7 +20,7 @@ fun Store.snapshot(walks:List<Walk>,date:String=today()):Snapshot {
     val workout=when {
         !startConfirmed->"Set up Repform"
         active!=null->"Resume "+active!!.label(this).substringBefore(" · Day")
-        done(i)!=null->"Cycle complete"
+        done(i)!=null || i in retired->"Cycle complete"
         else->p.label+" · "+if(p.date==date)"Today" else p.date.date("EEE d MMM")
     }
     return Snapshot(workout,day.steps()+extra,day.water)
