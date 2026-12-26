@@ -6,6 +6,17 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun controlsWrapPastCompletedSlotsAndExpire(){
+        val x=Item("a",0,1,1,2,0.0,1,"")
+        val a=Session(0,mutableListOf(x,x.copy(slot=1),x.copy(slot=2)),pos=2)
+        a.log+=x
+        assertEquals(1,a.nextOther())
+        a.log+=a.items[1]
+        assertNull(a.nextOther())
+        assertTrue(confirmedControl("Pause","Pause",5000))
+        assertFalse(confirmedControl("Undo","Next",5))
+        assertFalse(confirmedControl("Undo","Undo",10001))
+    }
     @Test fun timerOnlyWalkStopsAtLastCheckpointOnColdLaunch(){
         val w=Walk(1000L,0,timerOnly=true)
         val recovered=w.recoverTimer(w.id,46000L)

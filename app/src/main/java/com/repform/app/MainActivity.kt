@@ -76,7 +76,7 @@ class MainActivity:ComponentActivity() {
         revision++
     }
     val alarmPermission=registerForActivityResult(RequestPermission()){allowed->
-        if(allowed && ::s.isInitialized){reconcileRest();syncRest(restart=true)}
+        if(allowed && ::s.isInitialized){reconcileRest();syncRest(restart=true);WorkoutControls.show(this)}
         if(!allowed && ::s.isInitialized)permissionHelp("Notifications are off. Workout timers remain visible in Repform, but background alerts may be silent.")
         revision++
     }
@@ -233,6 +233,7 @@ class MainActivity:ComponentActivity() {
         revision++
         syncAlarm()
         syncRest()
+        WorkoutControls.show(this)
         val pending=SaveSnapshot(s)
         val snapshot=s.widgetView(widgetWalks(),WalkService.current)
         writer.execute {
@@ -378,6 +379,7 @@ class MainActivity:ComponentActivity() {
             syncAlarm(restart=true)
             reconcileRest()
             syncRest(restart=true)
+            WorkoutControls.show(this@MainActivity)
             recoverTimerWalk()
             page=if(s.active?.paused==0L)5 else 0
             checkLongGap()
@@ -416,7 +418,7 @@ class MainActivity:ComponentActivity() {
         if(::s.isInitialized)checkpointWalk(true)
         super.onPause()
     }
-    override fun onDestroy(){voice?.shutdown();tone?.release();super.onDestroy()}
+    override fun onDestroy(){WorkoutControls.clear(this);voice?.shutdown();tone?.release();super.onDestroy()}
 }
 
 @Composable fun Repform(){

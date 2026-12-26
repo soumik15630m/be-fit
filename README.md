@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Turn on lock-screen workout controls alongside rest alerts. Pause, resume, next, skip rest and undo require a second tap within ten seconds. Commands only work while the workout is loaded and editors are closed. Android controls lock-screen visibility.
+
 - Interrupted timer-only walks now pause at the last foreground checkpoint after a cold start. Resume, save or discard without including the offline gap. Sensor walks continue to use the last sensor event.
 
 - With precise rest alerts enabled, Android may show the next rest as an alarm. The notification can extend or skip rest. Repform reconciles controls before saving and recovers recent missed completions after reboot or upgrade.

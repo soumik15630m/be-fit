@@ -67,7 +67,7 @@ private fun Context.notifyRest(at:Long,done:Boolean){
     if(done)message.setTimeoutAfter(60000)
     else message.setWhen(at).setUsesChronometer(true).setChronometerCountDown(true)
         .addAction(Notification.Action.Builder(null,"+15 s",command(ADD,at)).build())
-        .addAction(Notification.Action.Builder(null,"Skip",command(SKIP,at)).build())
+    if(!done && !restState.getBoolean("protected",false))message.addAction(Notification.Action.Builder(null,"Skip",command(SKIP,at)).build())
     notifications.notify(if(done)FINISHED else TICKING,message.build())
 }
 
@@ -118,7 +118,7 @@ class RestAlerts:BroadcastReceiver(){
 fun MainActivity.syncRest(restart:Boolean=false){
     val at=if(s.prefs.restAlerts)s.timer?.deadline()?:0L else 0L
     if(!restart && at==restState.getLong("at",0))return
-    restState.edit().putLong("origin",at).remove("changed").apply()
+    restState.edit().putBoolean("protected",s.prefs.workoutControls).putLong("origin",at).remove("changed").apply()
     scheduleRest(at)
 }
 
@@ -136,6 +136,12 @@ fun MainActivity.reconcileRest(persist:Boolean=true){
 fun MainActivity.wasDelivered(t:Timer)=t.kind=="Rest" && t.deadline()==restState.getLong("delivered",-1)
 @Composable fun RestOptions(){
     val c=app
+    Tick("Lock-screen workout controls",c.s.prefs.workoutControls){on->
+        c.s.prefs.workoutControls=on;c.save();c.syncRest(restart=true)
+        if(on && Build.VERSION.SDK_INT>=33 && !c.restNotifications.areNotificationsEnabled())
+            c.alarmPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if(c.s.prefs.workoutControls)Note("While Repform is running, anyone with access to notifications can confirm pause, resume, next exercise, skip rest or undo. Close open editors first. Tap the notification to reopen after process loss.")
     Tick("Rest countdown & locked-screen alerts",c.s.prefs.restAlerts){on->
         c.s.prefs.restAlerts=on;c.save()
         if(on && Build.VERSION.SDK_INT>=33 && !c.restNotifications.areNotificationsEnabled())
