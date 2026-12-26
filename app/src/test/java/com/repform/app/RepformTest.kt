@@ -6,6 +6,12 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun exerciseReferencesRequireWebDestinations(){
+        assertTrue(validReference("https://example.org/form?q=bench"))
+        assertFalse(validReference("file:///private"))
+        assertFalse(validReference("https://user@example.org"))
+        assertFalse(validReference("https:incomplete"))
+    }
     @Test fun weeklyCoverageDistinguishesZerosFromGaps(){
         val s=Store()
         val d=s.day()

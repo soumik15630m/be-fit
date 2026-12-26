@@ -128,6 +128,16 @@ class MainActivity:ComponentActivity() {
         }
         output=null
     }
+    private var referenceId:String?=null
+    private val mediaPicker=registerForActivityResult(OpenDocument()){uri->
+        val id=referenceId
+        referenceId=null
+        if(id!=null && uri!=null)replaceMedia(id,uri)
+    }
+    internal fun pickReference(id:String){
+        referenceId=id
+        mediaPicker.launch(arrayOf("image/*","video/*"))
+    }
     private val importFile=registerForActivityResult(OpenDocument()){ uri-> if(uri!=null)lifecycleScope.launch {
         val text=withContext(Dispatchers.IO){runCatching {
             requireNotNull(contentResolver.openInputStream(uri)).bufferedReader().use { it.readText() }

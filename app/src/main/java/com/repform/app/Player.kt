@@ -200,6 +200,7 @@ fun MainActivity.tools()=open("Timers"){
     val note=c.s.cues[e.id].orEmpty()
     val location=c.s.locationName()
     val setupKey="$location/${e.id}"
+    Link("Setup, variations & references","BookOpen"){c.movementGuide(e)}
     val fields=listOf("Seat","Pin","Bench angle","Handle")
     val previous=c.s.machineSetup[setupKey]?:List(4){""}
     Link(if(note.isEmpty())"Add exercise note" else "Edit exercise note","NotebookPen"){
@@ -207,7 +208,7 @@ fun MainActivity.tools()=open("Timers"){
             var draft by remember { mutableStateOf(note) }
             val settings=remember {previous.toMutableStateList()}
             H("$location setup",size=16)
-            fields.forEachIndexed {i,label->Input(label,settings[i]){settings[i]=it}}
+            fields.forEachIndexed {i,label->Input(label,settings[i]){settings[i]=it.take(100)}}
             var rest by remember {mutableStateOf(c.s.exerciseRest[e.id]?.toString().orEmpty())}
             Input("Default rest in seconds",rest,true,hint="Global · ${c.s.prefs.rest}",issue=rest.whole(0,900,true)){rest=it}
             Note("Applies across routines. A routine-specific rest overrides this value.")
