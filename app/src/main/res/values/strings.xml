@@ -5,4 +5,9 @@
     <string name="widget_start">Open workout</string>
     <string name="widget_steps">Steps</string>
     <string name="widget_water">Water +</string>
+    <string name="shortcut_cardio">Walk</string>
+    <string name="shortcut_workout">Workout</string>
+    <string name="shortcut_water">Water</string>
+    <string name="shortcut_weight">Weigh in</string>
+    <string name="walk_tile">Repform walk</string>
 </resources>

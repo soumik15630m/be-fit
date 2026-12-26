@@ -35,10 +35,11 @@ fun MainActivity.widgetAction(intent:Intent){
     val target=intent.action?.takeIf {it.startsWith(PREFIX)}?.removePrefix(PREFIX)?:return
     intent.action=null
     if(!s.startConfirmed)return
+    if(modals.isNotEmpty()){msg("Finish the open screen before using a shortcut.");return}
     if(page!=5)go(0)
     when(target){
-        "water","cardio"->log(target)
-        "workout"->if(s.active!=null)resumeWorkout() else go(0)
+        "water","cardio","weight"->log(target)
+        "workout"->if(s.active!=null)resumeWorkout() else start(s.current())
     }
 }
 

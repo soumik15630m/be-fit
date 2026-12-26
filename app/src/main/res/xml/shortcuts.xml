@@ -1,0 +1,14 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="cardio" android:shortcutShortLabel="@string/shortcut_cardio" android:icon="@drawable/steps">
+        <intent android:action="com.repform.app.widget.cardio" android:targetPackage="com.repform.app" android:targetClass="com.repform.app.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="workout" android:shortcutShortLabel="@string/shortcut_workout" android:icon="@drawable/repform">
+        <intent android:action="com.repform.app.widget.workout" android:targetPackage="com.repform.app" android:targetClass="com.repform.app.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="water" android:shortcutShortLabel="@string/shortcut_water" android:icon="@drawable/repform">
+        <intent android:action="com.repform.app.widget.water" android:targetPackage="com.repform.app" android:targetClass="com.repform.app.MainActivity"/>
+    </shortcut>
+    <shortcut android:shortcutId="weight" android:shortcutShortLabel="@string/shortcut_weight" android:icon="@drawable/repform">
+        <intent android:action="com.repform.app.widget.weight" android:targetPackage="com.repform.app" android:targetClass="com.repform.app.MainActivity"/>
+    </shortcut>
+</shortcuts>

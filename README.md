@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- Long-press the launcher icon for Walk, Workout, Water and Weigh in. Add Repform walk in Android’s Quick Settings editor to open walk controls. Starting the sensor still requires an explicit tap in the app.
+
 - Profile includes a privacy center, a training glossary and previews for single-category CSV exports. Device check can export a short report containing only the app version, Android API level, step sensor presence and notification status.
 
 - Measurements support custom centimetre fields and multiple weigh-ins. Choose a reading and save to use it for the trend. Readiness can calculate sleep across midnight and include naps, with optional personal ratings. Cardio logs include rowing, distance, intervals, elevation, resistance and intensity.
