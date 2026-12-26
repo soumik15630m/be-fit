@@ -82,7 +82,9 @@ class MainActivity:ComponentActivity() {
     }
     private val data by lazy { AtomicFile(File(filesDir,"repform.json")) }
     private var widget:Snapshot?=null
-    private val tone by lazy { runCatching { ToneGenerator(AudioManager.STREAM_MUSIC,65) }.getOrNull() }
+    private var tone:ToneGenerator?=null
+    private var toneLevel=-1
+    private var lastCount=""
     var voice:TextToSpeech?=null
     private var pendingCard:android.graphics.Bitmap?=null
     private val cardFile=registerForActivityResult(CreateDocument("image/png")){uri->
@@ -273,19 +275,45 @@ class MainActivity:ComponentActivity() {
         close();page=p;tab=t;idx=i;foodDate=today();if(p!=5)fullscreen=false
     }
     @Suppress("DEPRECATION")
-    fun vibrate(){ getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(55,VibrationEffect.DEFAULT_AMPLITUDE)) }
+    fun vibrate(){
+        val pattern=when(s.prefs.buzzStyle){
+            "Double"->longArrayOf(0,55,100,55)
+            "Long"->longArrayOf(0,240)
+            else->longArrayOf(0,55)
+        }
+        getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createWaveform(pattern,-1))
+    }
+    private fun speakCue(text:String){
+        if(s.prefs.cueLevel==0)return
+        val args=Bundle().apply {putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,s.prefs.cueLevel/100f)}
+        voice?.takeIf {it.voice?.isNetworkConnectionRequired==false && it.voice?.locale?.language=="en"}
+            ?.speak(text,TextToSpeech.QUEUE_FLUSH,args,"cue")
+    }
+    internal fun countdownCue(key:String,seconds:Double){
+        if(!s.prefs.speakCountdown)return
+        val left=kotlin.math.ceil(seconds).toInt()
+        if(left !in 1..3 || lastCount=="$key/$left")return
+        lastCount="$key/$left"
+        speakCue(left.toString())
+    }
     fun feedback(text:String,beat:Boolean=false,test:Boolean=false){
         val p=s.prefs
+        if((test||p.sound) && toneLevel!=p.cueLevel){
+            tone?.release()
+            toneLevel=p.cueLevel
+            tone=if(toneLevel==0)null else runCatching {ToneGenerator(AudioManager.STREAM_MUSIC,toneLevel)}.getOrNull()
+        }
         if(test||p.sound)tone?.startTone(if(beat)ToneGenerator.TONE_PROP_BEEP else ToneGenerator.TONE_PROP_ACK,180)
         if(test||p.vibrate&&!beat)vibrate()
-        if(test||p.voice)voice?.takeIf { it.voice?.isNetworkConnectionRequired==false && it.voice?.locale?.language=="en" }
-            ?.speak(text,TextToSpeech.QUEUE_FLUSH,null,"cue")
+        if(test||p.voice)speakCue(text)
+
         if(!beat)msg(text)
     }
     fun updateClock(){
         if(!RestAlerts.foreground)return
         reconcileRest()
         val t=s.timer
+        if(t!=null && !t.paused && t.kind!="Stopwatch")countdownCue(t.start.toString(),t.seconds())
         if(t!=null&&!t.paused&&t.kind!="Stopwatch"&&t.seconds()<=0){
             s.timer=null
             if(t.side!=0)s.active?.second=t.side==1

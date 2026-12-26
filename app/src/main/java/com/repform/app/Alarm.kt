@@ -76,13 +76,13 @@ fun MainActivity.syncAlarm(restart:Boolean=false){
         plan==alarmStore.getStringSet("plan",null) && p.snooze==alarmStore.getInt("snooze",10) &&
         p.excludedDates==alarmStore.getStringSet("exclude",null).orEmpty() &&
         p.alarmSound==alarmStore.getString("sound","Alarm") && p.alarmBuzz==alarmStore.getBoolean("buzz",true) &&
-        p.snoozeLimit==alarmStore.getInt("limit",3)){
+        p.ringUntilDismissed==alarmStore.getBoolean("ring",false) && p.snoozeLimit==alarmStore.getInt("limit",3)){
         if(restart)scheduleAlarm()
         return
     }
     alarmStore.edit().putString("time",time).putString("days",p.alarmDays).putStringSet("plan",plan)
         .putStringSet("exclude",p.excludedDates).putString("sound",p.alarmSound).putBoolean("buzz",p.alarmBuzz)
-        .putInt("limit",p.snoozeLimit).putInt("count",0)
+        .putBoolean("ring",p.ringUntilDismissed).putInt("limit",p.snoozeLimit).putInt("count",0)
         .putInt("snooze",p.snooze).remove("later").apply()
     alarms.cancel(actionIntent(RING))
     notices.cancel(NOTICE)
@@ -115,7 +115,8 @@ class WorkoutAlarm:BroadcastReceiver(){
 }
 
 private fun channelId(sound:String,buzz:Boolean)=if(sound=="Alarm" && buzz)CHANNEL else "${CHANNEL}_${sound}_$buzz"
-private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getString("sound","Alarm")!!,buzz:Boolean=alarmStore.getBoolean("buzz",true)){
+private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getString("sound","Alarm")!!,buzz:Boolean=alarmStore.getBoolean("buzz",true),
+    ringing:Boolean=alarmStore.getBoolean("ring",false)){
     if(!notices.areNotificationsEnabled())return
     val id=channelId(sound,buzz)
     val channel=NotificationChannel(id,"Workouts · $sound"+if(buzz)" + vibration" else "",NotificationManager.IMPORTANCE_HIGH).apply {
@@ -129,7 +130,9 @@ private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getStri
         .setContentTitle(if(test)"Repform · Test alarm" else "Time to train").setContentText("Open Repform for your workout")
         .setContentIntent(if(test)openWorkout() else reminderTarget("workoutOptions"))
         .apply {
-            if(test)setTimeoutAfter(15000L) else {
+            val timeout=alarmTimeout(test,ringing)
+            if(timeout>0)setTimeoutAfter(timeout)
+            if(!test){
                 if(alarmStore.getInt("count",0)<alarmStore.getInt("limit",3))
                     addAction(Notification.Action.Builder(null,"Snooze ${alarmStore.getInt("snooze",10)} min",actionIntent(LATER)).build())
                 addAction(Notification.Action.Builder(null,"Dismiss",actionIntent(DISMISS)).build())
@@ -137,7 +140,15 @@ private fun Context.showAlert(test:Boolean=false,sound:String=alarmStore.getStri
         }
         .build()
     if(Build.VERSION.SDK_INT<33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==android.content.pm.PackageManager.PERMISSION_GRANTED)
-        notices.notify(if(test)NOTICE+1 else NOTICE,message)
+        notices.notify(if(test)NOTICE+1 else NOTICE,message.apply {
+            if(ringing)flags=flags or Notification.FLAG_INSISTENT
+        })
+}
+
+internal fun alarmTimeout(test:Boolean,ringing:Boolean)=when{
+    test->15000L
+    ringing->120000L
+    else->0L
 }
 
 fun Store.alarmDates():Set<String>{
@@ -156,6 +167,7 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
     var snooze by remember {mutableStateOf(p.snooze.toString())}
     var limit by remember {mutableStateOf(p.snoozeLimit.toString())}
     var sound by remember {mutableStateOf(p.alarmSound)}
+    var ringing by remember {mutableStateOf(p.ringUntilDismissed)}
     var buzz by remember {mutableStateOf(p.alarmBuzz)}
     var excluded by remember {mutableStateOf(p.excludedDates.filter {it>=today()}.toSet())}
     var holiday by remember {mutableStateOf(today())}
@@ -205,6 +217,8 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
         }
     }
     Choice("Sound",sound,listOf("Alarm","Notification","Silent")){sound=it}
+    Tick("Repeat until dismissed · up to 2 minutes",ringing){ringing=it}
+    if(ringing)Note("Android can silence repeats when you open notifications. The test stops after 15 seconds.")
     Tick("Vibrate",buzz){buzz=it}
     Input("Snooze (1–60 minutes)",snooze,true,next=true,issue=snooze.whole(1,60)){snooze=it}
     Input("Snooze limit (0–10)",limit,true,issue=limit.whole(0,10)){limit=it}
@@ -220,11 +234,11 @@ fun MainActivity.alarmEditor()=open("Workout alarm"){
             runCatching {startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName))}
                 .onFailure {msg("Open notification settings for Repform")}
         }
-    }else Link("Test sound and vibration","Volume2"){showAlert(true,sound,buzz)}
+    }else Link("Test sound and vibration","Volume2"){showAlert(true,sound,buzz,ringing)}
     Note("Save to apply changes. Android notification settings control the final sound and vibration.")
     if(!follow && days.isEmpty())Note("Choose a weekday or follow your workout schedule.")
     Wide("Save alarm","Check",enabled=(days.isNotEmpty() || follow) && snooze.toIntOrNull() in 1..60 && limit.toIntOrNull() in 0..10){
-        p.alarmSound=sound;p.alarmBuzz=buzz;p.snoozeLimit=limit.toInt();p.excludedDates=excluded
+        p.ringUntilDismissed=ringing;p.alarmSound=sound;p.alarmBuzz=buzz;p.snoozeLimit=limit.toInt();p.excludedDates=excluded
         p.alarm=time;p.alarmDays=days.ifEmpty {EVERY};p.followPlan=follow;p.snooze=snooze.toInt()
         save();back()
         if(Build.VERSION.SDK_INT>=33 && !notices.areNotificationsEnabled())alarmPermission.launch(Manifest.permission.POST_NOTIFICATIONS)

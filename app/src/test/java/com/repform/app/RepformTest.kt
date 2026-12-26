@@ -6,6 +6,19 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun alertModesAndCuePreferences(){
+        assertEquals(0L,alarmTimeout(false,false))
+        assertEquals(15000L,alarmTimeout(true,true))
+        assertEquals(120000L,alarmTimeout(false,true))
+        val s=Store()
+        s.prefs=s.prefs.copy(ringUntilDismissed=true,cueLevel=40,speakCountdown=true,buzzStyle="Double")
+        val p=backup(gson.toJson(s)).prefs
+        assertTrue(p.ringUntilDismissed && p.speakCountdown)
+        assertEquals(40,p.cueLevel)
+        assertEquals("Double",p.buzzStyle)
+        s.prefs.cueLevel=101
+        assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
+    }
     @Test fun progressionAndTemporaryLoadChoices(){
         val s=Store()
         val e=exercises.getValue("floor")

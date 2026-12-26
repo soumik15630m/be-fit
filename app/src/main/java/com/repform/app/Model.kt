@@ -65,6 +65,7 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
     var effortMode:String="RIR",
     var availableGear:Set<String> = emptySet(),
     var quiet:Boolean=false,var demoSpeed:Float=1f,var rack:Map<Double,Int> = emptyMap(),
+    var ringUntilDismissed:Boolean=false,var cueLevel:Int=65,var buzzStyle:String="Short",var speakCountdown:Boolean=false,
     var alarmSound:String="Alarm",var alarmBuzz:Boolean=true,var snoozeLimit:Int=3,
     var excludedDates:Set<String> = emptySet(),
     var tempo:List<Int> = listOf(2,1,2),var motion:Boolean=false,var alarm:String="",var sound:Boolean=true,var voice:Boolean=false,

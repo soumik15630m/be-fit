@@ -90,6 +90,9 @@ fun MainActivity.settings()=open("Personal settings"){
     var sex by remember {mutableStateOf(p.sex.ifBlank { "Off" })}
     var rest by remember {mutableStateOf(p.rest.toString())}
     val tempo=remember {p.tempo.map {it.toString()}.toMutableStateList()}
+    var volume by remember {mutableStateOf(p.cueLevel.toString())}
+    var pattern by remember {mutableStateOf(p.buzzStyle)}
+    var spoken by remember {mutableStateOf(p.speakCountdown)}
     val flags=remember {mutableStateListOf(p.sound,p.vibrate,p.voice,p.wake,p.black,p.motion)}
     val accents=mapOf("Volt" to "#c0fa55","Ice" to "#72d9ff","Sunset" to "#fdb375","Lilac" to "#c3adff")
     var accent by remember {mutableStateOf(accents.entries.find {it.value==p.accent}?.key?:"Volt")}
@@ -105,15 +108,19 @@ fun MainActivity.settings()=open("Personal settings"){
     Gap(12)
     listOf("Timer sounds","Haptics if supported","On-device English voice cues","Keep screen on during workouts").forEachIndexed { i,l->Tick(l,flags[i]){flags[i]=it} }
     Gap(12)
+    Input("Cue volume · % of media volume",volume,true,issue=volume.whole(0,100)){volume=it}
+    Choice("Vibration pattern",pattern,listOf("Short","Double","Long")){pattern=it}
+    Tick("Speak final three seconds in app",spoken){spoken=it}
     H("Appearance",size=19);Gap(13)
     Choice("Accent",accent,accents.keys.toList()){accent=it}
     Tick("AMOLED black",flags[4]){flags[4]=it};Tick("Reduce motion and pause demos",flags[5]){flags[5]=it}
     Tick("Quiet mode",quiet){quiet=it}
     Note("Hide record alerts, milestones, streaks, food totals and progress photos. Existing data stays saved.")
-    val valid=height.toIntOrNull() in 100..250 && rest.toIntOrNull() in 0..900 && tempo.indices.all { tempo[it].toIntOrNull() in (if(it==1)0 else 1)..10 }
+    val valid=volume.toIntOrNull() in 0..100 && height.toIntOrNull() in 100..250 && rest.toIntOrNull() in 0..900 && tempo.indices.all { tempo[it].toIntOrNull() in (if(it==1)0 else 1)..10 }
     if(!valid)Note("Use a height of 100–250 cm, a rest of 0–900 seconds and phases of 1–10 seconds. Pause may be 0.")
     Wide("Save changes",enabled=valid){
         s.prefs=p.copy(name=name.trim(),quiet=quiet,height=height.toInt(),sex=if(sex=="Off")"" else sex,rest=rest.toInt(),tempo=tempo.map{it.toInt()},
+            cueLevel=volume.toInt(),buzzStyle=pattern,speakCountdown=spoken,
             accent=accents.getValue(accent),sound=flags[0],vibrate=flags[1],voice=flags[2],wake=flags[3],black=flags[4],motion=flags[5])
         save();back()
     }
