@@ -256,17 +256,19 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
     val moves=draft.moves
     val original=moves[index]
     val e=original.exercise
+    var section by mutableStateOf(original.section?:"Main work")
+    var optional by mutableStateOf(original.optional)
+    var load by mutableStateOf(original.load?.fmt().orEmpty())
+    var sets by mutableStateOf(original.sets.toString())
+    var lo by mutableStateOf(original.lo.toString())
+    var hi by mutableStateOf(original.hi.toString())
+    var rest by mutableStateOf(original.rest?.toString().orEmpty())
+    var pair by mutableStateOf(original.pair)
+    var targets by mutableStateOf(original.targets.orEmpty())
     open(e.name){
-        var section by remember {mutableStateOf(original.section?:"Main work")}
-        var optional by remember {mutableStateOf(original.optional)}
-        var load by remember {mutableStateOf(original.load?.fmt().orEmpty())}
         Choice("Section",section,routineSections){section=it}
         Tick("Optional · choose before starting",optional){optional=it}
         if(e.gear>0)Input(e.loadUnit+" · blank follows default",load,true,issue=load.amount(0.0,100.0,true)){load=it}
-        var sets by remember {mutableStateOf(original.sets.toString())}
-        var lo by remember {mutableStateOf(original.lo.toString())}
-        var hi by remember {mutableStateOf(original.hi.toString())}
-        var rest by remember {mutableStateOf(original.rest?.toString().orEmpty())}
         val unit=if(e.sec)"Seconds" else "Reps"
         val perSide=if(e.side)" per side" else ""
         Input("Sets",sets,true,next=true,issue=sets.whole(1,20)){sets=it}
@@ -278,12 +280,14 @@ private fun MainActivity.editMove(draft:RoutineDraft,index:Int){
         Gap(12)
         Input("Rest after each set (seconds)",rest,true,hint="Default · ${s.prefs.rest} s",issue=rest.whole(0,900,true)){rest=it}
         Note("Leave rest blank for the global timer, or use 0 for no timer.")
-        var pair by remember {mutableStateOf(original.pair)}
+
         if(moves.getOrNull(index+1)?.pair==false && moves.getOrNull(index-1)?.pair!=true){
             Tick("Superset with "+moves[index+1].exercise.name,pair){pair=it}
             if(pair)Note("Alternate sets. Rest after the second exercise in each round.")
         }
-        val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull(),pair,section,optional,load.toDoubleOrNull())
+        val updated=Move(e.id,sets.toIntOrNull()?:0,lo.toIntOrNull()?:0,hi.ifBlank {lo}.toIntOrNull()?:0,rest.toIntOrNull(),pair,section,optional,load.toDoubleOrNull(),
+            targets.filterKeys {it<(sets.toIntOrNull()?:0)}.ifEmpty {null})
+        if(updated.sets in 1..20)SetPlanner(updated){targets=it}
         val valid=updated.valid() && load.amount(0.0,100.0,true)==null && (rest.isBlank()||updated.rest!=null)
         if(!valid)Txt("Enter 1–20 sets, a range from 1 to ${e.maxValue} and rest from 0 to 900 seconds.",13,color=Red)
         Wide("Apply to draft","Check",enabled=valid){

@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- In a routine slot, expand Individual sets to plan load, rep range, effort, tempo, rest and descending drops. Confirm drops in order in the player. Extra warm-ups use the available equipment and leave the planned set intact.
+
 - Routines support 48 slots. Repeat a movement for different loads, search long lists, label sections and choose optional slots before starting. Warm-up sections stay out of working records.
 
 - Form sheets use Next between editable fields and Done at the end. Primary save actions stay above the keyboard. The activity keeps in-memory drafts across rotation, app switching and permission dialogs. Process death still clears uncommitted edits.

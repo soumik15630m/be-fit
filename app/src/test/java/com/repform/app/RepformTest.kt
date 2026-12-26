@@ -6,6 +6,35 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun programmedSetsDropsAndWarmups(){
+        val s=Store()
+        val top=SetGoal(8.0,6,8,2,listOf(2,0,1),120,listOf(DropGoal(6.0,10),DropGoal(4.0,12)))
+        val move=Move("row",2,8,12,load=5.0,targets=mapOf(0 to top))
+        assertTrue(move.valid())
+        assertFalse(move.copy(targets=mapOf(2 to top)).valid())
+        assertFalse(move.copy(targets=mapOf(1 to top.copy(drops=top.drops.reversed()))).valid())
+        val a=Session(0,mutableListOf(s.guide("row",0,move)))
+        s.active=a
+        assertEquals(120,s.restFor(a.item))
+        assertEquals(4.0,s.warmLoad(a.item,50)!!,0.0)
+        a.log+=a.item.copy(warmup=true,extraWarmup=true,kg=4.0,at=now())
+        assertTrue(a.sets(a.item).isEmpty())
+        a.record(false)
+        assertEquals(5.0,a.item.kg,0.0)
+        assertEquals(8,a.item.lo)
+        assertEquals(top.drops.first(),a.nextDrop())
+        a.addDrop(6.0,10,2)
+        assertEquals(top.drops.last(),a.nextDrop())
+        a.addDrop(4.0,12,0)
+        assertNull(a.nextDrop())
+        val copy=backup(gson.toJson(s)).active!!
+        assertEquals(1,copy.logged().count {it.working()})
+        assertEquals(5,copy.total())
+        repeat(3){copy.undo()}
+        assertEquals(top,copy.item.goal())
+        assertEquals(6,copy.item.lo)
+        assertEquals(8.0,copy.item.kg,0.0)
+    }
     @Test fun repeatSlotsRetainTargets(){
         val s=Store()
         val main=Move("row",1,8,10,load=5.0)

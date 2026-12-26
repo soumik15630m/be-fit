@@ -110,7 +110,7 @@ fun backup(text:String):Store{
         require(a.outcome in listOf(null,"Complete","Partial","Early") && (a.location==null || a.location in s.locations()))
         require(a.start>=0&&a.breaks>=0&&a.paused>=0&&a.notes.length<=2000)
         require(a.items.distinctBy {it.slot}.size==a.items.size)
-        require(a.items.indices.all { !a.items[it].drop && (!a.items[it].pair || a.items.getOrNull(it+1)?.pair==false) })
+        require(a.items.indices.all { !a.items[it].extraWarmup && !a.items[it].drop && (!a.items[it].pair || a.items.getOrNull(it+1)?.pair==false) })
         a.log.forEachIndexed { i,x->if(x.drop){
             val previous=requireNotNull(a.log.getOrNull(i-1))
             require(a.i!=-1 && !x.skip && !previous.skip && previous.slot==x.slot && x.kg>=.1 && x.kg<previous.kg)
@@ -118,6 +118,7 @@ fun backup(text:String):Store{
         for(x in a.items+a.log){
             require((x.plannedKg?:0.0) in 0.0..100.0 && (x.plannedValue?:1) in 1..3600 && (x.finish==null || x.finish in setResults))
             require(x.metres in 0.0..999999.0 && (x.restoreKg?:0.0) in 0.0..100.0)
+            require((!x.extraWarmup || x.warmup && !x.skip) && x.setIndex in 0..20 && (x.baseKg?:0.0) in 0.0..100.0)
             x.prescription?.let {require(it.id==x.id && it.valid(library))}
             require(x.rest==null || x.rest in 0..900)
             require(x.note.orEmpty().length<=2000 && !(x.warmup && x.drop))

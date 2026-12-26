@@ -320,7 +320,7 @@ fun MainActivity.record(skip:Boolean=false){
     val a=s.active?:return
     if(a.next()<0 || now()-(a.log.lastOrNull()?.at?:0L) in 0L..350L)return
     val rest=s.restFor(a.item)
-    val paired=a.record(skip);s.timer=null
+    val paired=a.record(skip,s.prefs);s.timer=null
     if(!paired && !skip && a.next()>=0 && rest>0)s.timer=Timer("Rest",rest.toDouble())
     a.log.lastOrNull()?.let {s.recordAlert(it)}?.let {msg(it)}
     if(!skip&&s.prefs.vibrate)vibrate()

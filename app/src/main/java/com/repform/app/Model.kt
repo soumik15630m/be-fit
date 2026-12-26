@@ -98,11 +98,12 @@ data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int,val named
 const val MAX_MOVES=48
 internal val routineSections=listOf("Warm-up","Main work","Accessories","Cooldown")
 data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false,
-    val section:String?=null,val optional:Boolean=false,val load:Double?=null){
+    val section:String?=null,val optional:Boolean=false,val load:Double?=null,val targets:Map<Int,SetGoal>?=null){
     val exercise get()=exercises.getValue(id)
     fun valid(library:Map<String,Exercise> = exercises):Boolean{
         val max=library[id]?.maxValue?:return false
         return (section==null || section in routineSections) && (load==null || (library.getValue(id).gear>0 && load in 0.0..100.0)) &&
+            targets.orEmpty().all {(n,g)->n in 0 until sets && g.valid(library.getValue(id),this)} &&
             sets in 1..20 && lo in 1..max && hi in lo..max && (rest==null || rest in 0..900)
     }
 }
@@ -136,13 +137,14 @@ fun readExercises(text:String)=catalog(text).map { r->
 data class Item(val id:String,val slot:Int,var sets:Int,var lo:Int,var hi:Int,var kg:Double,var value:Int,var why:String,
     var skip:Boolean=false,var rir:Int=-1,var at:Long=0,val rest:Int?=null,var pair:Boolean=false,val drop:Boolean=false,
     var warmup:Boolean=false,var note:String?=null,var metres:Double=0.0,var restoreKg:Double?=null,
-    val plannedKg:Double?=null,val plannedValue:Int?=null,var finish:String?=null,val prescription:Move?=null) {
+    var plannedKg:Double?=null,var plannedValue:Int?=null,var finish:String?=null,val prescription:Move?=null,
+    var baseKg:Double?=null,var setIndex:Int=0,val extraWarmup:Boolean=false) {
     val e get()=exercises.getValue(id)
     fun range() = lo.toString()+(if(hi>lo)"–$hi" else "")+(if(e.sec)" sec" else " reps")+(if(e.side)" / side" else "")
     fun weight()=e.loadLabel(kg)
     fun result()=if(skip)"Skipped" else (if(drop)"Drop · " else if(warmup)"Warm-up · " else "")+value+(if(e.sec)"s" else "")+(if(e.gear>0)" × ${weight()}" else "")+(if(metres>0)" · ${metres.fmt()} m" else "")+finish?.let {" · $it"}.orEmpty()
     fun planned():String?=plannedValue?.let {v->
-        v.toString()+(if(e.sec)" s" else " reps")+(if(e.gear>0 && plannedKg!=null)" × "+e.loadLabel(plannedKg) else "")
+        v.toString()+(if(e.sec)" s" else " reps")+(if(e.gear>0 && plannedKg!=null)" × "+e.loadLabel(requireNotNull(plannedKg)) else "")
     }
     fun working()=!skip && !drop && !warmup && finish !in listOf("Partial reps","Assisted reps","Stopped early")
     fun score()=value*(if(e.gear>0 && !e.assisted)kg else 1.0)
@@ -154,9 +156,9 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     var practice:Boolean=false,var restMs:Long?=null,var restFrom:Long=0,var restUntil:Long=0,var confirmedAt:Long=0) {
     val item get()=items[pos]
     fun elapsed()=((paused.takeIf { it>0 }?:now())-start-breaks).coerceAtLeast(0).div(1000).toInt()
-    fun total()=items.sumOf { it.sets }+log.count {it.drop}
+    fun total()=items.sumOf { it.sets }+log.count {it.drop || it.extraWarmup}
     fun logged()=log.filterNot { it.skip }
-    fun sets(x:Item)=log.filter { it.slot==x.slot && !it.drop }
+    fun sets(x:Item)=log.filter { it.slot==x.slot && !it.drop && !it.extraWarmup }
     fun partner()=when {
         item.pair -> items.getOrNull(pos+1)
         items.getOrNull(pos-1)?.pair==true -> items[pos-1]
@@ -165,7 +167,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     fun next()=items.indexOfFirst { sets(it).size<it.sets }
     fun volume()=logged().filterNot { it.e.sec || it.e.assisted }.sumOf { it.kg*it.value*it.e.gear*(if(it.e.side)2 else 1) }
     // Return true when moving straight to the second half of a superset.
-    fun record(skip:Boolean):Boolean {
+    fun record(skip:Boolean,prefs:Prefs=Prefs()):Boolean {
         if(next()<0 || sets(item).size>=item.sets)return false
         log+=item.copy(skip=skip,rir=rir,at=now())
         item.restoreKg?.let {item.kg=it;item.restoreKg=null}
@@ -174,6 +176,7 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
         second=false
         rir=-1
         item.warmup=item.prescription?.section=="Warm-up"
+        item.prepareSet(sets(item).size,prefs)
         val other=partner()
         if(other!=null && sets(other).size<other.sets){
             val first=item.pair
@@ -190,7 +193,10 @@ data class Session(val i:Int,val items:MutableList<Item>,var pos:Int=0,val log:M
     }
     fun undo(){
         val last=log.removeLastOrNull()?:return
-        if(last.drop)return
+        if(last.drop || last.extraWarmup)return
+        val selected=items.first {it.slot==last.slot}
+        selected.setIndex=last.setIndex;selected.lo=last.lo;selected.hi=last.hi
+        selected.plannedKg=last.plannedKg;selected.plannedValue=last.plannedValue;selected.why=last.why
         pos=items.indexOfFirst { it.slot==last.slot }
         second=false
         rir=last.rir
@@ -380,7 +386,7 @@ class Store {
         if(e.assisted)why="Log assistance supplied by the machine. Less support for the same reps is progress."
         if(target.load!=null)why=if(kg==target.load)"Programmed for this slot." else "Programmed ${target.load.fmt()} kg · adjusted to your equipment."
         return Item(id,slot,target.sets,target.lo,target.hi,kg,value,why,rest=target.rest,plannedKg=kg,plannedValue=value,
-            prescription=target,warmup=target.section=="Warm-up")
+            prescription=target,warmup=target.section=="Warm-up",baseKg=kg).apply {prepareSet(0,prefs)}
     }
     fun setDefault(e:Exercise,kg:Double?) {
         require(e.gear>0)
@@ -391,7 +397,8 @@ class Store {
         active?.let { a->
             for(x in a.items) if(x.id==e.id && a.sets(x).size<x.sets) {
                 val target=guide(e.id,move=x.prescription?:Move(x.id,x.sets,x.lo,x.hi,x.rest))
-                x.kg=target.kg
+                target.prepareSet(x.setIndex,prefs)
+                x.baseKg=target.baseKg;x.kg=target.kg
                 x.why=target.why
             }
         }
@@ -436,7 +443,7 @@ class Store {
             // A substitute may use seconds instead of reps. Use its own range.
             val target=if(sub==null)move else {
                 val e=exercises.getValue(sub)
-                if(blocked && e.sec==move.exercise.sec && e.side==move.exercise.side)move.copy(id=sub,load=null)
+                if(blocked && e.sec==move.exercise.sec && e.side==move.exercise.side)move.copy(id=sub,load=null,targets=null)
                 else e.move().copy(rest=move.rest,section=move.section,optional=move.optional)
             }
             guide(target.id,slot,target,adjust).apply {

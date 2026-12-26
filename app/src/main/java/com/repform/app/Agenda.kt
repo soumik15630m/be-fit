@@ -85,8 +85,12 @@ internal fun Store.ical():String{
     }
 }
 internal fun Store.estimate(moves:List<Move>):Int=moves.sumOf {m->
-    m.sets*(if(m.exercise.sec)m.hi else m.hi*prefs.tempo.sum())*(if(m.exercise.side)2 else 1)+
-        (m.sets-1)*(m.rest?:exerciseRest[m.id]?:prefs.rest)
+    (0 until m.sets).sumOf {n->
+        val goal=m.targets?.get(n)
+        val count=(goal?.high?:m.hi)+goal?.drops.orEmpty().sumOf {it.count}
+        count*(if(m.exercise.sec)1 else (goal?.tempo?:prefs.tempo).sum())*(if(m.exercise.side)2 else 1)+
+            (if(n==m.sets-1)0 else goal?.rest?:m.rest?:exerciseRest[m.id]?:prefs.rest)
+    }
 }
 internal fun Store.periodTotals(range:ClosedRange<String>):Map<String,Int>{
     val planned=plan.indices.filter {plan[it].date in range}

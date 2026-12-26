@@ -14,7 +14,7 @@ fun Session.label(s:Store)=title?.takeIf {it.isNotBlank()}?:s.plan.getOrNull(i)?
 }?:if(i==-1)item.e.name else "Free workout"
 
 fun Session.moves()=items.map {x->
-    x.prescription?.copy(sets=x.sets,pair=x.pair)?:Move(x.id,x.sets,x.lo,x.hi,x.rest,x.pair)
+    x.prescription?.copy(sets=x.sets,pair=x.pair,targets=x.prescription.targets?.filterKeys {it<x.sets})?:Move(x.id,x.sets,x.lo,x.hi,x.rest,x.pair)
 }
 
 fun Store.beginFree(name:String,moves:List<Move>,source:Session?=null){
@@ -161,7 +161,7 @@ fun MainActivity.manageLineup(a:Session)=open("Manage exercises"){
             else Txt(if(skipped==0)"Completed" else "$skipped skipped",13,color=Sub)
             if(i>0)Link("Up",spoken="Move ${x.e.name} up"){a.moveItem(i,i-1);save()}
             if(i<a.items.lastIndex)Link("Down",spoken="Move ${x.e.name} down"){a.moveItem(i,i+1);save()}
-            if(done==0 && a.items.size>1)Link("Remove",color=Red,spoken="Remove ${x.e.name}"){
+            if(done==0 && a.log.none {it.slot==x.slot} && a.items.size>1)Link("Remove",color=Red,spoken="Remove ${x.e.name}"){
                 val selected=a.item
                 if(i>0)a.items[i-1].pair=false
                 a.items.removeAt(i)

@@ -161,7 +161,7 @@ private val thumbnails=android.util.LruCache<String,ImageBitmap>(40)
     var zoom by remember {mutableFloatStateOf(1f)}
     var mirror by remember {mutableStateOf(false)}
     var bad by remember { mutableStateOf(false) }
-    val tempo=prefs.tempo
+    val tempo=if(compact)c.s.active?.item?.goal()?.tempo?:prefs.tempo else prefs.tempo
     val total=tempo.sum()
     val visible=c.modals.isEmpty() || full || !compact && c.modals.lastOrNull()?.stage!=true
     LaunchedEffect(playing,visible,speed,total){

@@ -107,7 +107,7 @@ fun MainActivity.tools()=open("Timers"){
     if(a.log.any {it.skip})Txt("${a.log.count {it.skip}} skipped",13,color=Sub)
     a.log.lastOrNull()?.takeIf { !it.skip && !it.warmup && it.kg>.1 && it.e.gear>0 && !it.e.assisted }?.let {last->
         Txt("Last · ${last.e.name} · ${last.result()}",13,color=Sub)
-        Link("Log a drop set","Plus"){c.dropSet(a,last)}
+        Link(a.nextDrop()?.let {"Next drop · "+it.label()}?:"Log a drop set","Plus"){c.dropSet(a,last)}
     }
     if(a.next()<0){
         Link("Another set · ${e.name}","Plus"){c.extraSet(a,x)}
@@ -127,11 +127,13 @@ fun MainActivity.tools()=open("Timers"){
     }){
         Column(Modifier.weight(1f)){Txt("Exercise ${a.pos+1} of ${a.items.size}",14,color=Sub);Gap(4);H(e.name)}
         Round("Repeat2",label="Substitute ${e.name}"){
-            if(a.sets(x).isNotEmpty())c.msg("Undo sets for this move before substituting.")
+            if(a.log.any {it.slot==x.slot})c.msg("Undo sets for this move before substituting.")
             else c.open("Substitute exercise"){Note("Choose a comfortable exercise training similar muscles. This changes the current session only.");Library(true)}
         }
     }
     a.partner()?.let {Txt("Superset · "+it.e.name,14,true,theme.accent)}
+    x.goal()?.let {Note("Set target · "+it.label())}
+    Link("Extra warm-up","Plus"){c.warmSet(a)}
     if(s.compactLog){
         Tick("Keep keypad open between sets",s.keepKeypad){s.keepKeypad=it;c.save()}
         SetTable(a)
@@ -236,10 +238,11 @@ fun MainActivity.tools()=open("Timers"){
 
 private fun MainActivity.dropSet(a:Session,last:Item)=open("Drop set · "+last.e.name){
     val e=last.e
-    val lighter=if(e.dumbbell && s.prefs.configured)s.prefs.loads(e.gear).keys.lastOrNull {it<last.kg}
+    val drop=a.nextDrop()
+    val lighter=drop?.kg?.takeIf {it<last.kg}?:if(e.dumbbell && s.prefs.configured)s.prefs.loads(e.gear).keys.lastOrNull {it<last.kg}
         else min(e.limit(s.prefs),round(last.kg*80)/100)
     var load by remember {mutableStateOf(lighter?.fmt().orEmpty())}
-    var amount by remember {mutableStateOf(last.value.toString())}
+    var amount by remember {mutableStateOf((drop?.count?:last.value).toString())}
     var left by remember {mutableIntStateOf(last.rir)}
     Note("After ${last.result()}. Log the lighter set you completed. Your next working weight stays the same.")
     Input(e.loadUnit,load,true,issue=if((load.toDoubleOrNull()?:0.0)>=last.kg)"Below ${last.kg.fmt()} kg" else load.amount(.1,100.0)){load=it};Gap(10)

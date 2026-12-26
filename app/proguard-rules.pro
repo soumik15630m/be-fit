@@ -6,6 +6,8 @@
             com.repform.app.Kit,
             com.repform.app.Plan,
             com.repform.app.Move,
+            com.repform.app.SetGoal,
+            com.repform.app.DropGoal,
             com.repform.app.TemplateVersion,
             com.repform.app.Exercise,
             com.repform.app.Session,

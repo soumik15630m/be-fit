@@ -44,7 +44,7 @@ internal fun MainActivity.avoidance(e:Exercise)=open("Movement preferences"){
     Note("A preferred movement is offered first. For an excluded exercise, an available preferred replacement is used automatically.")
 }
 
-internal fun Store.secondsFor(items:List<Item>)=estimate(items.map {Move(it.id,it.sets,it.lo,it.hi,it.rest)})
+internal fun Store.secondsFor(items:List<Item>)=estimate(items.map {it.prescription?.copy(sets=it.sets)?:Move(it.id,it.sets,it.lo,it.hi,it.rest)})
 private fun Item.pinned(pins:Set<String>)=id in pins || "slot/$slot" in pins
 internal fun Store.shortened(items:List<Item>,minutes:Int,pins:Set<String>):List<Item>{
     if(minutes<=0)return items
