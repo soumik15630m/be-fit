@@ -6,6 +6,16 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun holidayAndSnoozePreferencesSurviveRestore(){
+        val now=java.time.ZonedDateTime.parse("2026-01-05T06:00:00+05:30")
+        val days=(0..13).map {"2026-01-05".add(it)}.toSet()
+        assertEquals(now.plusWeeks(2).plusHours(1).toInstant().toEpochMilli(),nextAlarm("07:00","1",now,days))
+        val s=Store()
+        s.prefs=s.prefs.copy(excludedDates=days,snoozeLimit=0,alarmSound="Silent",alarmBuzz=false)
+        assertEquals(s.prefs,backup(gson.toJson(s)).prefs)
+        s.prefs.snoozeLimit=11
+        assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
+    }
     @Test fun walkRecoveryAndAutomaticPauseRespectMotionBoundaries(){
         val w=Walk(1000,0,autoPause=true,movingAt=1000,environment="Indoor")
             .sample(100,false,2000).sample(110,false,11000)

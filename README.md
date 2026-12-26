@@ -31,6 +31,8 @@ The script reads the Git-ignored `.signing/repform.p12` and `.signing/password.d
 
 ## Using Repform
 
+- **Workout alarm** previews the next routine, time and precision. Choose the alarm or notification sound, silent mode, vibration and a snooze limit. Test sound and vibration, skip one date or pause a week, then save. Follow the plan to skip rest days and completed workouts.
+
 - **Walk history & goals** includes indoor, outdoor and treadmill modes, daily pacing and weekly or 30-day charts. Sensor auto-pause is optional and subtracts time beyond a minute without a new step. Delayed sensor reports may undercount moving time. A recovered walk pauses at its last reading. Summary comparisons use similar duration and environment.
 - **Health Connect** can read up to 30 days at a time on demand. Readings stay in memory. Choose which source drives today's goal. Imported and local counts remain separate. Chart points are spaced by calendar date.
 
