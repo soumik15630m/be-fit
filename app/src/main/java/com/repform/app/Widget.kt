@@ -21,7 +21,7 @@ fun Store.snapshot(walks:List<Walk>,date:String=today()):Snapshot {
         !startConfirmed->"Set up Repform"
         active!=null->"Resume "+active!!.label(this).substringBefore(" · Day")
         done(i)!=null->"Cycle complete"
-        else->types[p.type]+" · "+if(p.date==date)"Today" else p.date.date("EEE d MMM")
+        else->p.label+" · "+if(p.date==date)"Today" else p.date.date("EEE d MMM")
     }
     return Snapshot(workout,day.steps()+extra,day.water)
 }

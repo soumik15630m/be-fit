@@ -20,7 +20,7 @@ import kotlin.math.*
 @Composable fun Training(){
     val c=app
     val s=c.s
-    Heading("Training","30-day program"){Round("SlidersHorizontal"){c.equipment()}}
+    Heading("Training","30 workouts per cycle"){Round("SlidersHorizontal"){c.equipment()}}
     Tabs(listOf("Plan","Exercises","History","Weights"),c.tab){ c.tab=it }
     when(c.tab){
         0->{
@@ -53,14 +53,14 @@ import kotlin.math.*
                                     p.type==3 -> "Wind"
                                     else -> "Dumbbell"
                                 },16,Ink)}
-                                Gap(20);Txt(types[p.type],if(small)13 else 15,true);Gap(7);Txt(p.date.date("EEE d MMM"),12,color=Sub)
+                                Gap(20);Txt(p.label,if(small)13 else 15,true);Gap(7);Txt(p.date.date("EEE d MMM"),12,color=Sub)
                             }
                             Box(Modifier.align(Alignment.TopEnd).offset(y=if(small)30.dp else 36.dp).size(34.dp).clickable { c.schedule(i) },contentAlignment=Alignment.Center){Icon("CalendarDays",15)}
                         }
                     }
                 };Gap(7)
             }
-            Wide("Plan next 30 days","CalendarRange",false){c.generate()}
+            Wide("Plan next 30 workouts","CalendarRange",false){c.generate()}
         }
         1->Library()
         3->Weights()
@@ -125,7 +125,7 @@ fun MainActivity.info(e:Exercise,entry:Item?=null)=open(e.name){
 }
 fun MainActivity.generate(){
     val next=s.plan.last().date.add(1)
-    open("Next 30 days"){
+    open("Next 30 workouts"){
         var date by remember { mutableStateOf(next) }
         Note(if(s.split.isEmpty())"The next plan rotates the starting muscle group. Earlier unfinished days remain available."
             else "Adds 30 workouts on your weekly split, skipping rest days.")
@@ -153,7 +153,7 @@ fun MainActivity.start(i:Int){
         return open("Session in progress"){Note("Finish or discard the current session before starting another day.");Wide("Resume current workout","Play"){resumeWorkout()}}
     }
     val p=s.plan[i]
-    open("${types[p.type]} · Day ${p.num}"){
+    open("${p.label} · Day ${p.num}"){
         val state=app.s
         Txt("Before lifting",16,true);Txt("Warm up for 5–10 minutes, check collars and clear your space.",14,color=Sub)
         Note(if(state.day().level()==2)"Your check-in suggests one easy set per exercise or resting today. Skip any painful movement."
@@ -161,8 +161,10 @@ fun MainActivity.start(i:Int){
         if(p.date!=today())Note("You are starting a day scheduled for ${p.date.date()}. This session will be logged today.")
         Entry("HeartPulse","Readiness",state.day().energy?.plus(" energy")?:"Optional check-in",first=true){log("sleep")}
         if(!state.prefs.body)Entry("Dumbbell",if(state.prefs.configured)"Plate setup" else "Set up your dumbbells",if(state.prefs.configured)"Using available balanced weights" else "Weights are estimates until you enter your plates."){equipment()}
-        fun begin(){s.active=Session(i,s.lineup(i));s.timer=null;resumeWorkout()}
-        Wide("Begin ${state.lineup(i).size} exercises","Play"){
+        var adjust by remember {mutableStateOf(true)}
+        if(state.day().level()>0)Tick("Use today’s readiness adjustments",adjust){adjust=it}
+        fun begin(){s.active=Session(i,s.lineup(i,adjust),title=p.named);s.timer=null;resumeWorkout()}
+        Wide("Begin ${state.lineup(i,adjust).size} exercises","Play"){
             if(s.timer!=null)open("Timer running"){Note("Starting this session will stop the current timer.");Wide("Stop timer and begin"){begin()}}
             else begin()
         }

@@ -33,6 +33,8 @@ fun backup(text:String):Store{
     s.plan.forEachIndexed { i,d->checkDate(d.date);require(d.num==i%30+1&&d.type in 0..3) }
     require(s.routines.all { (type,moves)->type in types.indices && validRoutine(moves,library) })
     require(s.savedRoutines.all { (name,moves)->name.isNotBlank() && name.length<=100 && validRoutine(moves,library) })
+    require(s.weekNames.all {(d,name)->d in s.split.indices && s.split[d]>=0 && name in s.savedRoutines})
+    require(s.plan.all {it.named==null || it.named in s.savedRoutines})
     require(s.cues.all { (id,text)->id in library && text.length<=2000 })
     require(s.dayRoutines.all { (index,moves)->index in s.plan.indices && validRoutine(moves,library) })
     val seen=hashSetOf<Int>()

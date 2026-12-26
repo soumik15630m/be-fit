@@ -48,10 +48,10 @@ import android.os.Vibrator
         Entry("BookOpen","Asset licenses"){c.open("Asset licenses"){Note(c.assets.open("licenses.txt").bufferedReader().use{it.readText()})}}
     }
     Gap(15);Panel("Milestones"){
-        val dates=s.sessions.map {it.date}.toSet()
+        val dates=s.trainingLog().filter {it.i!=-1}.map {it.date}.toSet()
         val log=s.trainingLog()
-        val achieved=listOf(s.sessions.isNotEmpty(),dates.any { it.add(-1) in dates&&it.add(-2) in dates },log.sumOf {it.logged().size}>=100,
-            s.sessions.size>=30,s.days.values.any {it.minutes(true)>0},log.sumOf{it.volume()}>=1000)
+        val achieved=listOf(dates.isNotEmpty(),dates.any { it.add(-1) in dates&&it.add(-2) in dates },log.sumOf {it.logged().size}>=100,
+            dates.size>=30,s.days.values.any {it.minutes(true)>0},log.sumOf{it.volume()}>=1000)
         listOf("First session","3-day streak","100 sets","30 days logged","First walk","1,000 kg lifted").chunked(3).forEachIndexed { j,row->
             PairRow {row.forEachIndexed { i,name->
                 val got=achieved[j*3+i]

@@ -6,6 +6,21 @@ import org.junit.Test
 import java.io.File
 
 class RepformTest {
+    @Test fun restDaysNeverBreakAPlannedStreak(){
+        val s=Store()
+        s.plan=cycle("2026-01-05")
+        s.savedRoutines["Upper A"]=listOf(Move("floor",4,8,12))
+        s.applyWeek(listOf(0,-1,1,-1,2,-1,-1),"2026-01-05",mapOf(0 to "Upper A"))
+        for(i in 0..11)s.sessions+=Session(i,s.lineup(i),date=s.plan[i].date)
+        assertEquals(12,s.streak("2026-02-01"))
+        assertEquals(0,s.streak("2026-02-03"))
+        val restored=backup(gson.toJson(s))
+        assertEquals("Upper A",restored.plan[12].label)
+        assertEquals("Upper A",restored.nextCycle("2026-04-06").first().label)
+        assertEquals(4,restored.lineup(12,false).single().sets)
+        restored.day().energy="Low"
+        assertEquals(1,restored.lineup(12,true).single().sets)
+    }
     @Test fun freeSessionsKeepPlanIntactAndSurvivePause(){
         val s=Store()
         val moves=listOf(Move("floor",2,8,10,pair=true),Move("row",2,8,10),Move("plank",1,20,30))
@@ -336,7 +351,7 @@ class RepformTest {
         assertEquals(listOf("plank","side"),s.lineup(1).map {it.id})
         assertEquals(90,s.lineup(1).first().rest)
         s.day().energy="Low"
-        assertTrue(s.lineup(1).all {it.sets==1})
+        assertTrue(s.lineup(1,adjust=true).all {it.sets==1})
         s.dayRoutines[0]=listOf(carry.copy(id="bogus"))
         assertThrows(IllegalArgumentException::class.java){backup(gson.toJson(s))}
     }
@@ -357,7 +372,7 @@ class RepformTest {
         assertEquals(3,s.lineup(7)[1].sets)
         assertEquals(20,s.lineup(6).first {it.id=="plank"}.value)
         s.day().energy="Low"
-        assertTrue(s.lineup(7).all {it.sets==1})
+        assertTrue(s.lineup(7,adjust=true).all {it.sets==1})
     }
     @Test fun shiftSkipsCompletedDates(){
         val s=Store()

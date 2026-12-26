@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 
 const val FREE_WORKOUT=-2
 fun Session.label(s:Store)=title?.takeIf {it.isNotBlank()}?:s.plan.getOrNull(i)?.let {
-    types[it.type]+" · Day "+it.num
+    it.label+" · Day "+it.num
 }?:if(i==-1)item.e.name else "Free workout"
 
 fun Session.moves()=items.map {Move(it.id,it.sets,it.lo,it.hi,it.rest,it.pair)}

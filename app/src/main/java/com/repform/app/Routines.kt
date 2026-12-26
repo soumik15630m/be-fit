@@ -31,9 +31,9 @@ fun MainActivity.routineList()=open("Edit routines"){
 private class RoutineDraft(val state:Store,initialType:Int,val day:Int?) {
     var type by mutableIntStateOf(initialType)
     private fun inherited()=if(day==null)stockRoutine(type) else state.routine(type)
-    private fun initialMoves()=if(day==null)state.routine(type) else state.dayRoutines[day]?:inherited()
+    private fun initialMoves()=if(day==null)state.routine(type) else state.scheduledMoves(day)
     var moves by mutableStateOf(initialMoves())
-    var follow by mutableStateOf(if(day==null)type !in state.routines else day !in state.dayRoutines)
+    var follow by mutableStateOf(if(day==null)type !in state.routines else day !in state.dayRoutines && state.plan[day].named==null)
 
     fun reset(newType:Int=type){
         type=newType
@@ -72,7 +72,11 @@ fun MainActivity.editNamed(original:String?,duplicate:Boolean=false){
         val available=key.isNotBlank() && key.length<=100 && (key !in s.savedRoutines || (key==original && !duplicate))
         if(!available)Note("Choose a unique routine name.")
         RoutineEditor(draft,true,available){
-            if(original!=null && !duplicate)s.savedRoutines.remove(original)
+            if(original!=null && !duplicate && original!=key){
+                s.savedRoutines.remove(original)
+                s.weekNames.replaceAll {_,name->if(name==original)key else name}
+                s.plan.replaceAll {if(it.named==original)it.copy(named=key) else it}
+            }
             s.savedRoutines[key]=draft.moves.toList()
             save();close();savedList()
         }

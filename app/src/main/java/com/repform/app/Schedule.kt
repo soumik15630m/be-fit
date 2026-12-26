@@ -17,21 +17,23 @@ fun validWeek(week:List<Int>)=week.size==7 && week.all {it in -1..3} && week.any
 
 // Keep plan indices stable. Past dates, completed workouts and the active
 // workout retain their date. A day with its own lineup retains its type.
-fun Store.applyWeek(week:List<Int>,from:String=today()){
+fun Store.applyWeek(week:List<Int>,from:String=today(),names:Map<Int,String> = emptyMap(),start:String?=null){
     require(week.isEmpty() || validWeek(week))
+    require(names.all {(d,name)->d in week.indices && week[d]>=0 && name in savedRoutines})
     val locked=(sessions+listOfNotNull(active)).map {it.i}.filter {it>=0}.toSet()
     val blocked=locked.map {plan[it].date}.toSet()
     val first=plan.indices.firstOrNull {it !in locked && plan[it].date>=from}
     split=week.toList()
+    weekNames.clear();weekNames.putAll(names)
     if(first==null)return
-    var date=LocalDate.parse(plan[first].date)
+    var date=LocalDate.parse(start?:plan[first].date)
     for(i in first..plan.lastIndex){
         val p=plan[i]
         if(i in locked || p.date<from)continue
         while(date.toString() in blocked || split.getOrNull(date.dayOfWeek.value-1)==-1)date=date.plusDays(1)
         val type=if(i in dayRoutines)p.type else split.getOrNull(date.dayOfWeek.value-1)
             ?:classicWeek[(i%30+i/30%3*2)%7]
-        plan[i]=p.copy(date=date.toString(),type=type)
+        plan[i]=p.copy(date=date.toString(),type=type,named=if(i in dayRoutines)null else names[date.dayOfWeek.value-1])
         date=date.plusDays(1)
     }
 }
@@ -42,7 +44,7 @@ fun Store.nextCycle(start:String):List<Plan>{
     var date=LocalDate.parse(start)
     return List(30){ i->
         while(split[date.dayOfWeek.value-1]<0)date=date.plusDays(1)
-        val p=Plan(split[date.dayOfWeek.value-1],date.toString(),i+1,c)
+        val p=Plan(split[date.dayOfWeek.value-1],date.toString(),i+1,c,weekNames[date.dayOfWeek.value-1])
         date=date.plusDays(1)
         p
     }
@@ -50,19 +52,25 @@ fun Store.nextCycle(start:String):List<Plan>{
 
 fun MainActivity.weekEditor()=open("Weekly split"){
     val week=remember {s.split.ifEmpty {classicWeek}.toMutableStateList()}
-    val labels=types+"Rest"
+    val names=remember {mutableStateMapOf<Int,String>().apply {putAll(s.weekNames)}}
+    val labels=types+"Rest"+s.savedRoutines.keys.map {"My · $it"}
+    var start by remember {mutableStateOf(maxOf(today(),s.plan.first().date))}
+    DateBox(start,"Start on or after",min=today()){start=it}
     Note("Choose one routine per weekday. Rest days leave a gap between workouts.")
     Flex {
-        Chip("3 days"){week.clear();week.addAll(listOf(0,-1,1,-1,2,-1,-1))}
-        Chip("4 days"){week.clear();week.addAll(listOf(0,1,-1,2,-1,3,-1))}
-        Chip("6 days"){week.clear();week.addAll(classicWeek.dropLast(1)+(-1))}
+        Chip("3 days"){names.clear();week.clear();week.addAll(listOf(0,-1,1,-1,2,-1,-1))}
+        Chip("4 days"){names.clear();week.clear();week.addAll(listOf(0,1,-1,2,-1,3,-1))}
+        Chip("6 days"){names.clear();week.clear();week.addAll(classicWeek.dropLast(1)+(-1))}
     }
     Gap(12)
     listOf("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday").forEachIndexed {i,day->
         PairRow {
             Txt(day,15,modifier=Modifier.weight(1f))
             Column(Modifier.weight(1f)){
-                Choice("",types.getOrNull(week[i])?:"Rest",labels){week[i]=types.indexOf(it)}
+                Choice("",names[i]?.let {"My · $it"}?:types.getOrNull(week[i])?:"Rest",labels){
+                    if(it.startsWith("My · ")){names[i]=it.removePrefix("My · ");week[i]=0}
+                    else {names.remove(i);week[i]=types.indexOf(it)}
+                }
             }
         }
         Gap(6)
@@ -71,7 +79,7 @@ fun MainActivity.weekEditor()=open("Weekly split"){
     if(count==0)Note("Choose at least one training day.")
     else Note("${count.quantity("workout")} per week. Replans upcoming unstarted days and new cycles. Individual lineups stay attached to their workout number. Past dates and started workouts stay in place.")
     Wide("Apply weekly split","Check",enabled=count>0){
-        s.applyWeek(week);save();go(1);msg("Weekly split saved")
+        s.applyWeek(week,names=names.toMap(),start=start);save();go(1);msg("Weekly split saved")
     }
     if(s.split.isNotEmpty())Wide("Restore daily rotation","RotateCcw",false){
         s.applyWeek(emptyList());save();go(1)
@@ -146,7 +154,7 @@ fun MainActivity.calendar()=open("Workout calendar"){
             missed(i)->"Missed · View workout"
             else->"Planned · View workout"
         }
-        Entry("Dumbbell",types[p.type]+" · Day "+p.num,status,first=true){if(done!=null)review(done) else go(0,i=i)}
+        Entry("Dumbbell",p.label+" · Day "+p.num,status,first=true){if(done!=null)review(done) else go(0,i=i)}
     }
     for(a in logged[day].orEmpty()){
         val title=a.label(state)

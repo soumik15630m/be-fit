@@ -72,7 +72,9 @@ data class Prefs(var name:String="",var height:Int=180,var sex:String="",var res
 }
 data class Kit(val body:Boolean=false,val order:Boolean=false,val rod:Double=0.0,
     val plates:List<List<Double>> = Prefs().plates,val limit:Double=10.0,val configured:Boolean=false)
-data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int)
+data class Plan(val type:Int,var date:String,val num:Int,val cycle:Int,val named:String?=null){
+    val label get()=named?:types[type]
+}
 data class Move(val id:String,val sets:Int,val lo:Int,val hi:Int,val rest:Int?=null,val pair:Boolean=false){
     val exercise get()=exercises.getValue(id)
     fun valid(library:Map<String,Exercise> = exercises):Boolean{
@@ -177,6 +179,7 @@ class Store {
     var startConfirmed=false
     var plan=cycle(today())
     var split:List<Int> = emptyList()
+    val weekNames=mutableMapOf<Int,String>()
     val sessions= mutableListOf<Session>()
     // Standalone sets contribute to strength and volume without consuming a plan day.
     val quickLogs=mutableListOf<Session>()
@@ -217,14 +220,12 @@ class Store {
         }
         return plan.indices.firstOrNull { it !in finished }?:plan.lastIndex
     }
-    fun streak():Int {
-        val dates=sessions.map { it.date }.toSet()
-        var d=today()
-        if(d !in dates)d=d.add(-1)
-        var count=0
-        while(d in dates){ d=d.add(-1);count++ }
-        return count
+    fun streak(date:String=today()):Int {
+        val completed=sessions.filter {it.date<=date}.map {it.i}.toSet()
+        return plan.indices.filter {plan[it].date<date || (plan[it].date==date && it in completed)}
+            .sortedByDescending {plan[it].date}.takeWhile {it in completed}.size
     }
+    fun scheduledMoves(i:Int)=dayRoutines[i]?:plan[i].named?.let {savedRoutines[it]}?:routine(plan[i].type)
     fun shift(i:Int,date:String):Boolean {
         val fixed=(sessions+listOfNotNull(active)).map { it.i }.filter {it>=0}.toSet()
         val blocked=fixed.map { plan[it].date }.toSet()
@@ -254,13 +255,13 @@ class Store {
         val completed=sessions.mapTo(hashSetOf()) { it.i }
         for(i in plan.indices){
             if(i==active?.i || i in completed)continue
-            val moves=dayRoutines[i]?:routine(plan[i].type)
+            val moves=scheduledMoves(i)
             moves.firstOrNull { it.id==id }?.let { return guide(id,move=it) }
         }
         return guide(id)
     }
     fun history(id:String)=trainingLog().mapNotNull { a->a.logged().filter { it.id==id }.takeIf { it.isNotEmpty() }?.let { a to it } }
-    fun guide(id:String,slot:Int=0,move:Move?=null):Item {
+    fun guide(id:String,slot:Int=0,move:Move?=null,adjust:Boolean=true):Item {
         val e=exercises.getValue(id)
         val target=move?:e.move()
         val history=history(id)
@@ -269,7 +270,7 @@ class Store {
         val last=(work.lastOrNull { (a,rows)->a.i!=-1 && rows.size>=rows.first().sets }
             ?:work.lastOrNull {it.first.i!=-1}?:work.lastOrNull())?.second.orEmpty()
         val prev=last.groupBy {it.kg}.maxWithOrNull(compareBy({it.value.size},{it.key}))?.value?.last()
-        val low=day().level()>0
+        val low=adjust && day().level()>0
         val up=prev!=null && prev.kg>0 && last.size>=max(2,prev.sets) && last.all { it.value>=target.hi && it.rir>=2 && it.kg==prev.kg } && !low && id !in custom
         val goal=custom[id]?:prev?.kg?:e.kg
         val limit=e.limit(prefs)
@@ -328,25 +329,25 @@ class Store {
             if(moves==null)routines.remove(type) else routines[type]=moves.toList()
         }else{
             require(dayIndex in plan.indices && active?.i!=dayIndex && done(dayIndex)==null)
-            plan[dayIndex]=plan[dayIndex].copy(type=type)
+            plan[dayIndex]=plan[dayIndex].copy(type=type,named=null)
             if(moves==null)dayRoutines.remove(dayIndex) else dayRoutines[dayIndex]=moves.toList()
         }
     }
 
-    fun lineup(i:Int):MutableList<Item> {
+    fun lineup(i:Int,adjust:Boolean=plan[i].date==today()):MutableList<Item> {
         (active?.takeIf { it.i==i }?:done(i))?.let { return it.items }
         val p=plan[i]
-        val customOrder=i in dayRoutines || p.type in routines
-        val moves=dayRoutines[i]?:routine(p.type)
+        val customOrder=i in dayRoutines || p.type in routines || p.named!=null
+        val moves=scheduledMoves(i)
         val ids=moves.map { it.id }
         val list=moves.mapIndexedNotNull { slot,move->
             val sub=if(prefs.body)swaps[move.id] else null
             if(sub in ids)return@mapIndexedNotNull null
             // A substitute may use seconds instead of reps. Use its own range.
             val target=if(sub==null)move else exercises.getValue(sub).move().copy(rest=move.rest)
-            guide(target.id,slot,target).apply {
+            guide(target.id,slot,target,adjust).apply {
                 if(!customOrder && p.num<=7 && e.gear>0)sets=min(2,sets)
-                if(day().level()==2)sets=1
+                if(adjust && day().level()==2)sets=1
             }
         }.distinctBy { it.id }
         list.zipWithNext { a,b->a.pair=moves[a.slot].pair && b.slot==a.slot+1 }

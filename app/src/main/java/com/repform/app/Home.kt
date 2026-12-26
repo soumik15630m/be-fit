@@ -117,7 +117,7 @@ import java.time.LocalDate
     val active=s.active?.takeIf { it.i==i }
     val preview=i!=s.current()
     val list=remember(i,c.revision){s.lineup(i)}
-    val customized=i in s.dayRoutines || n in s.routines
+    val customized=i in s.dayRoutines || n in s.routines || plan.named!=null
     val base=i-i%30
     val count=s.sessions.count { it.i in base until base+30 }
     val width=LocalConfiguration.current.screenWidthDp
@@ -146,7 +146,8 @@ import java.time.LocalDate
                 Eyebrow("DAY "+plan.num.pad());Space(5);Txt("/ 30",12,true,Color(0xffe4e5e6),spacing=1.4f)
             }
             Gap(7)
-            Txt(if(n==3)"MOBILITY" else types[n].uppercase()+" DAY",size,true,modifier=Modifier.offset(x=(-3).dp),font=display,line=size*1.05f,spacing=-size*.025f)
+            if(plan.named!=null)Txt(plan.label,32,true,line=37f)
+            else Txt(if(n==3)"MOBILITY" else types[n].uppercase()+" DAY",size,true,modifier=Modifier.offset(x=(-3).dp),font=display,line=size*1.05f,spacing=-size*.025f)
             val muscles=list.map { it.e.muscles.first() }.distinct().take(3).joinToString(" · ")
             Gap(6);Txt(if(customized)muscles else focuses[n],14,color=Color(0xffe5e5e6))
             Gap(13)
@@ -171,9 +172,9 @@ import java.time.LocalDate
     Box(Modifier.fillMaxWidth().clip(shape).background(theme.panel).border(1.dp,theme.line,shape).padding(horizontal=16.dp,vertical=15.dp)){
         Column {
             Row(verticalAlignment=Alignment.CenterVertically){
-                H("30-day program",size=if(width<=365)15 else 16);Space(10);Link("View plan"){c.go(1)}
+                H("30 workouts",size=if(width<=365)15 else 16);Space(10);Link("View plan"){c.go(1)}
             }
-            Gap(5);Txt("$count / 30 completed · ${s.streak()} day streak",13,color=Sub);Gap(10);Divider();Gap(8)
+            Gap(5);Txt("$count / 30 completed · ${s.streak()} planned in a row",13,color=Sub);Gap(10);Divider();Gap(8)
             val start=i-(i-base)%7
             Row(Modifier.fillMaxWidth().then(swipe),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 for(j in start until min(base+30,start+7)){
@@ -192,7 +193,7 @@ import java.time.LocalDate
         Box(Modifier.align(Alignment.TopEnd).padding(top=3.dp)){Ring(count/30f,label="${(count*100/30f).roundToInt()}%")}
     }
     Gap(14)
-    if(count==30)Entry("CalendarRange","Build your next 30 days","Use your performance history",first=true){c.generate()}
+    if(count==30)Entry("CalendarRange","Build your next 30 workouts","Use your performance history",first=true){c.generate()}
     if(!preview&&plan.date!=today()&&done==null&&active==null){
         val future=plan.date>today()
         Entry("CalendarDays",if(future)"Next up · "+plan.date.date() else "Pick up where you left off",
