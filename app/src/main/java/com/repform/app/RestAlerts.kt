@@ -113,6 +113,17 @@ fun MainActivity.wasDelivered(t:Timer)=t.kind=="Rest" && t.deadline()==restState
     }
     if(c.s.prefs.restAlerts){
         Note("Notification controls add 15 seconds or skip rest. Android can delay alerts in power saving mode. Check alarm access for precise timing.")
+        val manager=c.restNotifications
+        val blocked=listOf("rest_countdown","rest_complete").filter {manager.getNotificationChannel(it)?.importance==NotificationManager.IMPORTANCE_NONE}
+        val precise=Build.VERSION.SDK_INT<31 || c.restAlarms.canScheduleExactAlarms()
+        Detail("Rest alert timing",if(precise)"Exact alarm access" else "May be delayed")
+        if(!manager.areNotificationsEnabled() || blocked.isNotEmpty()){
+            Note("Notifications are blocked for "+if(!manager.areNotificationsEnabled())"Repform." else blocked.joinToString {if(it=="rest_countdown")"rest countdown" else "rest complete"})
+            Link("Notification settings"){runCatching {
+                c.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,c.packageName))
+            }.onFailure {c.msg("Open Repform notifications in system settings.")}}
+        }
         Link("Alarm settings","Settings"){c.alarmEditor()}
     }
 }
